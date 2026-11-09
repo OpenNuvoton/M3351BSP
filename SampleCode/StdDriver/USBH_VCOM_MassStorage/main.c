@@ -75,9 +75,6 @@ BYTE  *Buff2;
     uint8_t  buff2[BUFF_SIZE] __attribute__((aligned(4)));       /* Working buffer */
 #endif
 
-
-volatile int  int_in_cnt, int_out_cnt, iso_in_cnt, iso_out_cnt;
-
 volatile uint32_t  g_tick_cnt;
 uint32_t           g_t0;
 
@@ -675,8 +672,6 @@ int32_t main(void)
 
     printf("Init time: %d\n", get_ticks());
 
-    int_in_cnt = int_out_cnt = iso_in_cnt = iso_out_cnt = 0;
-
     f_chdrive(usb_path);               /* set default path                                */
 
     for (;;)
@@ -747,9 +742,6 @@ int32_t main(void)
                 case '5':
                     for (sector_no = 0; sector_no < 128000; sector_no++)
                     {
-                        if (sector_no % 1000 == 0)
-                            printf("\nLBK transfer count: Ii:%d, Io: %d, Si:%d, So:%d\n", int_in_cnt, int_out_cnt, iso_in_cnt, iso_out_cnt);
-
                         printf("Test sector %d\r", sector_no);
 
                         memset(buff1, 87, 512);

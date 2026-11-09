@@ -3,11 +3,10 @@
  * @version  V1.0
  * @brief    Show how to get true random number.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
-#include <stdio.h>
 #include "NuMicro.h"
 
 /** @addtogroup Standard_Driver Standard Driver
@@ -97,7 +96,7 @@ int32_t RNG_Open(void)
     i = 0;
     __DSB();
 
-    while (CRYPTO->PRNG_CTL & CRYPTO_PRNG_CTL_BUSY_Msk)
+    while ((CRYPTO->PRNG_CTL & CRYPTO_PRNG_CTL_BUSY_Msk) == CRYPTO_PRNG_CTL_BUSY_Msk)
     {
         if (i++ > timeout)
         {
@@ -170,7 +169,7 @@ int32_t RNG_Random(uint32_t *pu32Buf, int32_t nWords)
 /**
  *  @brief      To generate entropy(TRNG)
  *
- *  @param[in]  pu32Out  Buffer pointer to store the random number in word
+ *  @param[in]  pu8Out  Buffer pointer to store the random number in byte
  *
  *  @param[in]  i32Len   The specified number of byte to get.
  *
@@ -179,10 +178,9 @@ int32_t RNG_Random(uint32_t *pu32Buf, int32_t nWords)
  *
  *  @details    The function is used to generate entropy from TRNG.
  */
-int32_t RNG_EntropyPoll(uint32_t *pu32Out, int32_t i32Len)
+int32_t RNG_EntropyPoll(uint8_t *pu8Out, int32_t i32Len)
 {
     int32_t i;
-    uint32_t *pu32OutLocal = pu32Out;
 
     if ((TRNG->STS & TRNG_STS_TRNGRDY_Msk) == 0UL)
     {
@@ -195,17 +193,18 @@ int32_t RNG_EntropyPoll(uint32_t *pu32Out, int32_t i32Len)
 
     for (i = 0; i < i32Len; i += 4)
     {
-        int32_t timeout;
+        int32_t j;
+        uint32_t u32Temp;
+        int32_t i32Remain = i32Len - i;
+        uint32_t timeout = SystemCoreClock;
 
-        /* Trigger entropy generate */
+        /* Trigger entropy generation. */
         TRNG->CTL |= TRNG_CTL_START_Msk;
-
-        timeout = SystemCoreClock;
         __DSB();
 
         while ((TRNG->STS & TRNG_STS_DVIF_Msk) == 0UL)
         {
-            if (timeout <= 0)
+            if (timeout == 0UL)
             {
                 /* Timeout error */
                 return -1;
@@ -214,10 +213,19 @@ int32_t RNG_EntropyPoll(uint32_t *pu32Out, int32_t i32Len)
             timeout--;
         }
 
-        /* Get one word entroy */
-        *pu32OutLocal = TRNG->DATA_OUT[0];
-        pu32OutLocal++;
+        /* Get one word entropy */
+        u32Temp = TRNG->DATA_OUT[0];
 
+        /* Write only the remaining bytes in the last iteration */
+        if (i32Remain > 4)
+        {
+            i32Remain = 4;
+        }
+
+        for (j = 0; j < i32Remain; j++)
+        {
+            pu8Out[i + j] = (uint8_t)((u32Temp >> ((uint32_t)j * 8U)) & 0xFFU);
+        }
     }
 
     return i32Len;

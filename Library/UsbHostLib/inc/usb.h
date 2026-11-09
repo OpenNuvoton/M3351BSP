@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #ifndef _USBH_H_
@@ -49,46 +49,46 @@ DEV_REQ_T;
 /*
  *  bmRequestType[7]    - Data transfer direction
  */
-#define REQ_TYPE_OUT                   0x00
-#define REQ_TYPE_IN                    0x80
+#define REQ_TYPE_OUT                   0x00U
+#define REQ_TYPE_IN                    0x80U
 /*
  *  bmRequestType[6:5]  - Type
  */
-#define REQ_TYPE_STD_DEV               0x00
-#define REQ_TYPE_CLASS_DEV             0x20
-#define REQ_TYPE_VENDOR_DEV            0x40
+#define REQ_TYPE_STD_DEV               0x00U
+#define REQ_TYPE_CLASS_DEV             0x20U
+#define REQ_TYPE_VENDOR_DEV            0x40U
 /*
  *  bmRequestType[4:0]  - Recipient
  */
-#define REQ_TYPE_TO_DEV                0x00
-#define REQ_TYPE_TO_IFACE              0x01
-#define REQ_TYPE_TO_EP                 0x02
-#define REQ_TYPE_TO_OTHER              0x03
+#define REQ_TYPE_TO_DEV                0x00U
+#define REQ_TYPE_TO_IFACE              0x01U
+#define REQ_TYPE_TO_EP                 0x02U
+#define REQ_TYPE_TO_OTHER              0x03U
 /*
  *  Standard Requests
  */
-#define USB_REQ_GET_STATUS             0x00
-#define USB_REQ_CLEAR_FEATURE          0x01
-#define USB_REQ_SET_FEATURE            0x03
-#define USB_REQ_SET_ADDRESS            0x05
-#define USB_REQ_GET_DESCRIPTOR         0x06
-#define USB_REQ_SET_CONFIGURATION      0x09
-#define USB_REQ_SET_INTERFACE          0x0B
+#define USB_REQ_GET_STATUS             0x00U
+#define USB_REQ_CLEAR_FEATURE          0x01U
+#define USB_REQ_SET_FEATURE            0x03U
+#define USB_REQ_SET_ADDRESS            0x05U
+#define USB_REQ_GET_DESCRIPTOR         0x06U
+#define USB_REQ_SET_CONFIGURATION      0x09U
+#define USB_REQ_SET_INTERFACE          0x0BU
 /*
  *  Descriptor Types
  */
 #define USB_DT_STANDARD                0x00U
 #define USB_DT_CLASS                   0x20U
-#define USB_DT_VENDOR                  0x40
+#define USB_DT_VENDOR                  0x40U
 
 #define USB_DT_DEVICE                  0x01U
 #define USB_DT_CONFIGURATION           0x02U
 #define USB_DT_STRING                  0x03U
 #define USB_DT_INTERFACE               0x04U
 #define USB_DT_ENDPOINT                0x05U
-#define USB_DT_DEVICE_QUALIFIER        0x06
-#define USB_DT_OTHER_SPEED_CONF        0x07
-#define USB_DT_IFACE_POWER             0x08
+#define USB_DT_DEVICE_QUALIFIER        0x06U
+#define USB_DT_OTHER_SPEED_CONF        0x07U
+#define USB_DT_IFACE_POWER             0x08U
 
 /*----------------------------------------------------------------------------------*/
 /*  USB standard descriptors                                                        */
@@ -218,14 +218,14 @@ typedef struct __attribute__((__packed__)) usb_interface_descriptor     /*!< Int
 /*
  *  Interface descriptor bInterfaceClass[7:0]
  */
-#define USB_CLASS_AUDIO                0x01
-#define USB_CLASS_COMM                 0x02
-#define USB_CLASS_HID                  0x03
-#define USB_CLASS_PRINTER              0x07
-#define USB_CLASS_MASS_STORAGE         0x08
-#define USB_CLASS_HUB                  0x09
-#define USB_CLASS_DATA                 0x0A
-#define USB_CLASS_VIDEO                0x0E
+#define USB_CLASS_AUDIO                0x01U
+#define USB_CLASS_COMM                 0x02U
+#define USB_CLASS_HID                  0x03U
+#define USB_CLASS_PRINTER              0x07U
+#define USB_CLASS_MASS_STORAGE         0x08U
+#define USB_CLASS_HUB                  0x09U
+#define USB_CLASS_DATA                 0x0AU
+#define USB_CLASS_VIDEO                0x0EU
 
 /*
  *  Endpoint Descriptor
@@ -419,8 +419,8 @@ extern void usbh_dump_ep_info(EP_INFO_T *ep);
  */
 extern void usbh_memory_init(void);
 extern uint32_t  usbh_memory_used(void);
-extern void *usbh_alloc_mem(int size);
-extern int usbh_free_mem(const void *p, int size);
+extern void *usbh_alloc_mem(uint32_t size);
+extern int usbh_free_mem(const void *p, uint32_t size);
 extern int  alloc_dev_address(void);
 extern void free_dev_address(int dev_addr);
 extern UDEV_T *alloc_device(void);

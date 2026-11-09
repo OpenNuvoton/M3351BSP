@@ -8,9 +8,9 @@ __STACKSEAL_SIZE = 8;
 
 /* 0x400 is secure image header size. (It should be the same as -H value specified in FwSign script) */
 __SIGNED_HDR_SIZE = DEFINED(SIGNED_HDR_SIZE) ? SIGNED_HDR_SIZE : 0x400;
-__NUBL2_SIZE      = 0x40000;
-/* Check FMC_SECURE_REGION_SIZE in partition_M55M1.h */
-__FMC_SECURE_REGION_SIZE = 0x80000;
+__NUBL2_SIZE      = 0x00018000;
+/* Check FMC_SECURE_REGION_SIZE in partition_M3351.h */
+__FMC_SECURE_REGION_SIZE = 0x00028000;
 
 /* Linker script to configure memory regions. */
 MEMORY

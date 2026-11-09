@@ -3,12 +3,10 @@
  * @version  V3.00
  * @brief    Enhanced Input Capture Timer (ECAP) driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include "NuMicro.h"
-
-#define ECAP_MODULE_NULL ((ECAP_T *)0)
 
 /** @addtogroup Standard_Driver Standard Driver
   @{
@@ -35,11 +33,6 @@
   */
 void ECAP_Open(ECAP_T *ecap, uint32_t u32FuncMask)
 {
-    if (ecap == ECAP_MODULE_NULL)
-    {
-        return;
-    }
-
     if ((u32FuncMask != ECAP_DISABLE_COMPARE_RELOAD) &&
             (u32FuncMask != ECAP_RELOAD_FUNCTION) &&
             (u32FuncMask != ECAP_COMPARE_FUNCTION) &&
@@ -87,11 +80,6 @@ void ECAP_Open(ECAP_T *ecap, uint32_t u32FuncMask)
   */
 void ECAP_Close(ECAP_T *ecap)
 {
-    if (ecap == ECAP_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Disable Input Capture*/
     ecap->CTL0 &= ~ECAP_CTL0_CAPEN_Msk;
 }
@@ -110,11 +98,6 @@ void ECAP_Close(ECAP_T *ecap)
   */
 void ECAP_EnableINT(ECAP_T *ecap, uint32_t u32Mask)
 {
-    if (ecap == ECAP_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Enable input channel interrupt */
     ecap->CTL0 |= (u32Mask & ECAP_INTEN_MASK);
 }
@@ -133,11 +116,6 @@ void ECAP_EnableINT(ECAP_T *ecap, uint32_t u32Mask)
   */
 void ECAP_DisableINT(ECAP_T *ecap, uint32_t u32Mask)
 {
-    if (ecap == ECAP_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Disable input channel interrupt */
     ecap->CTL0 &= ~(u32Mask & ECAP_INTEN_MASK);
 }

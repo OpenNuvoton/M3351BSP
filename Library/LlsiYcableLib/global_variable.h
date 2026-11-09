@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    Global Variable header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef __GLOBAL_VARIABLE_H__
 #define __GLOBAL_VARIABLE_H__
@@ -52,13 +52,13 @@ extern uint8_t LED_Frame_Update_flag;
 struct LED_Setting_Tag;
 typedef void (*LED_FUNC)(volatile struct LED_Setting_Tag *LED_Setting);
 #define LED_MODE_COUNT 11U
-extern void *const Mode_Function[LED_MODE_COUNT];
+extern LED_FUNC Mode_Function[LED_MODE_COUNT];
 
 typedef struct LED_Setting_Tag
 {
     uint32_t  TimeCounter;    // 0
     uint8_t   AP_Sync;        // 0
-    uint8_t   LEDNum;         // 100
+    uint16_t  LEDNum;         // 100
     uint8_t   LightingMode;   // 1
     uint8_t   Color_R;        // 255
     uint8_t   Color_G;        // 0
@@ -107,8 +107,8 @@ typedef struct LED_Setting_Tag
 #else
     #define LED_STRIPA_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t StripALEDData[LED_STRIPA_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T StripA_LEDSetting;
+extern uint8_t StripALEDData[LED_STRIPA_LEN];
+extern volatile LED_Setting_T StripA_LEDSetting;
 
 #define cStripB_LED 144U
 #if (((cStripB_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -116,8 +116,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T StripA_LEDSetting;
 #else
     #define LED_STRIPB_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t StripBLEDData[LED_STRIPB_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T StripB_LEDSetting;
+extern uint8_t StripBLEDData[LED_STRIPB_LEN];
+extern volatile LED_Setting_T StripB_LEDSetting;
 
 #define cFAN1_LED   54U
 #if (((cFAN1_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -125,8 +125,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T StripB_LEDSetting;
 #else
     #define LED_FAN1LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN1LEDData[LED_FAN1LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN1_LEDSetting;
+extern uint8_t FAN1LEDData[LED_FAN1LED_LEN];
+extern volatile LED_Setting_T FAN1_LEDSetting;
 
 #define cFAN2_LED   54U
 #if (((cFAN2_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -134,8 +134,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN1_LEDSetting;
 #else
     #define LED_FAN2LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN2LEDData[LED_FAN2LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN2_LEDSetting;
+extern uint8_t FAN2LEDData[LED_FAN2LED_LEN];
+extern volatile LED_Setting_T FAN2_LEDSetting;
 
 #define cFAN3_LED   54U
 #if (((cFAN3_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -143,8 +143,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN2_LEDSetting;
 #else
     #define LED_FAN3LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN3LEDData[LED_FAN3LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN3_LEDSetting;
+extern uint8_t FAN3LEDData[LED_FAN3LED_LEN];
+extern volatile LED_Setting_T FAN3_LEDSetting;
 
 #define cFAN4_LED   54U
 #if (((cFAN4_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -152,8 +152,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN3_LEDSetting;
 #else
     #define LED_FAN4LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN4LEDData[LED_FAN4LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN4_LEDSetting;
+extern uint8_t FAN4LEDData[LED_FAN4LED_LEN];
+extern volatile LED_Setting_T FAN4_LEDSetting;
 
 #define cFAN5_LED   54U
 #if (((cFAN5_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -161,8 +161,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN4_LEDSetting;
 #else
     #define LED_FAN5LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN5LEDData[LED_FAN5LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN5_LEDSetting;
+extern uint8_t FAN5LEDData[LED_FAN5LED_LEN];
+extern volatile LED_Setting_T FAN5_LEDSetting;
 
 #define cFAN6_LED   54U
 #if (((cFAN6_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -170,8 +170,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN5_LEDSetting;
 #else
     #define LED_FAN6LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN6LEDData[LED_FAN6LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN6_LEDSetting;
+extern uint8_t FAN6LEDData[LED_FAN6LED_LEN];
+extern volatile LED_Setting_T FAN6_LEDSetting;
 
 #define cFAN7_LED   54U
 #if (((cFAN7_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -179,8 +179,8 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN6_LEDSetting;
 #else
     #define LED_FAN7LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN7LEDData[LED_FAN7LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN7_LEDSetting;
+extern uint8_t FAN7LEDData[LED_FAN7LED_LEN];
+extern volatile LED_Setting_T FAN7_LEDSetting;
 
 #define cFAN8_LED   54U
 #if (((cFAN8_LED) * (LED_BYTES_PER_PIXEL)) > (LED_GEN2_CONTROL_BUFFER_LEN))
@@ -188,12 +188,12 @@ extern __attribute__((aligned(4))) volatile LED_Setting_T FAN7_LEDSetting;
 #else
     #define LED_FAN8LED_LEN (LED_GEN2_CONTROL_BUFFER_LEN)
 #endif
-extern __attribute__((aligned(4))) uint8_t FAN8LEDData[LED_FAN8LED_LEN];
-extern __attribute__((aligned(4))) volatile LED_Setting_T FAN8_LEDSetting;
+extern uint8_t FAN8LEDData[LED_FAN8LED_LEN];
+extern volatile LED_Setting_T FAN8_LEDSetting;
 
 extern uint8_t *LED_Data_Array_Mapping[TOTAL_LED_AREA];
 extern const uint32_t LED_Data_Array_Size[TOTAL_LED_AREA];
-extern volatile LLSI_T *LLSI_Port_Mapping[TOTAL_LED_AREA];
+extern LLSI_T *LLSI_Port_Mapping[TOTAL_LED_AREA];
 
 /* LLSI port GPIO setting table */
 typedef struct
@@ -235,7 +235,7 @@ typedef struct
     LED_Gen2_Strip_T LED_Gen2_Setting[LED_GEN2_MAX_STRIP_COUNT + 1U];
 } LED_Gen2_Setting_T;
 
-extern __attribute__((aligned(4))) volatile LED_Gen2_Setting_T LED_Gen2_Port_Setting[LED_GEN2_MAX_SUPPORT_PORT];
+extern volatile LED_Gen2_Setting_T LED_Gen2_Port_Setting[LED_GEN2_MAX_SUPPORT_PORT];
 
 /* Interrupt priority level */
 #define INT_PRIORITY_HIGHEST    0

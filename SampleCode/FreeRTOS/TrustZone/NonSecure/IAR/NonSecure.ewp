@@ -632,6 +632,7 @@
                 <option>
                     <name>AUserIncludes</name>
                     <state>$PROJ_DIR$\..\..</state>
+                    <state>$PROJ_DIR$\..\..\..\..\..\ThirdParty\FreeRTOS\Source\include</state>
                 </option>
                 <option>
                     <name>AExtraOptionsCheckV2</name>
@@ -1093,7 +1094,7 @@
         <settings>
             <name>BUILDACTION</name>
             <archiveVersion>2</archiveVersion>
-            <data></data>
+            <data />
         </settings>
     </configuration>
     <group>

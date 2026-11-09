@@ -1,10 +1,10 @@
-/**************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   An I2S demo for recording data and demonstrating how I2S works with PDMA.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -52,14 +52,14 @@ void PDMA0_IRQHandler(void)
     uint32_t u32DataCount = 0;
     volatile uint32_t u32Status = PDMA_GET_INT_STATUS(PDMA0);
 
-    if (u32Status & 0x1)   /* abort */
+    if (u32Status & 0x1) /* abort */
     {
         if (PDMA_GET_ABORT_STS(PDMA0) & 0x4)
             PDMA_CLR_ABORT_FLAG(PDMA0, PDMA_ABTSTS_ABTIF2_Msk);
     }
     else if (u32Status & 0x2)
     {
-        if (PDMA_GET_TD_STS(PDMA0) & 0x2)            /* channel 1 done */
+        if (PDMA_GET_TD_STS(PDMA0) & 0x2) /* channel 1 done */
         {
             /* record the first buffer */
             if (g_count == 0)
@@ -208,7 +208,7 @@ int32_t main(void)
     g_asDescTable_RX[1].CTL = ((BUFF_LEN - 1) << PDMA_DSCT_CTL_TXCNT_Pos) | PDMA_WIDTH_32 | PDMA_SAR_FIX | PDMA_DAR_INC | PDMA_REQ_SINGLE | PDMA_OP_SCATTER;
     g_asDescTable_RX[1].SA = (uint32_t)&SPI0->RX;
     g_asDescTable_RX[1].DA = (uint32_t)&PcmRxBuff[1];
-    g_asDescTable_RX[1].FIRST = (uint32_t)&g_asDescTable_RX[0];   //link to first description
+    g_asDescTable_RX[1].FIRST = (uint32_t)&g_asDescTable_RX[0]; //link to first description
 
     PDMA_SetTransferMode(PDMA0, I2S_TX_DMA_CH, PDMA_SPI0_TX, 1, (uint32_t)&g_asDescTable_DataTX[0]);
     PDMA_SetTransferMode(PDMA0, I2S_RX_DMA_CH, PDMA_SPI0_RX, 1, (uint32_t)&g_asDescTable_RX[0]);

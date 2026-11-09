@@ -26,7 +26,7 @@
 
 void HardFault_Handler(void)
 {
-    PD5_NS = 0;
+    PD2_NS = 0;
     printf("Non-secure Hard Fault Handler\n");
 
     while (1);
@@ -64,13 +64,13 @@ int main(void)
         {
             case '0':
                 printf("LED blinking ...\n");
-                PD5_NS = 0;
-                PD6_NS = 1;
+                PD2_NS = 0;
+                PD3_NS = 1;
 
                 while (1)
                 {
-                    PD5_NS ^= 1;
-                    PD6_NS ^= 1;
+                    PD2_NS ^= 1;
+                    PD3_NS ^= 1;
                     i = 0x100000;
 
                     while (i-- > 0)

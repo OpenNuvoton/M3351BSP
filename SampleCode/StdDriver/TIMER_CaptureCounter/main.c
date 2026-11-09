@@ -75,8 +75,7 @@ static void SYS_Init(void)
     CLK_EnableModuleClock(TMR3_MODULE);
 
     /* Enable GPIO clock */
-    CLK_EnableModuleClock(GPG_MODULE);
-    CLK_EnableModuleClock(GPF_MODULE);
+    CLK_EnableModuleClock(GPB_MODULE);
     CLK_EnableModuleClock(GPA_MODULE);
 
     /*---------------------------------------------------------------------------------------------------------*/
@@ -84,11 +83,10 @@ static void SYS_Init(void)
     /*---------------------------------------------------------------------------------------------------------*/
     SetDebugUartMFP();
 
-
     /* Set multi-function pins for Timer0/Timer3 toggle-output pin and Timer2 event counter pin */
-    SET_TM0_PG2();
-    SET_TM2_PG4();
-    SET_TM3_PF11();
+    SET_TM0_PB5();
+    SET_TM2_PB3();
+    SET_TM3_PB2();
 
     /* Set multi-function pin for Timer2 external capture pin */
     SET_TM2_EXT_PA9();
@@ -133,8 +131,8 @@ int main(void)
     printf("    - Event counter mode enable         \n");
     printf("    - External capture mode enable      \n");
     printf("    - Capture trigger interrupt enable  \n");
-    printf("# Connect TM0(PG.2) toggle-output pin to TM2(PG.4) event counter pin.\n");
-    printf("# Connect TM3(PF.11) toggle-output pin to TM2_EXT(PA.9) external capture pin.\n\n");
+    printf("# Connect TM0(PB.5) toggle-output pin to TM2(PB.3) event counter pin.\n");
+    printf("# Connect TM3(PB.2) toggle-output pin to TM2_EXT(PA.9) external capture pin.\n\n");
 
     /* Enable Timer2 NVIC */
     NVIC_EnableIRQ(TIMER2_IRQn);

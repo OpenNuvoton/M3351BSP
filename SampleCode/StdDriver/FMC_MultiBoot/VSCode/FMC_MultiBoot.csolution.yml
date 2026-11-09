@@ -8,13 +8,13 @@ solution:
     - type: FMC_MultiBoot_0x0         # build-type name, used in context with: .FMC_MultiBoot_0x100000
       optimize: balanced              # balanced optimization
       debug: on                       # generate debug info. for the release build (Set off to disable)
-    - type: FMC_MultiBoot_0x40000     # build-type name, used in context with: .BoFMC_MultiBoot_0x160000ot0
+    - type: FMC_MultiBoot_0x20000     # build-type name, used in context with: .FMC_MultiBoot_0x20000
       optimize: balanced              # balanced optimization
       debug: on                       # generate debug info. for the release build (Set off to disable)
-    - type: FMC_MultiBoot_0x80000     # build-type name, used in context with: .FMC_MultiBoot_0x1C0000
+    - type: FMC_MultiBoot_0x40000     # build-type name, used in context with: .FMC_MultiBoot_0x40000
       optimize: balanced              # balanced optimization
       debug: on                       # generate debug info. for the release build (Set off to disable)
-    - type: FMC_MultiBoot_0xC0000     # build-type name, used in context with: .FMC_MultiBoot_0x220000
+    - type: FMC_MultiBoot_0x80000     # build-type name, used in context with: .FMC_MultiBoot_0x80000
       optimize: balanced              # balanced optimization
       debug: on                       # generate debug info. for the release build (Set off to disable)
     - type: FMC_MultiBoot_LDROM       # build-type name, used in context with: .FMC_MultiBoot_LDROM

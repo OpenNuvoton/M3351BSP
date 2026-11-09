@@ -2,9 +2,10 @@
  * @file     i3c.h
  * @version  V1.00
  * @brief    I3C driver header file
+ * @note     I3C is not supported on M3351xG.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __I3C_H__
 #define __I3C_H__
@@ -28,8 +29,13 @@ extern "C"
   @{
 */
 
-#define I3C_TARGET        (0x1U << I3C_DEVCTLE_OPERMODE_Pos)                    /*!< Set as Target  */
-#define I3C_CONTROLLER    (0x0U << I3C_DEVCTLE_OPERMODE_Pos)                    /*!< Set as Controller */
+#define I3C_TARGET                        (0x1U << I3C_DEVCTLE_OPERMODE_Pos)  /*!< Set as Target  */
+#define I3C_CONTROLLER                    (0x0U << I3C_DEVCTLE_OPERMODE_Pos)  /*!< Set as Controller */
+
+#define I3C_CTR_TGT_TABLE_CNT             (7UL) /*!< Target table count in Controller (Target 1 to Target 7) */
+#define I3C_MAIN_TGT_CNT                  (1UL) /*!< Main Target count */
+#define I3C_VIRTUAL_TGT_CNT               (4UL) /*!< Virtual Target count */
+#define I3C_GROUP_TGT_CNT                 (4UL) /*!< Group Target count */
 
 /*---------------------------------------------------------------------------------------------------------*/
 /* I3C CCC (Common Command Codes) related definitions                                                      */
@@ -37,7 +43,7 @@ extern "C"
 #define I3C_CCC_DIRECT                      0x00000080UL
 
 #define I3C_CCC_ID(id, broadcast)   \
-    ((id) | ((broadcast) ? 0UL : I3C_CCC_DIRECT))
+    ((id) | ((broadcast != 0UL) ? 0UL : I3C_CCC_DIRECT))
 
 /*---------------------------------------------------------------------------------------------------------*/
 /* I3C CCC (Common Command Codes) Commands valid in both broadcast and unicast modes                       */
@@ -60,9 +66,9 @@ extern "C"
 #define I3C_CCC_SETAASA                     I3C_CCC_ID(0x29UL, TRUE)       /*!< Set All Addresses to Static Address */
 #define I3C_CCC_DEFTGTS                     I3C_CCC_ID(0x8UL, TRUE)        /*!< Define List of Targets */
 #define I3C_CCC_DEFSLVS                     I3C_CCC_DEFTGTS                /*!< DEFSLVS has been renamed to DEFTGTS */
-#define I3C_CCC_ENTTM                       I3C_CCC_ID(0xbUL, TRUE)        /*!< Enter Test Mode */ // ??????????
+#define I3C_CCC_ENTTM                       I3C_CCC_ID(0xbUL, TRUE)        /*!< Enter Test Mode */
 #define I3C_CCC_ENTHDR(x)                   I3C_CCC_ID(0x20UL + (x), TRUE) /*!< Enter HDR Mode */
-#define I3C_CCC_DEFGRPA                     I3C_CCC_ID(0x2bUL, TRUE)       /*!< Define List of  Group Addresses */
+#define I3C_CCC_DEFGRPA                     I3C_CCC_ID(0x2bUL, TRUE)       /*!< Define List of Group Addresses */
 #define I3C_CCC_HDRDDR                      I3C_CCC_ENTHDR((0UL))          /*!< Enter HDR-DDR Mode */
 #define I3C_CCC_HDRBT                       I3C_CCC_ENTHDR((3UL))          /*!< Enter HDR-BT Mode */
 
@@ -93,6 +99,7 @@ extern "C"
 #define I3C_DEVICE_CMD_QUEUE_CNT            (8UL)   /*!< Maximum Command Queue count of I3C */
 #define I3C_DEVICE_IBI_QUEUE_CNT            (4UL)   /*!< Maximum IBI Response Queue count of I3C */
 #define I3C_DEVICE_EXTTX_BUF_CNT            (16UL)  /*!< Maximum Extended TX FIFO count of I3C */
+#define I3C_DEVICE_EXTCMD_CNT               (8UL)   /*!< Maximum Extended Command count of I3C */
 
 /*---------------------------------------------------------------------------------------------------------*/
 /*  I3C Device Type Constant Definitions                                                                   */
@@ -163,7 +170,7 @@ extern "C"
 #define I3C_UNICMD_XFERTYP_Pos              (24U)
 #define I3C_UNICMD_XFERTYP_Msk              (0x3UL << I3C_UNICMD_XFERTYP_Pos)
 #define I3C_UNICMD_IDBC_Pos                 (26U)
-#define I3C_UNICMD_IDBC_Msk                 (0x7UL << I3C_UNICMD_IDBS_Pos)
+#define I3C_UNICMD_IDBC_Msk                 (0x7UL << I3C_UNICMD_IDBC_Pos)
 #define I3C_UNICMD_WROC_Pos                 (30U)
 #define I3C_UNICMD_WROC_Msk                 (0x1UL << I3C_UNICMD_WROC_Pos)
 #define I3C_UNICMD_TOC_Pos                  (31U)
@@ -209,7 +216,7 @@ extern "C"
 #define I3C_SDAP_MAX_SIZE                   (3UL)   /*!<  (SDAP_SIZE): Maximum Short Data Size */
 
 /*---------------------------------------------------------------------------------------------------------*/
-/*  I3C Controller COMMAND_QUEUE_PORT - Transfer Mode and Spped Constant Definitions                       */
+/*  I3C Controller COMMAND_QUEUE_PORT - Transfer Mode and Speed Constant Definitions                       */
 /*---------------------------------------------------------------------------------------------------------*/
 #define I3C_DEVI3C_SPEED_SDR0               (0UL << I3C_CMDQUE_SPEED_Pos)
 #define I3C_DEVI3C_SPEED_SDR1               (1UL << I3C_CMDQUE_SPEED_Pos)
@@ -273,7 +280,7 @@ extern "C"
 #define I3C_TGTRESP_FRAME_ERR               (3UL << I3C_TGTRESP_ERRSTS_Pos)     /*!< Frame Error (Controller write in HDR mode) */
 #define I3C_TGTRESP_FLOW_ERR                (6UL << I3C_TGTRESP_ERRSTS_Pos)     /*!< Underflow/Overflow Error */
 #define I3C_TGTRESP_SDA_STUCK_ERR           (8UL << I3C_TGTRESP_ERRSTS_Pos)     /*!< SDA Stuck Error */
-#define I3C_TGTRESP_CONTROLLER_TERMINATE_ERR    (10UL << I3C_TGTRESP_ERRSTS_Pos)    /*!< Controller early terminal Error */
+#define I3C_TGTRESP_CONTROLLER_TERMINATE_ERR    (10UL << I3C_TGTRESP_ERRSTS_Pos)    /*!< Controller early termination Error */
 #define I3C_TGTRESP_PEC_ERR                 (12UL << I3C_TGTRESP_ERRSTS_Pos)    /*!< PEC Error */
 #define I3C_TGTRESP_INITIAL_VALUE           (0xFFFFFFFFUL)                      /*!< Initial value */
 
@@ -319,7 +326,7 @@ extern "C"
 #define I3C_TGTCMDSTS_FRAME_ERR             (3UL << I3C_TGTCMDW1_ERRSTS_Pos)    /*!< Frame Error (Controller write in HDR mode) */
 #define I3C_TGTCMDSTS_FLOW_ERR              (6UL << I3C_TGTCMDW1_ERRSTS_Pos)    /*!< Underflow/Overflow Error */
 #define I3C_TGTCMDSTS_SDA_STUCK_ERR         (8UL << I3C_TGTCMDW1_ERRSTS_Pos)    /*!< SDA Stuck Error */
-#define I3C_TGTCMDSTS_CONTROLLER_TERMINATE_ERR  (10UL << I3C_TGTCMDW1_ERRSTS_Pos)   /*!< Controller early terminal Error */
+#define I3C_TGTCMDSTS_CONTROLLER_TERMINATE_ERR  (10UL << I3C_TGTCMDW1_ERRSTS_Pos)   /*!< Controller early termination Error */
 #define I3C_TGTCMDSTS_PEC_ERR               (12UL << I3C_TGTCMDW1_ERRSTS_Pos)   /*!< PEC Error */
 
 /*---------------------------------------------------------------------------------------------------------*/
@@ -367,7 +374,7 @@ extern "C"
 #define I3C_INTEN_TRANSFER_ERR              (I3C_INTEN_TFRERR_Msk)      /*!< Enable transfer error interrupt */
 #define I3C_INTEN_READ_REQUEST              (I3C_INTEN_READREQ_Msk)     /*!< Enable read request received interrupt */
 #define I3C_INTEN_IBI_UPDATED               (I3C_INTEN_IBIUPD_Msk)      /*!< Enable IBI request interrupt */
-#define I3C_INTEN_IBI_RECEIVED              (I3C_INTEN_IBITH_Msk)       /*!< Enable IBI bffer threshold interrupt */
+#define I3C_INTEN_IBI_RECEIVED              (I3C_INTEN_IBITH_Msk)       /*!< Enable IBI buffer threshold interrupt */
 
 /*---------------------------------------------------------------------------------------------------------*/
 /*  I3C IBI Response Status Constant Definitions                                                           */
@@ -420,11 +427,11 @@ typedef struct
     uint8_t     main_target_sa;
 
     uint8_t     target_daa_mode;
-    uint8_t     target_sa[7];
-    uint8_t     target_da[9];
-    uint8_t     target_index;       // 0:target, 1~4:virtual target 1~4, 5~8:group target 1~4
+    uint8_t     target_sa[I3C_CTR_TGT_TABLE_CNT];
+    uint8_t     target_da[I3C_MAIN_TGT_CNT + I3C_VIRTUAL_TGT_CNT + I3C_GROUP_TGT_CNT];
+    uint8_t     target_index;   // 0:target, 1~4:virtual target 1~4, 5~8:group target 1~4
     uint8_t     target_count;
-    uint8_t     target_extcmd;      // extented command 0~7
+    uint8_t     target_extcmd;  // extended command 0~7
 
     uint32_t    speed_mode;
     uint32_t    i2c_fm_freq;
@@ -493,7 +500,7 @@ extern I3C_DEVICE_T g_I3CDev;
   *
   * @details    This macro checks if the I3C Operation Mode is Controller.
   */
-#define I3C_IS_CONTROLLER(i3c)              ((((i3c)->DEVCTLE&I3C_DEVCTLE_OPERMODE_Msk)==I3C_CONTROLLER)? 1:0)
+#define I3C_IS_CONTROLLER(i3c)              (((i3c)->DEVCTLE&I3C_DEVCTLE_OPERMODE_Msk) == I3C_CONTROLLER)
 
 /**
   * @brief      Check DMA is enabled
@@ -519,14 +526,14 @@ extern I3C_DEVICE_T g_I3CDev;
 #define I3C_GET_I2C_SA(i3c)                 (((i3c)->DEVADDR&I3C_DEVADDR_SA_Msk) >> I3C_DEVADDR_SA_Pos)
 
 /**
-  * @brief      Check I2C Sataic Address is valid
+  * @brief      Check I2C Static Address is valid
   *
   * @param[in]  i3c    The pointer of the specified I3C module
   *
   * @retval     0       I2C Static Address is invalid
   * @retval     1       I2C Static Address is valid
   *
-  * @details    This macro checks if the I2C Sataic Address is valid.
+  * @details    This macro checks if the I2C Static Address is valid.
   */
 #define I3C_IS_SA_VALID(i3c)              ((((i3c)->DEVADDR&I3C_DEVADDR_SAVALID_Msk)==I3C_DEVADDR_SAVALID_Msk)? 1:0)
 
@@ -542,14 +549,14 @@ extern I3C_DEVICE_T g_I3CDev;
 #define I3C_GET_I3C_DA(i3c)                 (((i3c)->DEVADDR&I3C_DEVADDR_DA_Msk) >> I3C_DEVADDR_DA_Pos)
 
 /**
-  * @brief      Check I3C Dymanic Address is valid
+  * @brief      Check I3C Dynamic Address is valid
   *
   * @param[in]  i3c    The pointer of the specified I3C module
   *
-  * @retval     0       I3C Dymanic Address is invalid
-  * @retval     1       I3C Dymanic Address is valid
+  * @retval     0       I3C Dynamic Address is invalid
+  * @retval     1       I3C Dynamic Address is valid
   *
-  * @details    This macro checks if the I3C Dymanic Address is valid.
+  * @details    This macro checks if the I3C Dynamic Address is valid.
   */
 #define I3C_IS_DA_VALID(i3c)              ((((i3c)->DEVADDR&I3C_DEVADDR_DAVALID_Msk)==I3C_DEVADDR_DAVALID_Msk)? 1:0)
 
@@ -1054,15 +1061,16 @@ __STATIC_INLINE void    I3C_DelayLoop(uint32_t counts);
   */
 __STATIC_INLINE int32_t I3C_Enable(I3C_T *i3c)
 {
-    volatile uint32_t u32Timeout;
+    uint32_t u32Timeout;
     i3c->DEVCTL |= I3C_DEVCTL_ENABLE_Msk;
     u32Timeout = (SystemCoreClock / 1000UL);
 
-    while (((i3c->DEVCTL & I3C_DEVCTL_ENABLE_Msk) != I3C_DEVCTL_ENABLE_Msk) && (--u32Timeout)) {}
-
-    if (u32Timeout == 0UL)
+    while ((i3c->DEVCTL & I3C_DEVCTL_ENABLE_Msk) != I3C_DEVCTL_ENABLE_Msk)
     {
-        return I3C_TIMEOUT_ERR;
+        if ((--u32Timeout) == 0UL)
+        {
+            return I3C_TIMEOUT_ERR;
+        }
     }
 
     return I3C_STS_NO_ERR;
@@ -1080,15 +1088,16 @@ __STATIC_INLINE int32_t I3C_Enable(I3C_T *i3c)
   */
 __STATIC_INLINE int32_t I3C_Disable(I3C_T *i3c)
 {
-    volatile uint32_t u32Timeout;
+    uint32_t u32Timeout;
     i3c->DEVCTL &= ~I3C_DEVCTL_ENABLE_Msk;
     u32Timeout = (SystemCoreClock / 1000UL);
 
-    while (((i3c->DEVCTL & I3C_DEVCTL_ENABLE_Msk) == I3C_DEVCTL_ENABLE_Msk) && (--u32Timeout)) {}
-
-    if (u32Timeout == 0UL)
+    while ((i3c->DEVCTL & I3C_DEVCTL_ENABLE_Msk) == I3C_DEVCTL_ENABLE_Msk)
     {
-        return I3C_TIMEOUT_ERR;
+        if ((--u32Timeout) == 0UL)
+        {
+            return I3C_TIMEOUT_ERR;
+        }
     }
 
     return I3C_STS_NO_ERR;
@@ -1125,7 +1134,7 @@ __STATIC_INLINE void I3C_DelayLoop(uint32_t counts)
 
     if (i != 0UL)
     {
-        while (i--) {}
+        while ((i--) != 0UL) {}
     }
 }
 

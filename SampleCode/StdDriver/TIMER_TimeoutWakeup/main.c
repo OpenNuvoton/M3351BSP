@@ -136,8 +136,8 @@ static void SYS_Init(void)
     /* Enable TIMER module clock */
     CLK_EnableModuleClock(TMR0_MODULE);
 
-    /* Set PC multi-function pin for CLKO(PC.13) */
-    SET_CLKO_PC13();
+    /* Set multi-function pin for CLKO(PB.14) */
+    SET_CLKO_PB14();
 
     /* Lock protected registers */
     SYS_LockReg();

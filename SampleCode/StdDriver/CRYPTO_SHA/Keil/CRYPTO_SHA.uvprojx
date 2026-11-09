@@ -420,7 +420,7 @@
               <FilePath>..\..\..\..\Library\StdDriver\src\uart.c</FilePath>
             </File>
             <File>
-              <FileName>crc.c</FileName>
+              <FileName>crypto.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\..\..\Library\StdDriver\src\crypto.c</FilePath>
             </File>

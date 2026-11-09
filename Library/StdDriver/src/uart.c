@@ -4,10 +4,9 @@
  * @brief    UART driver source file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
-#include <stdio.h>
 #include "NuMicro.h"
 
 /** @addtogroup Standard_Driver Standard Driver
@@ -21,6 +20,75 @@
 /** @addtogroup UART_EXPORTED_FUNCTIONS UART Exported Functions
   @{
 */
+
+/**
+ * @brief   Get UART module clock source and clock divider by UART base address.
+ * @param[in]  uart              The pointer of the specified UART module.
+ * @param[out] pu32ClkSrcSel     Pointer to store the clock source selection.
+ * @param[out] pu32ClkDivNum     Pointer to store the clock divider number.
+ * @retval  0   Success.
+ * @retval -1   Invalid UART base address.
+ */
+static int32_t UART_GetClkSrcAndDiv(const UART_T *uart, uint32_t *pu32ClkSrcSel, uint32_t *pu32ClkDivNum)
+{
+    int32_t i32Ret = 0;
+    uint32_t u32Module = 0UL;
+
+    switch ((uint32_t)uart)
+    {
+        case (uint32_t)UART0:
+            u32Module = UART0_MODULE;
+            break;
+
+        case (uint32_t)UART1:
+            u32Module = UART1_MODULE;
+            break;
+
+        case (uint32_t)UART2:
+            u32Module = UART2_MODULE;
+            break;
+
+        case (uint32_t)UART3:
+            u32Module = UART3_MODULE;
+            break;
+
+        case (uint32_t)UART4:
+            u32Module = UART4_MODULE;
+            break;
+
+        case (uint32_t)UART5:
+            u32Module = UART5_MODULE;
+            break;
+
+        case (uint32_t)UART6:
+            u32Module = UART6_MODULE;
+            break;
+
+        case (uint32_t)UART7:
+            u32Module = UART7_MODULE;
+            break;
+
+        case (uint32_t)UART8:
+            u32Module = UART8_MODULE;
+            break;
+
+        case (uint32_t)UART9:
+            u32Module = UART9_MODULE;
+            break;
+
+        default:
+            i32Ret = -1;
+            break;
+    }
+
+    if (i32Ret == 0)
+    {
+        *pu32ClkSrcSel = CLK_GetModuleClockSource(u32Module);
+        *pu32ClkDivNum = CLK_GetModuleClockDivider(u32Module);
+    }
+
+    return i32Ret;
+}
 
 /**
  *    @brief        Clear UART specified interrupt flag
@@ -41,34 +109,34 @@
 
 void UART_ClearIntFlag(UART_T *uart, uint32_t u32InterruptFlag)
 {
-    if (u32InterruptFlag & UART_INTSTS_SWBEINT_Msk) /* Clear Single-wire Bit Error Detect Interrupt */
+    if ((u32InterruptFlag & UART_INTSTS_SWBEINT_Msk) != 0U) /* Clear Single-wire Bit Error Detect Interrupt */
     {
         uart->INTSTS = UART_INTSTS_SWBEIF_Msk;
     }
 
-    if (u32InterruptFlag & UART_INTSTS_RLSINT_Msk)  /* Clear Receive Line Status Interrupt */
+    if ((u32InterruptFlag & UART_INTSTS_RLSINT_Msk) != 0U)  /* Clear Receive Line Status Interrupt */
     {
         uart->FIFOSTS = UART_FIFOSTS_BIF_Msk | UART_FIFOSTS_FEF_Msk | UART_FIFOSTS_PEF_Msk | UART_FIFOSTS_ADDRDETF_Msk;
     }
 
-    if (u32InterruptFlag & UART_INTSTS_MODEMINT_Msk) /* Clear Modem Status Interrupt */
+    if ((u32InterruptFlag & UART_INTSTS_MODEMINT_Msk) != 0U) /* Clear Modem Status Interrupt */
     {
         uart->MODEMSTS |= UART_MODEMSTS_CTSDETF_Msk;
     }
 
-    if (u32InterruptFlag & UART_INTSTS_BUFERRINT_Msk)   /* Clear Buffer Error Interrupt */
+    if ((u32InterruptFlag & UART_INTSTS_BUFERRINT_Msk) != 0U)   /* Clear Buffer Error Interrupt */
     {
         uart->FIFOSTS = UART_FIFOSTS_RXOVIF_Msk | UART_FIFOSTS_TXOVIF_Msk;
     }
 
-    if (u32InterruptFlag & UART_INTSTS_WKINT_Msk)   /* Clear Wake-up Interrupt */
+    if ((u32InterruptFlag & UART_INTSTS_WKINT_Msk) != 0U)   /* Clear Wake-up Interrupt */
     {
         uart->WKSTS = UART_WKSTS_CTSWKF_Msk  | UART_WKSTS_DATWKF_Msk  |
                       UART_WKSTS_RFRTWKF_Msk | UART_WKSTS_RS485WKF_Msk |
                       UART_WKSTS_TOUTWKF_Msk;
     }
 
-    if (u32InterruptFlag & UART_INTSTS_LININT_Msk)  /* Clear LIN Bus Interrupt */
+    if ((u32InterruptFlag & UART_INTSTS_LININT_Msk) != 0U)  /* Clear LIN Bus Interrupt */
     {
         uart->INTSTS = UART_INTSTS_LINIF_Msk;
         uart->LINSTS = UART_LINSTS_BITEF_Msk    | UART_LINSTS_BRKDETF_Msk  |
@@ -203,70 +271,9 @@ void UART_Open(UART_T *uart, uint32_t u32baudrate)
     uint32_t au32ClkTbl[4] = {__HXT, 0UL, __LXT, __HIRC};
 
     /* Get UART clock source selection and UART clock divider number */
-    switch ((uint32_t)uart)
+    if (UART_GetClkSrcAndDiv(uart, &u32UartClkSrcSel, &u32UartClkDivNum) != 0)
     {
-        case UART0_BASE:
-        case UART0_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART0_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART0_MODULE);
-            break;
-
-        case UART1_BASE:
-        case UART1_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART1_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART1_MODULE);
-            break;
-
-        case UART2_BASE:
-        case UART2_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART2_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART2_MODULE);
-            break;
-
-        case UART3_BASE:
-        case UART3_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART3_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART3_MODULE);
-            break;
-
-        case UART4_BASE:
-        case UART4_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART4_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART4_MODULE);
-            break;
-
-        case UART5_BASE:
-        case UART5_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART5_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART5_MODULE);
-            break;
-
-        case UART6_BASE:
-        case UART6_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART6_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART6_MODULE);
-            break;
-
-        case UART7_BASE:
-        case UART7_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART7_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART7_MODULE);
-            break;
-
-        case UART8_BASE:
-        case UART8_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART8_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART8_MODULE);
-            break;
-
-        case UART9_BASE:
-        case UART9_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART9_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART9_MODULE);
-            break;
-
-        default:
-            return;
+        return;
     }
 
     /* Select UART function */
@@ -321,7 +328,7 @@ uint32_t UART_Read(const UART_T *uart, uint8_t pu8RxBuf[], uint32_t u32ReadBytes
     {
         uint32_t u32delayno = 0UL;
 
-        while (uart->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk)  /* Check RX empty => failed */
+        while ((uart->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk) != 0U)  /* Check RX empty => failed */
         {
             u32delayno++;
 
@@ -379,70 +386,9 @@ void UART_SetLineConfig(UART_T *uart, uint32_t u32baudrate, uint32_t u32data_wid
     uint32_t au32ClkTbl[4] = {__HXT, 0UL, __LXT, __HIRC};
 
     /* Get UART clock source selection and UART clock divider number */
-    switch ((uint32_t)uart)
+    if (UART_GetClkSrcAndDiv(uart, &u32UartClkSrcSel, &u32UartClkDivNum) != 0)
     {
-        case UART0_BASE:
-        case UART0_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART0_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART0_MODULE);
-            break;
-
-        case UART1_BASE:
-        case UART1_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART1_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART1_MODULE);
-            break;
-
-        case UART2_BASE:
-        case UART2_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART2_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART2_MODULE);
-            break;
-
-        case UART3_BASE:
-        case UART3_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART3_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART3_MODULE);
-            break;
-
-        case UART4_BASE:
-        case UART4_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART4_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART4_MODULE);
-            break;
-
-        case UART5_BASE:
-        case UART5_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART5_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART5_MODULE);
-            break;
-
-        case UART6_BASE:
-        case UART6_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART6_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART6_MODULE);
-            break;
-
-        case UART7_BASE:
-        case UART7_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART7_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART7_MODULE);
-            break;
-
-        case UART8_BASE:
-        case UART8_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART8_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART8_MODULE);
-            break;
-
-        case UART9_BASE:
-        case UART9_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART9_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART9_MODULE);
-            break;
-
-        default:
-            return;
+        return;
     }
 
     /* Get PLL clock frequency if UART clock source selection is PLL */
@@ -514,70 +460,9 @@ void UART_SelectIrDAMode(UART_T *uart, uint32_t u32Buadrate, uint32_t u32Directi
     uart->FUNCSEL = UART_FUNCSEL_IrDA;
 
     /* Get UART clock source selection and UART clock divider number */
-    switch ((uint32_t)uart)
+    if (UART_GetClkSrcAndDiv(uart, &u32UartClkSrcSel, &u32UartClkDivNum) != 0)
     {
-        case UART0_BASE:
-        case UART0_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART0_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART0_MODULE);
-            break;
-
-        case UART1_BASE:
-        case UART1_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART1_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART1_MODULE);
-            break;
-
-        case UART2_BASE:
-        case UART2_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART2_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART2_MODULE);
-            break;
-
-        case UART3_BASE:
-        case UART3_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART3_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART3_MODULE);
-            break;
-
-        case UART4_BASE:
-        case UART4_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART4_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART4_MODULE);
-            break;
-
-        case UART5_BASE:
-        case UART5_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART5_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART5_MODULE);
-            break;
-
-        case UART6_BASE:
-        case UART6_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART6_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART6_MODULE);
-            break;
-
-        case UART7_BASE:
-        case UART7_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART7_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART7_MODULE);
-            break;
-
-        case UART8_BASE:
-        case UART8_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART8_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART8_MODULE);
-            break;
-
-        case UART9_BASE:
-        case UART9_BASE+NS_OFFSET:
-            u32UartClkSrcSel = CLK_GetModuleClockSource(UART9_MODULE);
-            u32UartClkDivNum = CLK_GetModuleClockDivider(UART9_MODULE);
-            break;
-
-        default:
-            return;
+        return;
     }
 
     /* Get PLL clock frequency if UART clock source selection is PLL */
@@ -600,7 +485,7 @@ void UART_SelectIrDAMode(UART_T *uart, uint32_t u32Buadrate, uint32_t u32Directi
     /* Configure IrDA relative settings */
     uart->FUNCSEL |= UART_FUNCSEL_TXRXDIS_Msk;
 
-    while (uart->FIFOSTS & UART_FIFOSTS_TXRXACT_Msk) {};
+    while ((uart->FIFOSTS & UART_FIFOSTS_TXRXACT_Msk) != 0U) {};
 
     if (u32Direction == UART_IRDA_RXEN)
     {
@@ -685,7 +570,7 @@ uint32_t UART_Write(UART_T *uart, const uint8_t pu8TxBuf[], uint32_t u32WriteByt
     {
         uint32_t u32delayno = 0UL;
 
-        while (uart->FIFOSTS & UART_FIFOSTS_TXFULL_Msk)  /* Wait Tx not full or Time-out manner */
+        while ((uart->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) != 0U)  /* Wait Tx not full or Time-out manner */
         {
             u32delayno++;
 

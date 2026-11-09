@@ -4,8 +4,8 @@
  * @brief    USB Host library audio class driver.
  *           Support mono and stereo audio input and output.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
@@ -141,8 +141,18 @@ static int  uac_probe(IFACE_T *iface)
 
     if (ifd->bInterfaceSubClass == SUBCLS_AUDIOSTREAMING)
     {
-        if ((usbh_uac_find_max_alt(iface, EP_ADDR_DIR_IN, EP_ATTR_TT_ISO, &bAlternateSetting) == 0) ||
-                (usbh_uac_find_max_alt(iface, EP_ADDR_DIR_OUT, EP_ATTR_TT_ISO, &bAlternateSetting) == 0))
+        int  find_result;
+
+        if (usbh_uac_find_max_alt(iface, EP_ADDR_DIR_IN, EP_ATTR_TT_ISO, &bAlternateSetting) != 0)
+        {
+            find_result = usbh_uac_find_max_alt(iface, EP_ADDR_DIR_OUT, EP_ATTR_TT_ISO, &bAlternateSetting);
+        }
+        else
+        {
+            find_result = 0;
+        }
+
+        if (find_result == 0)
         {
             ret = usbh_set_interface(iface, bAlternateSetting);
 
@@ -187,6 +197,19 @@ static int  uac_probe(IFACE_T *iface)
     return ret;
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Disconnect callback: release UAC device resources when the interface is removed.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> IFACE_T::context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to UAC_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own probe flow and
+ *                       remains valid for the callback's lifetime.
+ */
 static void  uac_disconnect(IFACE_T *iface)
 {
     UAC_DEV_T    *uac;
@@ -194,6 +217,7 @@ static void  uac_disconnect(IFACE_T *iface)
     //ALT_IFACE_T  *aif = iface->aif;
     int          i;
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     uac = (UAC_DEV_T *)iface->context;
 
     uac->state = UAC_STATE_DISCONNECTING;
@@ -260,8 +284,6 @@ static void  uac_disconnect(IFACE_T *iface)
         }
     }
 }
-
-/// @endcond HIDDEN_SYMBOLS
 
 /**
   * @brief    Initialize USB Audio Class driver.

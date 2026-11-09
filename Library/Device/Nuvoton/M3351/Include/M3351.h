@@ -4,7 +4,7 @@
  * @brief    Peripheral Access Layer Header File for NuMicro M3351
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 /**
@@ -109,23 +109,12 @@ extern "C" {
 #include "core_cm33.h"                        /* Processor and core peripheral */
 #include "system_M3351.h"                     /* System header */
 
-#if __has_include("partition_M3351.h")
-#include "partition_M3351.h"                  /* User defined setup for Secure/Non-Secure Zones */
-#else
-#include "partition_M3351_template.h"         /* Default setup for Secure/Non-Secure Zones */
-#endif
-
-#if __has_include("mpu_config_M3351.h")
-#include "mpu_config_M3351.h"                  /* User defined setup for MPU regions */
-#else
-#include "mpu_config_M3351_template.h"         /* Default setup for MPU regions */
-#endif
-
 /******************************************************************************/
 /*                        Peripheral Register Structures                      */
 /******************************************************************************/
 
 /** @addtogroup REGISTER Control Register
+    @note DAC, DFMC, EBI, I3C, TRNG, UART6, UART7, I2C2, EADC1, and EQEI1 are not supported on M3351xG.
     @{
 */
 
@@ -174,6 +163,7 @@ extern "C" {
 
 /** @addtogroup PERIPHERAL_MEMMAP Peripheral Memory Base
     Memory Mapped Structure for peripheral
+    @note DAC, DFMC, EBI, I3C, TRNG, UART6, UART7, I2C2, EADC1, and EQEI1 are not supported on M3351xG.
     @{
  */
 
@@ -299,6 +289,7 @@ extern "C" {
 
 /** @addtogroup PERIPHERAL_DECLARATION Peripheral Pointer
     The Declaration of Peripheral Pointer
+    @note DAC, DFMC, EBI, I3C, TRNG, UART6, UART7, I2C2, EADC1, and EQEI1 are not available on M3351xG.
     @{
  */
 
@@ -345,6 +336,7 @@ extern "C" {
 #define LLSI8_S                   ((LLSI_T *)     LLSI8_BASE)
 #define LLSI9_S                   ((LLSI_T *)     LLSI9_BASE)
 
+#define NMI_S                     ((NMI_T  *)     NMI_BASE)
 #define PA_S                      ((GPIO_T *)     GPIOA_BASE)
 #define PB_S                      ((GPIO_T *)     GPIOB_BASE)
 #define PC_S                      ((GPIO_T *)     GPIOC_BASE)
@@ -438,6 +430,7 @@ extern "C" {
 #define LLSI8_NS                  ((LLSI_T *)     (LLSI8_BASE     + NS_OFFSET))
 #define LLSI9_NS                  ((LLSI_T *)     (LLSI9_BASE     + NS_OFFSET))
 
+#define NMI_NS                    ((NMI_T  *)     (NMI_BASE       + NS_OFFSET))
 #define PA_NS                     ((GPIO_T *)     (GPIOA_BASE     + NS_OFFSET))
 #define PB_NS                     ((GPIO_T *)     (GPIOB_BASE     + NS_OFFSET))
 #define PC_NS                     ((GPIO_T *)     (GPIOC_BASE     + NS_OFFSET))
@@ -450,6 +443,7 @@ extern "C" {
 #define PWM0_NS                   ((PWM_T *)      (PWM0_BASE      + NS_OFFSET))
 #define PWM1_NS                   ((PWM_T *)      (PWM1_BASE      + NS_OFFSET))
 #define QSPI0_NS                  ((QSPI_T *)     (QSPI0_BASE     + NS_OFFSET))
+#define RTC_NS                    ((RTC_T *)      (RTC_BASE       + NS_OFFSET))
 
 #define SCU_NS                    ((SCU_T *)      (SCU_BASE       + NS_OFFSET))
 #define SPI0_NS                   ((SPI_T *)      (SPI0_BASE      + NS_OFFSET))
@@ -491,7 +485,6 @@ extern "C" {
 */
 
 /* Always Secure peripheral */
-#define CACHE   CACHE_S
 #define CRYPTO  CRYPTO_S
 #define GPIO    GPIO_S
 #define WDT0    WDT0_S

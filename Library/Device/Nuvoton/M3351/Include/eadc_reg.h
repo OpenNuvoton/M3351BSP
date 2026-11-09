@@ -89,13 +89,6 @@ typedef struct
      * |        |          |If EADCIEN3 bit is set then conversion end interrupt request ADINT3 is generated.
      * |        |          |0 = Specific sample module EADC ADINT3 interrupt function Disabled.
      * |        |          |1 = Specific sample module EADC ADINT3 interrupt function Enabled.
-     * |[8]     |DIFFEN    |Differential Analog Input Mode Enable Bit
-     * |        |          |0 = Single-end analog input mode.
-     * |        |          |1 = Differential analog input mode.
-     * |        |          |Note: In the differential mode, the input channel pair must be configured to EADC_CHx, EADC_CHx+1 , x=0.
-     * |[9]     |DMOF      |ADC Differential Input Mode Output Format
-     * |        |          |0 = ADC conversion result will be filled in RESULT (EADC_DATn[15:0], where n= 0) with unsigned format.
-     * |        |          |1 = ADC conversion result will be filled in RESULT (EADC_DATn[15:0], where n= 0) with 2'complement format.
      * @var EADC_T::SWTRG
      * Offset: 0x54  EADC Sample Module Software Start Register
      * ---------------------------------------------------------------------------------------------------
@@ -369,6 +362,7 @@ typedef struct
      * |        |          |11001 = Sample Module 25 conversion result EADC_DAT25 is selected to be compared.
      * |        |          |11010 = Sample Module 26 conversion result EADC_DAT26 is selected to be compared.
      * |        |          |Others = reserved.
+     * |        |          |Note: EADC_CMP1 cannot select internal channel(Sample module 24,25,26).
      * |[11:8]  |CMPMCNT   |Compare Match Count
      * |        |          |When the specified EADC sample module analog conversion result matches the compare condition defined by CMPCOND (EADC_CMPn[2], n=0~3), the internal match counter will increase 1
      * |        |          |If the compare result does not meet the compare condition, the internal compare match counter will reset to 0
@@ -831,12 +825,6 @@ typedef struct
 
 #define EADC_CTL_ADCIEN3_Pos             (5)                                               /*!< EADC_T::CTL: ADCIEN3 Position          */
 #define EADC_CTL_ADCIEN3_Msk             (0x1ul << EADC_CTL_ADCIEN3_Pos)                   /*!< EADC_T::CTL: ADCIEN3 Mask              */
-
-#define EADC_CTL_DIFFEN_Pos              (8)                                               /*!< EADC_T::CTL: DIFFEN Position           */
-#define EADC_CTL_DIFFEN_Msk              (0x1ul << EADC_CTL_DIFFEN_Pos)                    /*!< EADC_T::CTL: DIFFEN Mask               */
-
-#define EADC_CTL_DMOF_Pos                (9)                                               /*!< EADC_T::CTL: DMOF Position             */
-#define EADC_CTL_DMOF_Msk                (0x1ul << EADC_CTL_DMOF_Pos)                      /*!< EADC_T::CTL: DMOF Mask                 */
 
 #define EADC_SWTRG_SWTRG_Pos             (0)                                               /*!< EADC_T::SWTRG: SWTRG Position          */
 #define EADC_SWTRG_SWTRG_Msk             (0x7fffffful << EADC_SWTRG_SWTRG_Pos)             /*!< EADC_T::SWTRG: SWTRG Mask              */

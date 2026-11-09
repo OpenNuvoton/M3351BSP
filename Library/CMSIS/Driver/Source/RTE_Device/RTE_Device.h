@@ -4,8 +4,8 @@
  * @version  V1.00
  * @brief    RTE Device Configuration for Nuvoton M3351
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 //-------- <<< Use Configuration Wizard in Context Menu >>> --------------------

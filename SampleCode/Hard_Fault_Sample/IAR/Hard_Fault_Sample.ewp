@@ -228,6 +228,7 @@
                 <option>
                     <name>CCDefines</name>
                     <state>NDEBUG</state>
+                    <state>TRACK_HARDFAULT=1</state>
                 </option>
                 <option>
                     <name>CCPreprocFile</name>
@@ -1085,7 +1086,7 @@
         <settings>
             <name>BUILDACTION</name>
             <archiveVersion>2</archiveVersion>
-            <data></data>
+            <data />
         </settings>
     </configuration>
     <group>

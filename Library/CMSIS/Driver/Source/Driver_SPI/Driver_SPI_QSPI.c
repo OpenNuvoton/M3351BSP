@@ -119,8 +119,8 @@ static inline uint32_t spi_idx_from_port_rt(uint32_t n)
                                               SPI_TO_QSPI_PDMA_TX_CH(n),       \
                                               SPI_TO_QSPI_PDMA_RX_NUM(n),      \
                                               SPI_TO_QSPI_PDMA_TX_NUM(n),      \
-                                              }                                \
-                                             };
+                                             }                                \
+                                           };
 
 // Local driver functions declarations (for instances)
 #if (RTE_SPI_QSPI0 == 1)
@@ -1112,7 +1112,16 @@ set_speed:
             {
 
                 QSPI_DisableAutoSS(phspi);
-                (arg == ARM_SPI_SS_INACTIVE) ? QSPI_SET_SS_HIGH(phspi) : QSPI_SET_SS_LOW(phspi);
+
+                if (arg == ARM_SPI_SS_INACTIVE)
+                {
+                    QSPI_SET_SS_HIGH(phspi)
+                }
+                else
+                {
+                    QSPI_SET_SS_LOW(phspi);
+                }
+
                 return ARM_DRIVER_OK;
             }
 

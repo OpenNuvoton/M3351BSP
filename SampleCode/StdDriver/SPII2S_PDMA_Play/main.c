@@ -4,7 +4,7 @@
  * @brief   An I2S demo for playing data and demonstrating how I2S works with PDMA.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @cpyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include <string.h>

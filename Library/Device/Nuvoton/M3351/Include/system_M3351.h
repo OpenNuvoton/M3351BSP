@@ -3,15 +3,13 @@
  * @version  V1.00
  * @brief    CMSIS Device System Header File for NuMicro M3351
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 
 #ifndef __SYSTEM_M3351_H__
 #define __SYSTEM_M3351_H__
-
-#define USING_UART0    1
 
 #include <stdint.h>
 
@@ -30,7 +28,9 @@
 /*---------------------------------------------------------------------------------------------------------*/
 /* Macro Definition                                                                                        */
 /*---------------------------------------------------------------------------------------------------------*/
-#define NVT_UNUSED(x)           (void)(x)       /*!< To suppress the unused parameter warnings      */
+#define NVT_UNUSED(x)               (void)(x)                           /*!< To suppress the unused parameter warnings */
+#define NVT_GET_S_ADDR(addr)        (((uint32_t)(addr)) & ~NS_OFFSET)   /*!< Convert address to its Secure alias */
+#define NVT_GET_NS_ADDR(addr)       (((uint32_t)(addr)) | NS_OFFSET)    /*!< Convert address to its Non-Secure alias */
 #ifndef DEBUG_PORT_UART_IDX
     #define DEBUG_PORT_UART_IDX     0
 #endif
@@ -39,8 +39,9 @@
     #define CHECK_SCU_VIOLATION     0               /*!< Set default SCU violation check disabled */
 #endif
 
-#define PASTER(x, y, z)         x ## y ## z
-#define EVAL_MACRO(x, y, z)     PASTER(x, y, z)
+/*cstat !DEFINE-hash-multiple: Token pasting avoids duplicating debug UART mappings for each UART index. */
+#define PASTER(x, y, z)             x ## y ## z
+#define EVAL_MACRO(x, y, z)         PASTER(x, y, z)
 
 #ifndef DEBUG_PORT
     #define DEBUG_PORT              EVAL_MACRO(UART, DEBUG_PORT_UART_IDX, )                     // UARTn

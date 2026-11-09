@@ -3,12 +3,10 @@
  * @version  V3.00
  * @brief    Timer Controller(Timer) driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #include "NuMicro.h"
-
-#define TIMER_MODULE_NULL ((TIMER_T *)0)
 
 /** @addtogroup Standard_Driver Standard Driver
   @{
@@ -45,11 +43,6 @@ uint32_t TIMER_Open(TIMER_T *timer, uint32_t u32Mode, uint32_t u32Freq)
     uint32_t u32Clk;
     uint32_t u32Cmpr = 0UL;
     uint32_t u32Prescale = 0UL;
-
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return 0UL;
-    }
 
     if (u32Freq == 0UL)
     {
@@ -187,7 +180,7 @@ int32_t TIMER_Delay(TIMER_T *timer, uint32_t u32Usec)
     u32Delay = (SystemCoreClock / TIMER_GetModuleClock(timer)) * (u32Prescale + 1UL);
     u32Cntr = timer->CNT;
 
-    while (timer->CTL & TIMER_CTL_ACTSTS_Msk)
+    while ((timer->CTL & TIMER_CTL_ACTSTS_Msk) != 0UL)
     {
         /* Bailed out if timer stop counting e.g. Some interrupt handler close timer clock source. */
         if (u32Cntr == timer->CNT)
@@ -228,11 +221,6 @@ int32_t TIMER_Delay(TIMER_T *timer, uint32_t u32Usec)
   */
 void TIMER_EnableCapture(TIMER_T *timer, uint32_t u32CapMode, uint32_t u32Edge)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     timer->EXTCTL = (timer->EXTCTL & ~(TIMER_EXTCTL_CAPFUNCS_Msk | TIMER_EXTCTL_CAPEDGE_Msk)) |
                     (u32CapMode & TIMER_EXTCTL_CAPFUNCS_Msk) | (u32Edge & TIMER_EXTCTL_CAPEDGE_Msk) | TIMER_EXTCTL_CAPEN_Msk;
 }
@@ -253,11 +241,6 @@ void TIMER_EnableCapture(TIMER_T *timer, uint32_t u32CapMode, uint32_t u32Edge)
   */
 void TIMER_CaptureSelect(TIMER_T *timer, uint32_t u32Src)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     if (u32Src == TIMER_CAPTURE_FROM_EXTERNAL)
     {
         timer->CTL = (timer->CTL & ~(TIMER_CTL_CAPSRC_Msk)) |
@@ -289,11 +272,6 @@ void TIMER_CaptureSelect(TIMER_T *timer, uint32_t u32Src)
   */
 void TIMER_DisableCapture(TIMER_T *timer)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     timer->EXTCTL &= ~TIMER_EXTCTL_CAPEN_Msk;
 }
 
@@ -310,11 +288,6 @@ void TIMER_DisableCapture(TIMER_T *timer)
   */
 void TIMER_EnableEventCounter(TIMER_T *timer, uint32_t u32Edge)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     if ((u32Edge != TIMER_COUNTER_EVENT_FALLING) && (u32Edge != TIMER_COUNTER_EVENT_RISING))
     {
         return;
@@ -332,11 +305,6 @@ void TIMER_EnableEventCounter(TIMER_T *timer, uint32_t u32Edge)
   */
 void TIMER_DisableEventCounter(TIMER_T *timer)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     timer->CTL &= ~TIMER_CTL_EXTCNTEN_Msk;
 }
 
@@ -352,11 +320,6 @@ uint32_t TIMER_GetModuleClock(const TIMER_T *timer)
     uint32_t u32Src = 2UL;
     uint32_t u32Clk;
     const uint32_t au32Clk[] = {__HXT, __LXT, 0UL, 0UL, 0UL, __LIRC, 0UL, __HIRC};
-
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return 0UL;
-    }
 
     if (timer == TIMER0)
     {
@@ -397,8 +360,8 @@ uint32_t TIMER_GetModuleClock(const TIMER_T *timer)
 /**
   * @brief This function is used to enable the Timer frequency counter function
   * @param[in] timer The base address of Timer module. Can be \ref TIMER0 or \ref TIMER2
-  * @param[in] u32DropCount This parameter has no effect in M3351 series BSP
-  * @param[in] u32Timeout This parameter has no effect in M3351 series BSP
+  * @param[in] u32DropCount This parameter has no effect in this BSP
+  * @param[in] u32Timeout This parameter has no effect in this BSP
   * @param[in] u32EnableInt Enable interrupt assertion after capture complete or not. Valid values are TRUE and FALSE
   * @return None
   * @details This function is used to calculate input event frequency. After enable
@@ -414,18 +377,13 @@ void TIMER_EnableFreqCounter(TIMER_T *timer,
 {
     TIMER_T *t;    /* store the timer base to configure compare value */
 
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     NVT_UNUSED(u32DropCount);
     NVT_UNUSED(u32Timeout);
 
     t = (timer == TIMER0) ? TIMER1 : TIMER3;
 
     t->CMP = 0xFFFFFFUL;
-    t->EXTCTL = u32EnableInt ? TIMER_EXTCTL_CAPIEN_Msk : 0UL;
+    t->EXTCTL = (u32EnableInt != 0UL) ? TIMER_EXTCTL_CAPIEN_Msk : 0UL;
     timer->CTL = TIMER_CTL_INTRGEN_Msk | TIMER_CTL_CNTEN_Msk;
 
     return;
@@ -438,11 +396,6 @@ void TIMER_EnableFreqCounter(TIMER_T *timer,
   */
 void TIMER_DisableFreqCounter(TIMER_T *timer)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     timer->CTL &= ~TIMER_CTL_INTRGEN_Msk;
 }
 
@@ -456,11 +409,6 @@ void TIMER_DisableFreqCounter(TIMER_T *timer)
   */
 void TIMER_SetTriggerSource(TIMER_T *timer, uint32_t u32Src)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     if ((u32Src != TIMER_TRGSRC_TIMEOUT_EVENT) && (u32Src != TIMER_TRGSRC_CAPTURE_EVENT))
     {
         return;
@@ -481,11 +429,6 @@ void TIMER_SetTriggerSource(TIMER_T *timer, uint32_t u32Src)
   */
 void TIMER_SetTriggerTarget(TIMER_T *timer, uint32_t u32Mask)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     if ((u32Mask & ~(TIMER_TRGCTL_TRGPWM_Msk | TIMER_TRGCTL_TRGDAC_Msk | TIMER_TRGCTL_TRGEADC_Msk | TIMER_TRGCTL_TRGPDMA_Msk)) != 0UL)
     {
         return;
@@ -505,18 +448,14 @@ int32_t TIMER_ResetCounter(TIMER_T *timer)
 {
     uint32_t u32Delay;
 
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return TIMER_ERR_TIMEOUT;
-    }
-
     timer->CNT = 0UL;
     /* Takes 2~3 ECLKs to reset timer counter */
     u32Delay = (SystemCoreClock / TIMER_GetModuleClock(timer)) * 3UL;
 
-    while (((timer->CNT & TIMER_CNT_RSTACT_Msk) == TIMER_CNT_RSTACT_Msk) && (--u32Delay))
+    while (((timer->CNT & TIMER_CNT_RSTACT_Msk) == TIMER_CNT_RSTACT_Msk) && (u32Delay > 0UL))
     {
         /* Wait until the hardware clears the reset-active bit. */
+        u32Delay -= 1UL;
     }
 
     return (u32Delay > 0UL) ? TIMER_OK : TIMER_ERR_TIMEOUT;
@@ -540,11 +479,6 @@ int32_t TIMER_ResetCounter(TIMER_T *timer)
   */
 void TIMER_EnableCaptureInputNoiseFilter(TIMER_T *timer, uint32_t u32FilterCount, uint32_t u32ClkSrcSel)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     timer->CAPNF = (((timer)->CAPNF & ~(TIMER_CAPNF_CAPNFCNT_Msk | TIMER_CAPNF_CAPNFSEL_Msk))
                     | (TIMER_CAPNF_CAPNFEN_Msk | ((u32FilterCount & 0x7UL) << TIMER_CAPNF_CAPNFCNT_Pos) | ((u32ClkSrcSel & 0x7UL) << TIMER_CAPNF_CAPNFSEL_Pos)));
 }
@@ -557,11 +491,6 @@ void TIMER_EnableCaptureInputNoiseFilter(TIMER_T *timer, uint32_t u32FilterCount
   */
 void TIMER_DisableCaptureInputNoiseFilter(TIMER_T *timer)
 {
-    if (timer == TIMER_MODULE_NULL)
-    {
-        return;
-    }
-
     timer->CAPNF &= ~TIMER_CAPNF_CAPNFEN_Msk;
 }
 

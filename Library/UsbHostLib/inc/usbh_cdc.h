@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host CDC (Communication Device Class) driver header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef  _USBH_CDC_H_
 #define  _USBH_CDC_H_

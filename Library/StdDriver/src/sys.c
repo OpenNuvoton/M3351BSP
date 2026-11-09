@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    SYS driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #include "NuMicro.h"
@@ -78,7 +78,7 @@ uint32_t SYS_GetResetSrc(void)
   */
 uint32_t SYS_IsRegLocked(void)
 {
-    return (SYS->REGLCTL & 1UL) ? 0UL : 1UL;
+    return ((SYS->REGLCTL & 1UL) != 0UL) ? 0UL : 1UL;
 }
 
 /**
@@ -187,12 +187,12 @@ void SYS_ResetModule(uint32_t u32ModuleIndex)
     uint32_t u32tmpAddr = 0UL;
 
     /* Generate reset signal to the corresponding module */
-    u32tmpVal = (1UL << (u32ModuleIndex & 0x00ffffffUL));
+    u32tmpVal = (1UL << (u32ModuleIndex & 0x0000001fUL));
     u32tmpAddr = (uint32_t)&SYS->IPRST0 + ((u32ModuleIndex >> 24UL));
     *(volatile uint32_t *)u32tmpAddr |= u32tmpVal;
 
     /* Release corresponding module from reset state */
-    u32tmpVal = ~(1UL << (u32ModuleIndex & 0x00ffffffUL));
+    u32tmpVal = ~(1UL << (u32ModuleIndex & 0x0000001fUL));
     *(volatile uint32_t *)u32tmpAddr &= u32tmpVal;
 }
 

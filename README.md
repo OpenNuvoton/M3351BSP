@@ -7,6 +7,9 @@ To experience the powerful features of M3351 series in few minutes, please selec
 
 ## .\Document\
 
+- SBOM<br>
+	Scopes and component evidence of Product SBOM and Test Sample SBOM.
+
 - CMSIS.html<br>
 	Document of CMSIS.
 
@@ -23,7 +26,7 @@ To experience the powerful features of M3351 series in few minutes, please selec
 ## .\Library\
 
 - CMSIS<br>
-	Cortex® Microcontroller Software Interface Standard (CMSIS) V6.3.0 definitions by Arm® Corp.<p>
+	Cortex® Microcontroller Software Interface Standard (CMSIS) definitions and CMSIS-Compiler software components by Arm® Corp.<p>
 	M3351 CMSIS-Drivers do not guarantee thread safety and Cache coherence. The source and RTE_Device header files are in the "Driver\Source" sub-folder. Please add source files and copy RTE_Device header files into your project. Projects can define PRJ_RTE_DEVICE_HEADER macro to include the private RTE_Device.h.
 
 - Commu<br>

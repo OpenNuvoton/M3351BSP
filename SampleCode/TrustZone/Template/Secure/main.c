@@ -36,7 +36,7 @@ __NONSECURE_ENTRY
 int32_t Secure_LED_On(uint32_t u32Ticks)
 {
     printf("[%d] Secure LED On call by Non-secure.\n", u32Ticks);
-    PH4 = 0;
+    PB4 = 0;
     return 0;
 }
 
@@ -44,7 +44,7 @@ __NONSECURE_ENTRY
 int32_t Secure_LED_Off(uint32_t u32Ticks)
 {
     printf("[%d] Secure LED Off call by Non-secure.\n", u32Ticks);
-    PH4 = 1;
+    PB4 = 1;
     return 1;
 }
 
@@ -74,14 +74,14 @@ int32_t Secure_LED_Off_Callback(PFN_NON_SECURE_FUNC pfnCallback)
 int32_t LED_On(void)
 {
     printf("Secure LED On\n");
-    PH5 = 0;
+    PB5 = 0;
     return 1;
 }
 
 int32_t LED_Off(void)
 {
     printf("Secure LED Off\n");
-    PH5 = 1;
+    PB5 = 1;
     return 1;
 }
 
@@ -208,8 +208,8 @@ int main(void)
     printf("NSCBA:     0x%08X\n", SCU->FNSADDR);
     printf("SRAMNSSET: 0x%08X\n", SCU->SRAMNSSET);
 
-    /* Init GPIO Port H for Secure LED control */
-    GPIO_SetMode(PH, BIT4 | BIT5, GPIO_MODE_OUTPUT);
+    /* Init GPIO Port for Secure LED control */
+    GPIO_SetMode(PB, BIT4 | BIT5, GPIO_MODE_OUTPUT);
 
     /* Generate Systick interrupt each 10 ms */
     SysTick_Config(SystemCoreClock / 100);
@@ -244,7 +244,7 @@ void SYS_Init(void)
     SystemCoreClockUpdate();
 
     /* Enable GPIO clock */
-    CLK_EnableModuleClock(GPH_MODULE);
+    CLK_EnableModuleClock(GPB_MODULE);
 
     /* Enable debug UART module clock */
     SetDebugUartCLK();

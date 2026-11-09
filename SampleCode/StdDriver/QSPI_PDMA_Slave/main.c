@@ -1,11 +1,10 @@
-/**************************************************************************//**
- * @file     main.c
- * @version  V0.10
- * @brief
- *           Demonstrate QSPI slave mode data transfer with PDMA and Quad mode.
- *           Configure QSPI as Slave mode and demonstrate how to communicate
- *           with an off-chip SPI Master device with FIFO mode. This sample
- *           code needs to work with QSPI_PDMA_Master sample code.
+/***************************************************************************//**
+ * @file    main.c
+ * @version V0.10
+ * @brief   Demonstrate QSPI slave mode data transfer with PDMA and Quad mode.
+ *          Configure QSPI as Slave mode and demonstrate how to communicate
+ *          with an off-chip SPI Master device with FIFO mode. This sample
+ *          code needs to work with QSPI_PDMA_Master sample code.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

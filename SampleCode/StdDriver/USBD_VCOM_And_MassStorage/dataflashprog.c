@@ -25,7 +25,7 @@ void DataFlashRead(uint32_t u32Addr, uint32_t u32Size, uint32_t u32Buffer)
 {
     /* This is low level read function of USB Mass Storage */
     uint32_t u32AlignAddr, u32Offset, *pu32;
-    uint32_t i;
+    uint32_t i, u32Alias;
 
     /* Modify the address to MASS_STORAGE_OFFSET */
     u32Addr += MASS_STORAGE_OFFSET;
@@ -38,6 +38,10 @@ void DataFlashRead(uint32_t u32Addr, uint32_t u32Size, uint32_t u32Buffer)
 
     pu32 = (uint32_t *)u32Buffer;
 
+    /* Flash above the Non-secure boundary is only reachable through the Non-secure alias.
+       Reading it at the Secure alias is RAZWI, so it would silently return zeros. */
+    u32Alias = (u32Addr >= SCU->FNSADDR) ? NS_OFFSET : 0UL;
+
     for (i = 0; i < u32Size / 4; i++)
     {
         /* Read from cache */
@@ -49,7 +53,7 @@ void DataFlashRead(uint32_t u32Addr, uint32_t u32Size, uint32_t u32Buffer)
         else
         {
             /* Read from flash */
-            pu32[i] = M32(u32Addr + i * 4);
+            pu32[i] = M32(u32Addr + i * 4 + u32Alias);
         }
     }
 }

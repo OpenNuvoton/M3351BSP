@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    Timer PWM Controller(Timer PWM) driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #include "NuMicro.h"
 
@@ -260,7 +260,7 @@ void TPWM_ClearAccInt(TIMER_T *timer)
   */
 uint32_t TPWM_GetAccInt(const TIMER_T *timer)
 {
-    return (((timer)->PWMAINTSTS & TIMER_PWMAINTSTS_IFAIF_Msk) ? 1UL : 0UL);
+    return (((timer)->PWMAINTSTS & TIMER_PWMAINTSTS_IFAIF_Msk) != 0UL) ? 1UL : 0UL;
 }
 
 /**

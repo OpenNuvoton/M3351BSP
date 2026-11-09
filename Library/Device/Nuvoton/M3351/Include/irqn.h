@@ -4,13 +4,14 @@
  * @brief    IRQ number definition for M3351
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 #ifndef __IRQN_H__
 #define __IRQN_H__
 
 /* -------------------  Interrupt Number Definition  ------------------------------ */
+/* Note: DAC, DFMC, EBI, I3C, TRNG, UART6, UART7, I2C2, EADC1, and EQEI1 are not supported on M3351xG. */
 
 typedef enum IRQn
 {

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library HID driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
@@ -68,7 +68,7 @@ static int hid_probe(IFACE_T *iface)
     /*
      *  Try to find any interrupt endpoints
      */
-    for (i = 0; i < aif->ifd->bNumEndpoints; i++)
+    for (i = 0; i < (int)aif->ifd->bNumEndpoints; i++)
     {
         if ((aif->ep[i].bmAttributes & EP_ATTR_TT_MASK) == EP_ATTR_TT_INT)
         {
@@ -125,13 +125,22 @@ static void  hid_disconnect(IFACE_T *iface)
 {
     HID_DEV_T   *hdev;
     HID_DEV_T   *p;
-    RP_INFO_T   *rp;
-    RP_INFO_T   *next_rp;
     int         i;
 
+    /**
+     * @static_deviation
+     * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+     * <b>Justification:</b> IFACE_T.context is a generic void* handle used by the USB Host common
+     *                       framework so that different class drivers can attach their own device
+     *                       object; the framework's callback interface is fixed, so casting it back
+     *                       to HID_DEV_T here is an architectural requirement. The object registered
+     *                       to context is created and owned by this driver's own init flow and
+     *                       remains valid for the callback's lifetime.
+     */
+    /* cppcheck-suppress misra-c2012-11.5 */
     hdev = (HID_DEV_T *)(iface->context);
 
-    for (i = 0; i < iface->aif->ifd->bNumEndpoints; i++)
+    for (i = 0; i < (int)iface->aif->ifd->bNumEndpoints; i++)
     {
         iface->udev->hc_driver->quit_xfer(USBNULL, &(iface->aif->ep[i]));
     }
@@ -156,18 +165,6 @@ static void  hid_disconnect(IFACE_T *iface)
     {
         (void)usbh_quit_utr(hdev->rpd.utr_led);   /* Quit the UTR                               */
         free_utr(hdev->rpd.utr_led);
-    }
-
-    if (hdev->rpd.report != USBNULL)
-    {
-        rp = hdev->rpd.report;
-
-        while (rp != USBNULL)
-        {
-            next_rp = rp->next;
-            (void)usbh_free_mem(rp, sizeof(RP_INFO_T));
-            rp = next_rp;
-        }
     }
 
     /*

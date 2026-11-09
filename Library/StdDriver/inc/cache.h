@@ -9,6 +9,7 @@
 #ifndef __CACHE_H__
 #define __CACHE_H__
 
+#include <stdint.h>
 #ifdef __cplusplus
 extern "C"
 {
@@ -28,6 +29,12 @@ extern "C"
 */
 #define CACHE_PARITY_ERROR_NO_ACTION        (0 << CACHE_CTL_PERRRD_Pos)     /*!< No action when cache parity check error.   \hideinitializer */
 #define CACHE_PARITY_ERROR_CACHE_MISS       (1 << CACHE_CTL_PERRRD_Pos)     /*!< Cache miss when cache parity check error.  \hideinitializer */
+
+/*---------------------------------------------------------------------------------------------------------*/
+/* CACHE Error Code Definitions                                                                            */
+/*---------------------------------------------------------------------------------------------------------*/
+#define CACHE_OK                            ( 0L)                           /*!< CACHE operation OK.        \hideinitializer */
+#define CACHE_ERR_TIMEOUT                   (-1L)                           /*!< CACHE operation timeout.   \hideinitializer */
 /** @} */ /* end of group CACHE_EXPORTED_CONSTANTS */
 
 /** @addtogroup CACHE_EXPORTED_FUNCTIONS CACHE Exported Functions
@@ -76,7 +83,7 @@ __STATIC_INLINE void CACHE_Disable(void)
  */
 __STATIC_INLINE uint8_t CACHE_IsBusy(void)
 {
-    return (CACHE->STS & CACHE_STS_BUSY_Msk) ? 1 : 0;
+    return ((CACHE->STS & CACHE_STS_BUSY_Msk) != 0UL) ? 1U : 0U;
 }
 
 /**
@@ -195,26 +202,36 @@ __STATIC_INLINE uint32_t CACHE_GetMissCount(void)
  * @return    None
  * \hideinitializer
  */
-__STATIC_INLINE void CACHE_Flush(void)
+__STATIC_INLINE int32_t CACHE_Flush(void)
 {
+    uint32_t u32TimeOutCnt = SystemCoreClock; // Timeout counter for waiting until CACHE is not busy
+
     // Check if CACHE is enabled
-    if ((CACHE->CTL & CACHE_CTL_CACHEEN_Msk) == 0U)
+    if ((CACHE->CTL & CACHE_CTL_CACHEEN_Msk) == 0UL)
     {
         // Since the CACHE is disabled, there is no need to flush.
-        return;
+        return CACHE_OK;
     }
 
     // Disable CACHE
     CACHE_Disable();
 
     // Wait until CACHE is not busy
-    while (CACHE_IsBusy())
+    while (CACHE_IsBusy() != 0U)
     {
         // Wait for BUSY flag to clear
+        if (u32TimeOutCnt == 0U)
+        {
+            // Timeout occurred
+            return CACHE_ERR_TIMEOUT;
+        }
+
+        u32TimeOutCnt--;
     }
 
     // Re-enable CACHE
     CACHE_Enable();
+    return CACHE_OK;
 }
 
 /**
@@ -247,7 +264,7 @@ __STATIC_INLINE void CACHE_DisableParityCheck(void)
 
 /**
  * @brief Enable the parity check interrupt.
- * @details This function sets the CACHEPEN bit of the CACHE_CTL register to enable the parity check interrupt.
+ * @details This function sets the PERRIEN bit of the CACHE_CTL register to enable the parity check interrupt.
  * @param[in] None
  * @return    None
  * \hideinitializer
@@ -261,7 +278,7 @@ __STATIC_INLINE void CACHE_EnableParityCheckInt(void)
 
 /**
  * @brief Disable the parity check interrupt.
- * @details This function clears the CACHEPEN bit of the CACHE_CTL register to disable the parity check interrupt.
+ * @details This function clears the PERRIEN bit of the CACHE_CTL register to disable the parity check interrupt.
  * @param[in] None
  * @return    None
  * \hideinitializer
@@ -275,7 +292,7 @@ __STATIC_INLINE void CACHE_DisableParityCheckInt(void)
 
 /**
  * @brief Set the parity error action.
- * @details This function reads the CACHE_CTL register to get the parity error action.
+ * @details This function sets the parity error action in the CACHE_CTL register.
  * @param[in] u32ParityErrorAction Parity error action.
  *                                 - \ref CACHE_PARITY_ERROR_NO_ACTION
  *                                 - \ref CACHE_PARITY_ERROR_CACHE_MISS
@@ -285,7 +302,7 @@ __STATIC_INLINE void CACHE_DisableParityCheckInt(void)
 __STATIC_INLINE void CACHE_SetParityErrorAction(uint32_t u32ParityErrorAction)
 {
     __DSB();
-    CACHE->CTL = ((CACHE->CTL & ~CACHE_CTL_PERRRD_Msk) | u32ParityErrorAction);
+    CACHE->CTL = ((CACHE->CTL & ~CACHE_CTL_PERRRD_Msk) | (u32ParityErrorAction & CACHE_CTL_PERRRD_Msk));
     __ISB();
 }
 

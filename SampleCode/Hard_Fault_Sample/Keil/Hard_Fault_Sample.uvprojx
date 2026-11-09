@@ -338,7 +338,7 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls>-Wconditional-uninitialized -mno-unaligned-access</MiscControls>
-              <Define></Define>
+              <Define>TRACK_HARDFAULT=1</Define>
               <Undefine></Undefine>
               <IncludePath>..\..\..\Library\CMSIS\Core\Include;..\..\..\Library\CMSIS\compiler\include;..\..\..\Library\Device\Nuvoton\M3351\Include;..\..\..\Library\StdDriver\inc</IncludePath>
             </VariousControls>
@@ -441,9 +441,9 @@
   </Targets>
 
   <RTE>
-    <apis></apis>
-    <components></components>
-    <files></files>
+    <apis/>
+    <components/>
+    <files/>
   </RTE>
 
   <LayerInfo>

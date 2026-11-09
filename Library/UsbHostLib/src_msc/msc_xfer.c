@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    Lightweight USB mass storage class transfer layer.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdlib.h>
@@ -32,14 +32,14 @@ static int msc_bulk_transfer(MSC_T *msc, EP_INFO_T *ep, uint8_t *data_buff, int 
 
     utr = alloc_utr(msc->iface->udev);
 
-    if (!utr)
+    if (utr == USBNULL)
     {
         return USBH_ERR_MEMORY_OUT;
     }
 
     utr->ep = ep;
     utr->buff = data_buff;
-    utr->data_len = data_len;
+    utr->data_len = (uint32_t)data_len;
     utr->xfer_len = 0;
     utr->func = bulk_xfer_done;
     utr->bIsTransferDone = 0;
@@ -78,7 +78,7 @@ static int  do_scsi_command(MSC_T *msc, uint8_t *buff, uint32_t data_len, int bI
     struct bulk_cs_wrap  *cmd_status = &msc->cmd_status;   /* MSC Bulk-only command status  */
 
     cmd_blk->Signature = MSC_CB_SIGN;
-    cmd_blk->Tag = __tag;
+    cmd_blk->Tag = (uint32_t)__tag;
     __tag++;
     cmd_blk->DataTransferLength = data_len;
     cmd_blk->Lun = msc->lun;
@@ -96,11 +96,11 @@ static int  do_scsi_command(MSC_T *msc, uint8_t *buff, uint32_t data_len, int bI
     {
         if (bIsDataIn)
         {
-            ret = msc_bulk_transfer(msc, msc->ep_bulk_in, buff, data_len, 500);
+            ret = msc_bulk_transfer(msc, msc->ep_bulk_in, buff, (int)data_len, 500);
         }
         else
         {
-            ret = msc_bulk_transfer(msc, msc->ep_bulk_out, buff, data_len, 500);
+            ret = msc_bulk_transfer(msc, msc->ep_bulk_out, buff, (int)data_len, 500);
         }
 
         if (ret < 0)

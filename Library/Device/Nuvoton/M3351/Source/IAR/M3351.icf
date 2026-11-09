@@ -10,7 +10,7 @@ define symbol __ICFEDIT_intvec_start__ = 0x00000000;
  *   Must set CONFIG0[29] to 0 to disable SRAM ECC function to access SRAM2 as normal SRAM
  */
 if (!isdefinedsymbol(ENABLE_SRAM2)) {
-define symbol ENABLE_SRAM2 = 0;    /* Default: disable SRAM2 */
+    define symbol ENABLE_SRAM2 = 0;  /* Default: disable SRAM2 */
 }
 
 /* Validate ENABLE_SRAM2 value: must be 0 or 1 */

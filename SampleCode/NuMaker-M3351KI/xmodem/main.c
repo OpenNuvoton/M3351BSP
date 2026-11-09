@@ -11,6 +11,9 @@
 #include "NuMicro.h"
 #include "xmodem.h"
 
+// M3351xI has 512 KB APROM
+#define TEST_APROM_BASE     0x00020000UL
+
 int32_t SYS_Init(void)
 {
     /* Unlock protected registers */
@@ -83,7 +86,7 @@ int32_t main(void)
     while ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXEMPTY_Msk) == 0)
         if (--u32TimeOutCnt == 0) break;
 
-    i32TranBytes = XmodemRecv(FMC_APROM_BANK1_BASE);
+    i32TranBytes = XmodemRecv(TEST_APROM_BASE);
 
     if (i32TranBytes < 0)
     {
@@ -99,7 +102,7 @@ int32_t main(void)
         printf("\nWaiting for receiver ...\n");
 
 
-        i32TranBytes = XmodemSend((uint8_t *)FMC_APROM_BANK1_BASE, i32TranBytes);
+        i32TranBytes = XmodemSend((uint8_t *)TEST_APROM_BASE, i32TranBytes);
 
         if (i32TranBytes < 0)
         {

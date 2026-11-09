@@ -3,15 +3,13 @@
  * @version  V3.00
  * @brief    Control LED lighting effects header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef __LED_CONTROL_H__
 #define __LED_CONTROL_H__
 
-#include <stdint.h>
-
-struct LED_Setting_Tag;
+#include "global_variable.h"
 
 void LLSI_Initial(uint8_t port);
 void PDMA_Initial(uint8_t port);

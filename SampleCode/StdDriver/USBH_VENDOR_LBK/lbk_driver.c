@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    USB Host vendor loopback driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdio.h>
@@ -537,7 +537,10 @@ err_out:
     /* free USB transfer buffer                   */
     if ((s_lbk_dev.utr_iso_in[0] != NULL) &&
             (s_lbk_dev.utr_iso_in[0]->buff != NULL))
-        usbh_free_mem(s_lbk_dev.utr_iso_in[0]->buff, (int)(s_lbk_dev.utr_iso_in[0]->data_len * ISO_UTR_NUM));
+    {
+        int data_len = (int)(s_lbk_dev.utr_iso_in[0]->data_len * ISO_UTR_NUM);
+        usbh_free_mem(s_lbk_dev.utr_iso_in[0]->buff, data_len);
+    }
 
     for (i = 0; i < ISO_UTR_NUM; i++)           /* free all UTRs                              */
     {
@@ -563,9 +566,11 @@ void lbk_isochronous_in_stop(void)
             usbh_quit_utr(s_lbk_dev.utr_iso_in[i]);
     }
 
-    if ((s_lbk_dev.utr_iso_in[0] != NULL) &&
-            (s_lbk_dev.utr_iso_in[0]->buff != NULL))       /* free audio buffer                */
-        usbh_free_mem(s_lbk_dev.utr_iso_in[0]->buff, (int)(s_lbk_dev.utr_iso_in[0]->data_len * ISO_UTR_NUM));
+    if ((s_lbk_dev.utr_iso_in[0] != NULL) && (s_lbk_dev.utr_iso_in[0]->buff != NULL))       /* free audio buffer                */
+    {
+        int data_len = (int)(s_lbk_dev.utr_iso_in[0]->data_len * ISO_UTR_NUM);
+        usbh_free_mem(s_lbk_dev.utr_iso_in[0]->buff, data_len);
+    }
 
     for (i = 0; i < ISO_UTR_NUM; i++)       /* free all UTRs                              */
     {
@@ -695,7 +700,10 @@ err_out:
 
     if ((s_lbk_dev.utr_iso_out[0] != NULL) &&           /* free USB transfer buffer                   */
             (s_lbk_dev.utr_iso_out[0]->buff != NULL))
-        usbh_free_mem(s_lbk_dev.utr_iso_out[0]->buff, (int)(s_lbk_dev.utr_iso_out[0]->data_len * ISO_UTR_NUM));
+    {
+        int data_len = (int)(s_lbk_dev.utr_iso_out[0]->data_len * ISO_UTR_NUM);
+        usbh_free_mem(s_lbk_dev.utr_iso_out[0]->buff, data_len);
+    }
 
     for (i = 0; i < ISO_UTR_NUM; i++)           /* free all UTRs                              */
     {
@@ -721,9 +729,11 @@ void lbk_isochronous_out_stop(void)
             usbh_quit_utr(s_lbk_dev.utr_iso_out[i]);
     }
 
-    if ((s_lbk_dev.utr_iso_out[0] != NULL) &&
-            (s_lbk_dev.utr_iso_out[0]->buff != NULL))       /* free transfer buffer           */
-        usbh_free_mem(s_lbk_dev.utr_iso_out[0]->buff, (int)(s_lbk_dev.utr_iso_out[0]->data_len * ISO_UTR_NUM));
+    if ((s_lbk_dev.utr_iso_out[0] != NULL) && (s_lbk_dev.utr_iso_out[0]->buff != NULL))       /* free transfer buffer           */
+    {
+        int data_len = (int)(s_lbk_dev.utr_iso_out[0]->data_len * ISO_UTR_NUM);
+        usbh_free_mem(s_lbk_dev.utr_iso_out[0]->buff, data_len);
+    }
 
     for (i = 0; i < ISO_UTR_NUM; i++)           /* free all UTRs                              */
     {

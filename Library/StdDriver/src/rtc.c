@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    RTC driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #include "NuMicro.h"
@@ -83,17 +83,21 @@ int32_t RTC_Open(S_RTC_TIME_DATA_T *sPt)
 
         while (RTC->INIT != RTC_INIT_ACTIVE_Msk)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0U)
             {
                 return RTC_ERR_TIMEOUT;
             }
         }
     }
 
-    if ((sPt != ((void *)0)) && (RTC->INIT == RTC_INIT_ACTIVE_Msk))
     {
-        /* Set RTC date and time */
-        RTC_SetDateAndTime(sPt);
+        uint32_t u32RegRTCInit = RTC->INIT;
+
+        if ((sPt != ((void *)0)) && (u32RegRTCInit == RTC_INIT_ACTIVE_Msk))
+        {
+            /* Set RTC date and time */
+            RTC_SetDateAndTime(sPt);
+        }
     }
 
     return RTC_OK;
@@ -145,7 +149,7 @@ int32_t RTC_32KCalibration(int32_t i32FrequencyX10000)
 
         while ((RTC->FREQADJ & RTC_FREQADJ_FCRBUSY_Msk) == RTC_FREQADJ_FCRBUSY_Msk)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return RTC_ERR_TIMEOUT;
             }
@@ -160,7 +164,7 @@ int32_t RTC_32KCalibration(int32_t i32FrequencyX10000)
 
         while ((RTC->FREQADJ & RTC_FREQADJ_FCRBUSY_Msk) == RTC_FREQADJ_FCRBUSY_Msk)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return RTC_ERR_TIMEOUT;
             }

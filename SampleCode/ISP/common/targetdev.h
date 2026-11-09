@@ -16,7 +16,7 @@
 #define I2C_ADDR        0x60
 #define DETECT_PIN      PB0
 #define TRIM_INIT       (SYS_BASE + 0x10C)
-#define ISP_CONFIG_CNT  14
+#define ISP_CONFIG_CNT  FMC_USER_CONFIG_CNT
 
 #ifdef __cplusplus
 extern "C"

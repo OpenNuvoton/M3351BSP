@@ -3,32 +3,23 @@
  * @version  V1.00
  * @brief    Debug port and semihost setting source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
-
-#include <stdio.h>
 #include <string.h>
 #include "NuMicro.h"
+#include "debug_printf.h"
 
 #if defined (_RTE_) || __has_include("RTE_Components.h")
     #include "RTE_Components.h"
 #endif
 
 // -------- <<< Use Configuration Wizard in Context Menu >>> --------
-
 #ifndef STDIN_ECHO
     // <q> Echo STDIN to STDOUT
     // <i> Enable echoing of characters typed on STDIN back to STDOUT
-    #define STDIN_ECHO         0
+    #define STDIN_ECHO          0
 #endif
-
-#ifndef TRACK_HARDFAULT
-    // <q> Enable HardFault Status Tracking
-    // <i> Set to 1 to enable HardFault status tracking; set to 0 to disable.
-    #define TRACK_HARDFAULT    0
-#endif
-
 // -------- <<< End of Configuration Wizard Context Menu >>> --------
 
 #ifndef _RTE_
@@ -47,6 +38,7 @@
     #endif
 
     #if defined (__ICCARM__)
+        /*cstat !MISRAC2012-Dir-4.10: retarget_io.c is provided by Arm CMSIS.*/
         #include "../../../../CMSIS/Compiler/source/core/iar/retarget_io.c"
     #endif
 
@@ -55,6 +47,7 @@
 int stdout_putchar(int ch);
 int stdin_getchar(void);
 int stderr_putchar(int ch);
+void ProcessHardFault(uint32_t *pu32StackFrame);
 
 #if defined(DEBUG_ENABLE_SEMIHOST)
 
@@ -63,6 +56,9 @@ static uint8_t g_buf_len = 0;
 
 /* The static buffer is used to speed up the semihost */
 static char g_buf[16];
+
+int32_t SH_Return(int32_t n32In_R0, int32_t n32In_R1, int32_t *pn32Out_R0);
+int32_t SH_DoCommand(int32_t n32In_R0, int32_t n32In_R1, int32_t *pn32Out_R0);
 
 /**
  * @brief      The function to process semihosted command
@@ -78,9 +74,9 @@ int32_t SH_Return(int32_t n32In_R0, int32_t n32In_R1, int32_t *pn32Out_R0)
 {
     (void)n32In_R1;
 
-    if (g_ICE_Connected)
+    if (g_ICE_Connected != 0)
     {
-        if (pn32Out_R0)
+        if (pn32Out_R0 != (int32_t *)NULL)
         {
             *pn32Out_R0 = n32In_R0;
         }
@@ -101,9 +97,7 @@ int32_t SH_Return(int32_t n32In_R0, int32_t n32In_R1, int32_t *pn32Out_R0)
  * @retval     0: No ICE debug
  * @retval     1: ICE debug
  */
-#if defined (__ARMCC_VERSION)
-int32_t SH_DoCommand(int32_t n32In_R0, int32_t n32In_R1, int32_t *pn32Out_R0);
-#else
+#if !defined (__ARMCC_VERSION)
 int32_t SH_DoCommand(int32_t n32In_R0, int32_t n32In_R1, int32_t *pn32Out_R0)
 {
     __ASM volatile("BKPT   0xAB\n");     // Wait ICE or HardFault
@@ -124,12 +118,12 @@ static void SendChar_ToUART(int ch)
 {
     if ((char)ch == '\n')
     {
-        while (DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) {}
+        while ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) != 0UL) {}
 
-        DEBUG_PORT->DAT = '\r';
+        DEBUG_PORT->DAT = (uint32_t)'\r';
     }
 
-    while (DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) {}
+    while ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) != 0UL) {}
 
     DEBUG_PORT->DAT = (uint32_t)ch;
 }
@@ -195,7 +189,7 @@ static void SendChar_ToUART(int ch)
             i32Tmp = 0;
         }
 
-        if ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) == 0)
+        if ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) == 0UL)
         {
             DEBUG_PORT->DAT = u8Buf[i32Tail];
             i32Tail = i32Tmp;
@@ -221,10 +215,10 @@ static void SendChar(int ch)
     g_buf[g_buf_len++] = (char)ch;
     g_buf[g_buf_len] = '\0';
 
-    if (g_buf_len + 1 >= sizeof(g_buf) || ch == '\n' || ch == '\0')
+    if ((g_buf_len >= (sizeof(g_buf) - 1U)) || ((char)ch == '\n') || ((char)ch == '\0'))
     {
         // Send the char
-        if (g_ICE_Connected)
+        if (g_ICE_Connected != 0)
         {
             if (SH_DoCommand(0x04, (int)g_buf, NULL) != 0)
             {
@@ -235,11 +229,11 @@ static void SendChar(int ch)
         else
         {
 # if (DEBUG_ENABLE_SEMIHOST == 1) // Re-direct to UART Debug Port only when DEBUG_ENABLE_SEMIHOST=1
-            int i;
+            uint8_t i;
 
-            for (i = 0; i < g_buf_len; i++)
+            for (i = 0U; i < g_buf_len; i++)
             {
-                SendChar_ToUART(g_buf[i]);
+                SendChar_ToUART((int)g_buf[i]);
             }
 
             g_buf_len = 0;
@@ -263,7 +257,7 @@ static char GetChar(void)
 {
 #ifdef DEBUG_ENABLE_SEMIHOST
 
-    if (g_ICE_Connected)
+    if (g_ICE_Connected != 0)
     {
         int nRet;
 
@@ -295,24 +289,24 @@ static char GetChar(void)
 # if (DEBUG_ENABLE_SEMIHOST == 1) // Re-direct to UART Debug Port only when DEBUG_ENABLE_SEMIHOST=1
 
         // Use debug port when ICE is not connected at semihost mode
-        while (!g_ICE_Connected)
+        while (g_ICE_Connected == 0)
         {
-            if ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk) == 0)
+            if ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk) == 0UL)
             {
-                return (DEBUG_PORT->DAT);
+                return ((char)DEBUG_PORT->DAT);
             }
         }
 
 # endif
     }
 
-    return (0);
+    return (char)(0);
 
 #else
 
-    while (1)
+    for (;;)
     {
-        if ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk) == 0U)
+        if ((DEBUG_PORT->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk) == 0UL)
         {
             return ((char)DEBUG_PORT->DAT);
         }
@@ -321,160 +315,162 @@ static char GetChar(void)
 #endif
 }
 
-#if defined(TRACK_HARDFAULT) && (TRACK_HARDFAULT==1)
+#if defined(TRACK_HARDFAULT) && (TRACK_HARDFAULT == 1)
 static void usage_fault_track(uint32_t u32CFSR)
 {
     /* Usage Fault Status Register */
-    printf("usage fault: ");
+    debug_printf("usage fault: ");
 
-    if (u32CFSR & SCB_CFSR_UNDEFINSTR_Msk)
+    if ((u32CFSR & SCB_CFSR_UNDEFINSTR_Msk) != 0UL)
     {
-        printf("UNDEFINSTR ");
+        debug_printf("UNDEFINSTR ");
     }
 
-    if (u32CFSR & SCB_CFSR_INVSTATE_Msk)
+    if ((u32CFSR & SCB_CFSR_INVSTATE_Msk) != 0UL)
     {
-        printf("INVSTATE ");
+        debug_printf("INVSTATE ");
     }
 
-    if (u32CFSR & SCB_CFSR_INVPC_Msk)
+    if ((u32CFSR & SCB_CFSR_INVPC_Msk) != 0UL)
     {
-        printf("INVPC ");
+        debug_printf("INVPC ");
     }
 
-    if (u32CFSR & SCB_CFSR_NOCP_Msk)
+    if ((u32CFSR & SCB_CFSR_NOCP_Msk) != 0UL)
     {
-        printf("NOCP ");
+        debug_printf("NOCP ");
     }
 
-    if (u32CFSR & SCB_CFSR_UNALIGNED_Msk)
+    if ((u32CFSR & SCB_CFSR_UNALIGNED_Msk) != 0UL)
     {
-        printf("UNALIGNED ");
+        debug_printf("UNALIGNED ");
     }
 
-    if (u32CFSR & SCB_CFSR_DIVBYZERO_Msk)
+    if ((u32CFSR & SCB_CFSR_DIVBYZERO_Msk) != 0UL)
     {
-        printf("DIVBYZERO ");
+        debug_printf("DIVBYZERO ");
     }
 
-    printf("\n");
+    debug_printf("\n");
 }
 
 static void bus_fault_track(uint32_t u32CFSR)
 {
     /* Bus Fault Status Register */
-    printf("bus fault: ");
+    debug_printf("bus fault: ");
 
-    if (u32CFSR & SCB_CFSR_IBUSERR_Msk)
+    if ((u32CFSR & SCB_CFSR_IBUSERR_Msk) != 0UL)
     {
-        printf("IBUSERR ");
+        debug_printf("IBUSERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_PRECISERR_Msk)
+    if ((u32CFSR & SCB_CFSR_PRECISERR_Msk) != 0UL)
     {
-        printf("PRECISERR ");
+        debug_printf("PRECISERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_IMPRECISERR_Msk)
+    if ((u32CFSR & SCB_CFSR_IMPRECISERR_Msk) != 0UL)
     {
-        printf("IMPRECISERR ");
+        debug_printf("IMPRECISERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_UNSTKERR_Msk)
+    if ((u32CFSR & SCB_CFSR_UNSTKERR_Msk) != 0UL)
     {
-        printf("UNSTKERR ");
+        debug_printf("UNSTKERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_STKERR_Msk)
+    if ((u32CFSR & SCB_CFSR_STKERR_Msk) != 0UL)
     {
-        printf("STKERR ");
+        debug_printf("STKERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_BFARVALID_Msk)
+    if ((u32CFSR & SCB_CFSR_BFARVALID_Msk) != 0UL)
     {
-        printf("SCB->BFAR:%08X ", SCB->BFAR);
+        debug_printf("SCB->BFAR:%08X ", SCB->BFAR);
     }
 
-    printf("\n");
+    debug_printf("\n");
 }
 
 static void mem_manage_fault_track(uint32_t u32CFSR)
 {
     /* Memory Fault Status Register */
-    printf("mem manage fault: ");
+    debug_printf("mem manage fault: ");
 
-    if (u32CFSR & SCB_CFSR_IACCVIOL_Msk)
+    if ((u32CFSR & SCB_CFSR_IACCVIOL_Msk) != 0UL)
     {
-        printf("IACCVIOL ");
+        debug_printf("IACCVIOL ");
     }
 
-    if (u32CFSR & SCB_CFSR_DACCVIOL_Msk)
+    if ((u32CFSR & SCB_CFSR_DACCVIOL_Msk) != 0UL)
     {
-        printf("DACCVIOL ");
+        debug_printf("DACCVIOL ");
     }
 
-    if (u32CFSR & SCB_CFSR_MUNSTKERR_Msk)
+    if ((u32CFSR & SCB_CFSR_MUNSTKERR_Msk) != 0UL)
     {
-        printf("MUNSTKERR ");
+        debug_printf("MUNSTKERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_MSTKERR_Msk)
+    if ((u32CFSR & SCB_CFSR_MSTKERR_Msk) != 0UL)
     {
-        printf("MSTKERR ");
+        debug_printf("MSTKERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_MLSPERR_Msk)
+    if ((u32CFSR & SCB_CFSR_MLSPERR_Msk) != 0UL)
     {
-        printf("MLSPERR ");
+        debug_printf("MLSPERR ");
     }
 
-    if (u32CFSR & SCB_CFSR_MMARVALID_Msk)
+    if ((u32CFSR & SCB_CFSR_MMARVALID_Msk) != 0UL)
     {
-        printf("SCB->MMFAR:%08X ", SCB->MMFAR);
+        debug_printf("SCB->MMFAR:%08X ", SCB->MMFAR);
     }
 
-    printf("\n");
+    debug_printf("\n");
 
 }
 
 static void TrackHardFault(void)
 {
-    if (SCB->HFSR & SCB_HFSR_VECTTBL_Msk)
+    if ((SCB->HFSR & SCB_HFSR_VECTTBL_Msk) != 0UL)
     {
-        printf("failed vector fetch\n");
+        debug_printf("failed vector fetch\n");
     }
 
-    if (SCB->HFSR & SCB_HFSR_FORCED_Msk)
+    if ((SCB->HFSR & SCB_HFSR_FORCED_Msk) != 0UL)
     {
         uint32_t u32SCB_CFSR = SCB->CFSR;
 
-        if (u32SCB_CFSR & SCB_CFSR_BUSFAULTSR_Msk)
+        if ((u32SCB_CFSR & SCB_CFSR_BUSFAULTSR_Msk) != 0UL)
         {
             bus_fault_track(u32SCB_CFSR);
         }
 
-        if (u32SCB_CFSR & SCB_CFSR_MEMFAULTSR_Msk)
+        if ((u32SCB_CFSR & SCB_CFSR_MEMFAULTSR_Msk) != 0UL)
         {
             mem_manage_fault_track(u32SCB_CFSR);
         }
 
-        if (u32SCB_CFSR & SCB_CFSR_USGFAULTSR_Msk)
+        if ((u32SCB_CFSR & SCB_CFSR_USGFAULTSR_Msk) != 0UL)
         {
             usage_fault_track(u32SCB_CFSR);
         }
     }
 
-    if (SCB->HFSR & SCB_HFSR_DEBUGEVT_Msk)
+    if ((SCB->HFSR & SCB_HFSR_DEBUGEVT_Msk) == SCB_HFSR_DEBUGEVT_Msk)
     {
-        printf("debug event\n");
+        debug_printf("debug event\n");
     }
 }
 #endif
 
-__WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
+__WEAK void ProcessHardFault(uint32_t *pu32StackFrame)
 {
     uint32_t inst;
     uint32_t addr;
+    /* Enable hardfault tracking when TRACK_HARDFAULT is set to 1. */
+#if defined(TRACK_HARDFAULT) && (TRACK_HARDFAULT == 1)
     uint32_t taddr;
     uint32_t tdata;
     uint32_t rm;
@@ -484,6 +480,7 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
     uint32_t imm8;
     uint32_t u32CFSR;
     uint32_t u32BFAR;
+#endif
 
     // It is caused by hardfault. Just process the hard fault.
     /*
@@ -499,12 +496,8 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
 
     if (NULL == pu32StackFrame)
     {
-        return 0U;
+        return ;
     }
-
-    /* Read volatile registers into temporary variables to fix IAR [Pa082] the order of volatile accesses is undefined */
-    u32CFSR = SCB->CFSR;
-    u32BFAR = SCB->BFAR;
 
     // Get the instruction caused the hardfault
     addr = pu32StackFrame[6];
@@ -520,15 +513,21 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
         g_ICE_Connected = 0;        // Set a flag for ICE offline
 #endif
         pu32StackFrame[6] += 2U;    // Return to next instruction
-        return pu32StackFrame[5];   // Keep lr in R0
+        return ;
     }
 
+    /* Enable hardfault tracking when TRACK_HARDFAULT is set to 1. */
+#if defined(TRACK_HARDFAULT) && (TRACK_HARDFAULT == 1)
+    /* Read volatile registers into temporary variables to fix IAR [Pa082] the order of volatile accesses is undefined */
+    u32CFSR = SCB->CFSR;
+    u32BFAR = SCB->BFAR;
+
     /* It is casued by hardfault (Not semihost). Just process the hard fault here. */
-    printf("\nHardFault Analysis:\n");
-    printf("    PC  : 0x%08X, LR  : 0x%08X, XPSR : 0x%08X\n",
-           pu32StackFrame[5], pu32StackFrame[6], pu32StackFrame[7]);
-    printf("    CFSR: 0x%08X, BFAR: 0x%08X, MMFAR: 0x%08X\n", u32CFSR, u32BFAR, SCB->MMFAR);
-    printf("Instruction code = %x\n", inst);
+    debug_printf("\nHardFault Analysis:\n");
+    debug_printf("    PC  : 0x%08X, LR  : 0x%08X, XPSR : 0x%08X\n",
+                 pu32StackFrame[5], pu32StackFrame[6], pu32StackFrame[7]);
+    debug_printf("    CFSR: 0x%08X, BFAR: 0x%08X, MMFAR: 0x%08X\n", u32CFSR, u32BFAR, SCB->MMFAR);
+    debug_printf("Instruction code = %x\n", inst);
 
     if ((inst >> 12U) == 5U)
     {
@@ -537,11 +536,11 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
         rn = (inst >> 3U) & 0x7U;
         rt = inst & 0x7U;
 
-        printf("LDR/STR rt=%x rm=%x rn=%x\n", rt, rm, rn);
+        debug_printf("LDR/STR rt=%x rm=%x rn=%x\n", rt, rm, rn);
         taddr = pu32StackFrame[rn] + pu32StackFrame[rm];
         tdata = pu32StackFrame[rt];
-        printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
-               (inst & BIT11) ? "LDR" : "STR", tdata, taddr);
+        debug_printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
+                     ((inst & BIT11) != 0UL) ? "LDR" : "STR", tdata, taddr);
     }
     else if ((inst >> 13U) == 3U)
     {
@@ -550,11 +549,11 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
         rn = (inst >> 3U) & 0x7U;
         rt = inst & 0x7U;
 
-        printf("LDR/STR rt=%x rn=%x imm5=%x\n", rt, rn, imm5);
+        debug_printf("LDR/STR rt=%x rn=%x imm5=%x\n", rt, rn, imm5);
         taddr = pu32StackFrame[rn] + imm5;
         tdata = pu32StackFrame[rt];
-        printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
-               (inst & BIT11) ? "LDR" : "STR", tdata, taddr);
+        debug_printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
+                     ((inst & BIT11) != 0UL) ? "LDR" : "STR", tdata, taddr);
     }
     else if ((inst >> 12U) == 8U)
     {
@@ -563,11 +562,11 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
         rn = (inst >> 3U) & 0x7U;
         rt = inst & 0x7U;
 
-        printf("LDRH/STRH rt=%x rn=%x imm5=%x\n", rt, rn, imm5);
+        debug_printf("LDRH/STRH rt=%x rn=%x imm5=%x\n", rt, rn, imm5);
         taddr = pu32StackFrame[rn] + imm5;
         tdata = pu32StackFrame[rt];
-        printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
-               (inst & BIT11) ? "LDR" : "STR", tdata, taddr);
+        debug_printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
+                     ((inst & BIT11) != 0UL) ? "LDR" : "STR", tdata, taddr);
     }
     else if ((inst >> 12U) == 9U)
     {
@@ -575,29 +574,27 @@ __WEAK uint32_t ProcessHardFault(uint32_t *pu32StackFrame)
         imm8 = inst & 0xffU;
         rt = (inst >> 8U) & 0x7U;
 
-        printf("LDRH/STRH rt=%x imm8=%x\n", rt, imm8);
+        debug_printf("LDRH/STRH rt=%x imm8=%x\n", rt, imm8);
         taddr = pu32StackFrame[6] + imm8;
         tdata = pu32StackFrame[rt];
-        printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
-               (inst & BIT11) ? "LDR" : "STR", tdata, taddr);
+        debug_printf("[0x%08x] 0x%04x %s 0x%x [0x%x]\n", addr, inst,
+                     ((inst & BIT11) != 0UL) ? "LDR" : "STR", tdata, taddr);
     }
     else
     {
-        printf("Unexpected instruction\n");
+        debug_printf("Unexpected instruction\n");
     }
 
-    /* Enable hardfault tracking when TRACK_HARDFAULT is set to 1. */
-#if defined(TRACK_HARDFAULT) && (TRACK_HARDFAULT==1)
     TrackHardFault();
 #endif
 
 #if (CHECK_SCU_VIOLATION == 1)
     // If CHECK_SCU_VIOLATION is enabled, the code continues execution to check the SCU violation status.
-    return 0;
+    return ;
 #else
 
     // Halt here
-    while (1) {}
+    for (;;) {}
 
 #endif
 }
@@ -612,7 +609,7 @@ int stdout_putchar(int ch)
 // RTE_CMSIS_Compiler_STDIN
 int stdin_getchar(void)
 {
-    return GetChar();
+    return (int)GetChar();
 }
 
 // RTE_CMSIS_Compiler_STDERR

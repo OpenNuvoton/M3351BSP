@@ -1,10 +1,10 @@
 /**************************************************************************//**
  * @file     main.c
  * @version  V1.00
- * @brief    Show how to enter to different Power-down mode and wake-up by Wake-up Timer.
+ * @brief    Show how to enter different Power-down mode and wake-up by Wake-up Timer.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
@@ -80,7 +80,7 @@ void PowerDownFunction(void)
 
     if (--u32TimeOutCnt == 0) break;
 
-    /* Enter to Power-down mode */
+    /* Enter Power-down mode */
     CLK_PowerDown();
 }
 
@@ -99,6 +99,8 @@ int32_t CheckPowerSource(void)
     if (u32Status == 0)
     {
         /* It is the start of sample code */
+        M32(PDMD_FLAG_ADDR) = 0;
+
         printf("\n\nCPU @ %dHz\n", SystemCoreClock);
         printf("+------------------------------------------+\n");
         printf("|    Power-down and Wake-up Sample Code    |\n");
@@ -115,13 +117,13 @@ int32_t CheckPowerSource(void)
                 /* Wake-up from Standby Power-down Mode */
                 printf("Wake-up from SPD0!\n");
 
-                /* Next Power-down Mode is Deep Power-down Mode */
+                /* Next Power-down Mode is SPD1 */
                 M32(PDMD_FLAG_ADDR) = CLK_PMUCTL_PDMSEL_SPD1;
                 break;
 
             case CLK_PMUCTL_PDMSEL_SPD1:
 
-                /* Wake-up from Deep Power-down Mode */
+                /* Wake-up from SPD1 */
                 printf("Wake-up from SPD1!\n");
 
                 /* End of sample code and clear Power-down Mode flag */
@@ -196,11 +198,11 @@ int main(void)
 
     /*
         This sample code will enter to different Power-down mode and wake-up by Wake-up Timer:
-        1. Normal Power-down mode (NPD1).
-        2. Low Leakage Power-down mode (NPD2).
-        3. Fast Wake-up Power-down mode (NPD0).
-        4. Standby Power-down mode (SPD0).
-        5. Low Leakage Standby Power-down mode (SPD1).
+        1. Normal Power-down mode 0 (NPD0).
+        2. Normal Power-down mode 1 (NPD1).
+        3. Normal Power-down mode 2 (NPD2).
+        4. Standby Power-down mode 0 (SPD0).
+        5. Standby Power-down mode 1 (SPD1).
     */
     while (1)
     {
@@ -211,23 +213,23 @@ int main(void)
         switch (s_u32PowerDownMode)
         {
             case CLK_PMUCTL_PDMSEL_NPD0:
-                printf("\nSystem enters to NPD0 power-down mode ... ");
+                printf("\nSystem enters NPD0 ... ");
                 break;
 
             case CLK_PMUCTL_PDMSEL_NPD1:
-                printf("\nSystem enters to NPD1 power-down mode ... ");
+                printf("\nSystem enters NPD1 ... ");
                 break;
 
             case CLK_PMUCTL_PDMSEL_NPD2:
-                printf("\nSystem enters to NPD2 power-down mode ... ");
+                printf("\nSystem enters NPD2 ... ");
                 break;
 
             case CLK_PMUCTL_PDMSEL_SPD0:
-                printf("\nSystem enters to SPD0 power-down mode ... ");
+                printf("\nSystem enters SPD0 ... ");
                 break;
 
             case CLK_PMUCTL_PDMSEL_SPD1:
-                printf("\nSystem enters to SPD1 power-down mode ... ");
+                printf("\nSystem enters SPD1 ... ");
                 break;
 
             default:
@@ -236,7 +238,7 @@ int main(void)
                 goto lexit;
         }
 
-        /* Enter to Power-down mode */
+        /* Enter Power-down mode */
         s_u32WKTMR_INT = 0;
         PowerDownFunction();
         u32TimeOutCnt = SystemCoreClock; /* 1 second time-out */

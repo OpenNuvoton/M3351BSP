@@ -3,7 +3,7 @@
  * @version  V1.00
  * @brief    CLK register definition header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: Apache-2.0
  * @copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __CLK_REG_H__

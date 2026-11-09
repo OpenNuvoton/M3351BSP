@@ -2,6 +2,7 @@
 * @file     main.c
 * @version  V1.00
 * @brief    RNG_EntropyPoll code for NuMicro M3351
+* @note     This sample does not work on M3351xG because RNG is not available.
 *
 * SPDX-License-Identifier: Apache-2.0
 * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
@@ -76,7 +77,7 @@ int32_t main(void)
     do
     {
         /* Get entropy */
-        n = RNG_EntropyPoll((uint32_t *)(au8Buf), 32);
+        n = RNG_EntropyPoll(au8Buf, 32);
 
         if (n < 0)
         {

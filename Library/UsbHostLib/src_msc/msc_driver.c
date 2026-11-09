@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    Lightweight USB mass storage class driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdlib.h>
@@ -23,7 +23,7 @@ MSC_T  *g_msc_list;       /* Global list of Mass Storage Class device. A multi-l
                              several instances appeared with different lun. */
 
 static volatile uint8_t  g_fat_drv_used[USBDRV_CNT];
-static TCHAR    _path[3] = { '3', ':', 0 };
+static TCHAR    _path[3] = { (TCHAR)'3', (TCHAR)':', (TCHAR)0 };
 
 static void  fatfs_drive_int(void)
 {
@@ -49,7 +49,8 @@ static int fatfs_drive_alloc(void)
 
 static void  fatfs_drive_free(int drv_no)
 {
-    _path[0] = (TCHAR)((int32_t)'0' + drv_no);
+    int32_t  drv_char = (int32_t)'0' + drv_no;
+    _path[0] = (TCHAR)drv_char;
     /* Deviation: f_mount is declared in ff.h which is not parsed by cppcheck MISRA config */
     // cppcheck-suppress misra-c2012-17.3
     f_mount(USBNULL, _path, 1);
@@ -111,6 +112,17 @@ static void msc_list_remove(MSC_T *msc)
     }
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Issue GET_MAX_LUN MSC class request to query the maximum logical unit number.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to uint8_t* here is the established, project-wide
+ *                       allocator usage pattern.
+ */
 static void get_max_lun(MSC_T *msc)
 {
     UDEV_T    *udev = msc->iface->udev;
@@ -120,6 +132,7 @@ static void get_max_lun(MSC_T *msc)
 
     msc->max_lun = 0;
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     buff = (uint8_t *)usbh_alloc_mem(8);
 
     if (buff == USBNULL)
@@ -151,6 +164,8 @@ static void get_max_lun(MSC_T *msc)
     msc_debug_msg("Max lun is %d\n", msc->max_lun);
     (void)usbh_free_mem(buff, 8);
 }
+
+/// @cond HIDDEN_SYMBOLS
 
 static void msc_reset(MSC_T *msc)
 {
@@ -282,11 +297,11 @@ static int  msc_test_unit_ready(MSC_T *msc)
   * @param[in]   sec_cnt   Number of sectors to be read.
   * @param[out]  buff      Memory buffer to store data read from disk.
   *
-  * @retval      0       Success
-  * @retval      - \ref UMAS_ERR_DRIVE_NOT_FOUND   There's no mass storage device mounted to this volume.
-  * @retval      - \ref UMAS_ERR_IO      Failed to read disk.
+  * @retval      0                         Success
+  * @retval      UMAS_ERR_DRIVE_NOT_FOUND  There's no mass storage device mounted to this volume.
+  * @retval      UMAS_ERR_IO               Failed to read disk.
   */
-int  usbh_umas_read(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
+int  usbh_umas_read(int drv_no, uint32_t sec_no, uint16_t sec_cnt, uint8_t *buff)
 {
     MSC_T   *msc;
     struct bulk_cb_wrap  *cmd_blk;         /* MSC Bulk-only command block */
@@ -310,14 +325,14 @@ int  usbh_umas_read(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
     cmd_blk->Length  = 10;
     cmd_blk->CDB[0]  = READ_10;
     cmd_blk->CDB[1]  = msc->lun << 5;
-    cmd_blk->CDB[2]  = (sec_no >> 24) & 0xFFU;
-    cmd_blk->CDB[3]  = (sec_no >> 16) & 0xFFU;
-    cmd_blk->CDB[4]  = (sec_no >> 8) & 0xFFU;
-    cmd_blk->CDB[5]  = sec_no & 0xFFU;
-    cmd_blk->CDB[7]  = ((uint32_t)sec_cnt >> 8U) & 0xFFU;
-    cmd_blk->CDB[8]  = (uint32_t)sec_cnt & 0xFFU;
+    cmd_blk->CDB[2]  = (uint8_t)((sec_no >> 24) & 0xFFU);
+    cmd_blk->CDB[3]  = (uint8_t)((sec_no >> 16) & 0xFFU);
+    cmd_blk->CDB[4]  = (uint8_t)((sec_no >> 8) & 0xFFU);
+    cmd_blk->CDB[5]  = (uint8_t)(sec_no & 0xFFU);
+    cmd_blk->CDB[7]  = (uint8_t)(((uint32_t)sec_cnt >> 8U) & 0xFFU);
+    cmd_blk->CDB[8]  = (uint8_t)((uint32_t)sec_cnt & 0xFFU);
 
-    ret = run_scsi_command(msc, buff, sec_cnt * 512, 1, 500);
+    ret = run_scsi_command(msc, buff, (uint32_t)sec_cnt * 512U, 1, 500);
 
     if (ret != 0)
     {
@@ -336,11 +351,11 @@ int  usbh_umas_read(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
   * @param[in]   sec_cnt   Number of sectors to be written.
   * @param[in]   buff      Memory buffer hold the data to be written..
   *
-  * @retval      0       Success
-  * @retval      - \ref UMAS_ERR_DRIVE_NOT_FOUND   There's no mass storage device mounted to this volume.
-  * @retval      - \ref UMAS_ERR_IO      Failed to write disk.
+  * @retval      0                         Success
+  * @retval      UMAS_ERR_DRIVE_NOT_FOUND  There's no mass storage device mounted to this volume.
+  * @retval      UMAS_ERR_IO               Failed to write disk.
   */
-int  usbh_umas_write(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
+int  usbh_umas_write(int drv_no, uint32_t sec_no, uint16_t sec_cnt, uint8_t *buff)
 {
     MSC_T   *msc;
     struct bulk_cb_wrap  *cmd_blk;         /* MSC Bulk-only command block */
@@ -362,14 +377,14 @@ int  usbh_umas_write(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
     cmd_blk->Length  = 10;
     cmd_blk->CDB[0]  = WRITE_10;
     cmd_blk->CDB[1]  = msc->lun << 5;
-    cmd_blk->CDB[2]  = (sec_no >> 24) & 0xFFU;
-    cmd_blk->CDB[3]  = (sec_no >> 16) & 0xFFU;
-    cmd_blk->CDB[4]  = (sec_no >> 8) & 0xFFU;
-    cmd_blk->CDB[5]  = sec_no & 0xFFU;
-    cmd_blk->CDB[7]  = ((uint32_t)sec_cnt >> 8U) & 0xFFU;
-    cmd_blk->CDB[8]  = (uint32_t)sec_cnt & 0xFFU;
+    cmd_blk->CDB[2]  = (uint8_t)((sec_no >> 24) & 0xFFU);
+    cmd_blk->CDB[3]  = (uint8_t)((sec_no >> 16) & 0xFFU);
+    cmd_blk->CDB[4]  = (uint8_t)((sec_no >> 8) & 0xFFU);
+    cmd_blk->CDB[5]  = (uint8_t)(sec_no & 0xFFU);
+    cmd_blk->CDB[7]  = (uint8_t)(((uint32_t)sec_cnt >> 8U) & 0xFFU);
+    cmd_blk->CDB[8]  = (uint8_t)((uint32_t)sec_cnt & 0xFFU);
 
-    ret = run_scsi_command(msc, buff, sec_cnt * 512, 0, 500);
+    ret = run_scsi_command(msc, buff, (uint32_t)sec_cnt * 512U, 0, 500);
 
     if (ret < 0)
     {
@@ -380,6 +395,7 @@ int  usbh_umas_write(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
     return 0;
 }
 
+/// @endcond HIDDEN_SYMBOLS
 /**
   * @brief       Get information from USB disk volume.
   *
@@ -387,9 +403,16 @@ int  usbh_umas_write(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff)
   * @param[in]   cmd       FATFS disk ioctl command.
   * @param[out]  buff      Memory buffer to store information.
   *
-  * @retval      - \ref UMAS_OK              Mass storage device is ready.
-  * @retval      - \ref UMAS_ERR_DRIVE_NOT_FOUND   There's no mass storage device mounted to this volume.
-  * @retval      - \ref UMAS_ERR_IVALID_PARM       Failed to write disk.
+  * @retval      UMAS_OK                    Mass storage device is ready.
+  * @retval      UMAS_ERR_DRIVE_NOT_FOUND   There's no mass storage device mounted to this volume.
+  * @retval      UMAS_ERR_IVALID_PARM       Invalid ioctl command.
+  *
+  * @static_deviation
+  * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+  * <b>Justification:</b> buff is the generic void* ioctl buffer defined by the FatFs diskio
+  *                       interface (see ff.h). The command code selects the concrete data type
+  *                       written to it (always a uint32_t for these commands), so this is a
+  *                       standard, well-defined generic-interface cast pattern.
   */
 int  usbh_umas_ioctl(int drv_no, int cmd, void *buff)
 {
@@ -405,20 +428,23 @@ int  usbh_umas_ioctl(int drv_no, int cmd, void *buff)
     switch (cmd)
     {
         case CTRL_SYNC:
-            return RES_OK;
+            return (int)RES_OK;
 
         case GET_SECTOR_COUNT:
             // Because the READ CAPACITY (10) command returns the last sector number, the total sector count is that number plus one.
+            /* cppcheck-suppress misra-c2012-11.5 */
             *(uint32_t *)buff = msc->uTotalSectorN + 1U;
-            return RES_OK;
+            return (int)RES_OK;
 
         case GET_SECTOR_SIZE:
+            /* cppcheck-suppress misra-c2012-11.5 */
             *(uint32_t *)buff = msc->nSectorSize;
-            return RES_OK;
+            return (int)RES_OK;
 
         case GET_BLOCK_SIZE:
+            /* cppcheck-suppress misra-c2012-11.5 */
             *(uint32_t *)buff = msc->nSectorSize;
-            return RES_OK;
+            return (int)RES_OK;
 
         default:
             break;
@@ -429,6 +455,8 @@ int  usbh_umas_ioctl(int drv_no, int cmd, void *buff)
 
     return UMAS_ERR_IVALID_PARM;
 }
+
+/// @cond HIDDEN_SYMBOLS
 
 /**
  *  @brief    Get USB disk status of specified drive.
@@ -475,6 +503,18 @@ int  usbh_umas_reset_disk(int drv_no)
     return 0;
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Initialize a Mass Storage device: probe each logical unit for valid media and
+ *         mount it to a free FatFs drive volume.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to MSC_T* here is the established, project-wide
+ *                       allocator usage pattern.
+ */
 static int  umass_init_device(MSC_T *msc)
 {
     MSC_T     *try_msc = msc;
@@ -491,7 +531,7 @@ static int  umass_init_device(MSC_T *msc)
 
         msc_debug_msg("\n******* Read lun %d ******\n\n", lun);
 
-        try_msc->lun = lun;
+        try_msc->lun = (uint8_t)lun;
         cmd_blk = &try_msc->cmd_blk;
 
         for (retries = 0; retries < 3; retries++)
@@ -506,7 +546,16 @@ static int  umass_init_device(MSC_T *msc)
                 msc_reset(try_msc);
             }
 
-            if ((msc_test_unit_ready(try_msc) == 0) || (msc_request_sense(try_msc) == 0))
+            if (msc_test_unit_ready(try_msc) != 0)
+            {
+                ret = msc_request_sense(try_msc);
+            }
+            else
+            {
+                ret = 0;
+            }
+
+            if (ret == 0)
             {
                 bDiskFound = 1;
                 break;
@@ -554,10 +603,10 @@ static int  umass_init_device(MSC_T *msc)
             continue;              /* try next lun */
         }
 
-        try_msc->uTotalSectorN = (try_msc->scsi_buff[0] << 24) | (try_msc->scsi_buff[1] << 16) |
-                                 (try_msc->scsi_buff[2] << 8) | try_msc->scsi_buff[3];
-        try_msc->nSectorSize = (try_msc->scsi_buff[4] << 24) | (try_msc->scsi_buff[5] << 16) |
-                               (try_msc->scsi_buff[6] << 8) | try_msc->scsi_buff[7];
+        try_msc->uTotalSectorN = ((uint32_t)try_msc->scsi_buff[0] << 24) | ((uint32_t)try_msc->scsi_buff[1] << 16) |
+                                 ((uint32_t)try_msc->scsi_buff[2] << 8) | (uint32_t)try_msc->scsi_buff[3];
+        try_msc->nSectorSize = ((uint32_t)try_msc->scsi_buff[4] << 24) | ((uint32_t)try_msc->scsi_buff[5] << 16) |
+                               ((uint32_t)try_msc->scsi_buff[6] << 8) | (uint32_t)try_msc->scsi_buff[7];
 
         try_msc->drv_no = fatfs_drive_alloc();
 
@@ -572,7 +621,8 @@ static int  umass_init_device(MSC_T *msc)
 
             msc_list_add(try_msc);
 
-            _path[0] = (TCHAR)((int32_t)'0' + try_msc->drv_no);
+            int32_t drv_char = (int32_t)'0' + try_msc->drv_no;
+            _path[0] = (TCHAR)drv_char;
             /* Deviation: f_mount is declared in ff.h which is not parsed by cppcheck MISRA config */
             // cppcheck-suppress misra-c2012-17.3
             f_mount(&try_msc->fatfs_vol, _path, 1);
@@ -581,6 +631,7 @@ static int  umass_init_device(MSC_T *msc)
             /*
              *  duplicate another MSC for next try
              */
+            /* cppcheck-suppress misra-c2012-11.5 */
             try_msc = (MSC_T *)usbh_alloc_mem(sizeof(*try_msc));
 
             if (try_msc == USBNULL)
@@ -613,6 +664,16 @@ static int  umass_init_device(MSC_T *msc)
     return ret;
 }
 
+/**
+ * @brief  Probe callback: check if the given interface is a supported Mass Storage device.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to MSC_T* here is the established, project-wide
+ *                       allocator usage pattern.
+ */
 static int msc_probe(IFACE_T *iface)
 {
     ALT_IFACE_T   *aif = iface->aif;
@@ -642,6 +703,7 @@ static int msc_probe(IFACE_T *iface)
         return USBH_ERR_NOT_SUPPORTED;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     msc = (MSC_T *)usbh_alloc_mem(sizeof(*msc));
 
     if (msc == USBNULL)
@@ -652,7 +714,7 @@ static int msc_probe(IFACE_T *iface)
     msc->uid = get_ticks();
 
     /* Find the bulk in and out endpoints */
-    for (i = 0; i < aif->ifd->bNumEndpoints; i++)
+    for (i = 0; i < (int)aif->ifd->bNumEndpoints; i++)
     {
         if ((aif->ep[i].bmAttributes & EP_ATTR_TT_MASK) == EP_ATTR_TT_BULK)
         {
@@ -683,6 +745,8 @@ static int msc_probe(IFACE_T *iface)
     return umass_init_device(msc);
 }
 
+/// @cond HIDDEN_SYMBOLS
+
 static void msc_disconnect(IFACE_T *iface)
 {
     int    i;
@@ -693,7 +757,7 @@ static void msc_disconnect(IFACE_T *iface)
      *  Remove any hardware EP/QH from Host Controller hardware list.
      *  This will finally result in all transfers aborted.
      */
-    for (i = 0; i < iface->aif->ifd->bNumEndpoints; i++)
+    for (i = 0; i < (int)iface->aif->ifd->bNumEndpoints; i++)
     {
         iface->udev->hc_driver->quit_xfer(USBNULL, &(iface->aif->ep[i]));
     }

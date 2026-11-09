@@ -1,8 +1,6 @@
 #! armclang -E --target=arm-arm-none-eabi -mcpu=cortex-m33 -xc -mcmse
 ; command above MUST be in first line (no comment above!)
 
-#include "../../partition_M3351.h"
-
 /*
 ;-------- <<< Use Configuration Wizard in Context Menu >>> -------------------
 */
@@ -14,7 +12,7 @@
 ; </h>
  *----------------------------------------------------------------------------*/
 #define FLASH_START         0x00000000
-#define FLASH_SIZE          FMC_SECURE_REGION_SIZE
+#define FLASH_SIZE          0x00010000      /* FMC_SECURE_REGION_SIZE */
 
 /*--------------------- Embedded SRAM Configuration --------------------------
 ; <h> SRAM Configuration
@@ -23,7 +21,7 @@
 ; </h>
  *----------------------------------------------------------------------------*/
 #define SRAM_START          0x20000000
-#define SRAM_SIZE           SCU_SECURE_SRAM_SIZE
+#define SRAM_SIZE           0x00008000      /* SCU_SECURE_SRAM_SIZE */
 
 /*--------------------- Stack / Heap Configuration ---------------------------
 ; <h> Stack / Heap Configuration
@@ -55,7 +53,7 @@
 #define FMC_DF0_START       0x0F200000
 #define FMC_DF0_SIZE        0x00004000
 #define DFMC_DF1_START      0x0F210000
-#define DFMC_DF1_SIZE       DFMC_SECURE_REGION_SIZE
+#define DFMC_DF1_SIZE       0x00004000      /* DFMC_SECURE_REGION_SIZE */
 
 /* ----------------------------------------------------------------------------
   Stack seal size definition

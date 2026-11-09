@@ -4,8 +4,8 @@
  * @brief    The sample receives audio data from UAC device, and immediately send
  *           back to that UAC device.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -630,7 +630,9 @@ int32_t main(void)
             }
             else
             {
-                printf("IN: %d, OUT: %d\n", g_u32UacRecCnt, g_u32UacPlayCnt);
+                uint32_t u32_readUacRecCnt = g_u32UacRecCnt;
+                uint32_t u32_readUacPlayCnt = g_u32UacPlayCnt;
+                printf("IN: %d, OUT: %d\n", u32_readUacRecCnt, u32_readUacPlayCnt);
                 usbh_memory_used();
             }
 

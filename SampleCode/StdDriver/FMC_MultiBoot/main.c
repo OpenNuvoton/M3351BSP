@@ -81,9 +81,9 @@ int32_t main(void)
     printf("PC    : 0x%08X\n", __PC());
 
     printf("Select boot image: \n");
-    printf("[0] Boot from 0x40000\n");
-    printf("[1] Boot from 0x80000\n");
-    printf("[2] Boot from 0xC0000\n");
+    printf("[0] Boot from 0x20000\n");
+    printf("[1] Boot from 0x40000\n");
+    printf("[2] Boot from 0x80000\n");
     printf("[3] Boot from 0xF100000\n");
     printf("[Others] Boot from 0x0\n");
     u8Char = getchar();
@@ -92,15 +92,15 @@ int32_t main(void)
     switch (u8Char)
     {
         case '0':
-            FMC_SetVectorPageAddr(FMC_APROM_BASE + 0x40000);
+            FMC_SetVectorPageAddr(FMC_APROM_BASE + 0x20000);
             break;
 
         case '1':
-            FMC_SetVectorPageAddr(FMC_APROM_BASE + 0x80000);
+            FMC_SetVectorPageAddr(FMC_APROM_BASE + 0x40000);
             break;
 
         case '2':
-            FMC_SetVectorPageAddr(FMC_APROM_BASE + 0xC0000);
+            FMC_SetVectorPageAddr(FMC_APROM_BASE + 0x80000);
             break;
 
         case '3':

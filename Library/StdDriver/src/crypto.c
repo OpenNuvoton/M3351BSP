@@ -3,11 +3,10 @@
  * @version  V1.00
  * @brief    CRYPTO driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
-#include <stdio.h>
-#include <string.h>
+
 #include "NuMicro.h"
 
 /** @cond HIDDEN_SYMBOLS */
@@ -55,7 +54,7 @@ static uint32_t g_AES_CTL[1];
   */
 void PRNG_Open(CRYPTO_T *crypto, uint32_t u32KeySize, uint32_t u32SeedReload, uint32_t u32Seed)
 {
-    if (u32SeedReload)
+    if (u32SeedReload > 0UL)
     {
         crypto->PRNG_SEED = u32Seed;
     }
@@ -133,12 +132,14 @@ void PRNG_Read(CRYPTO_T *crypto, uint32_t u32RandKey[])
 void AES_Open(CRYPTO_T *crypto, uint32_t u32Channel, uint32_t u32EncDec,
               uint32_t u32OpMode, uint32_t u32KeySize, uint32_t u32SwapType)
 {
+    (void)u32Channel;
+
     crypto->AES_CTL =  // (u32Channel << CRYPTO_AES_CTL_CHANNEL_Pos) |
         (u32EncDec << CRYPTO_AES_CTL_ENCRYPTO_Pos) |
         (u32OpMode << CRYPTO_AES_CTL_OPMODE_Pos) |
         (u32KeySize << CRYPTO_AES_CTL_KEYSZ_Pos) |
         (u32SwapType << CRYPTO_AES_CTL_OUTSWAP_Pos);
-    g_AES_CTL[u32Channel] = crypto->AES_CTL;
+    g_AES_CTL[0] = crypto->AES_CTL;
 }
 
 /**
@@ -153,7 +154,9 @@ void AES_Open(CRYPTO_T *crypto, uint32_t u32Channel, uint32_t u32EncDec,
   */
 void AES_Start(CRYPTO_T *crypto, uint32_t u32Channel, uint32_t u32DMAMode)
 {
-    crypto->AES_CTL = g_AES_CTL[u32Channel];
+    (void)u32Channel;
+
+    crypto->AES_CTL = g_AES_CTL[0];
     crypto->AES_CTL |= CRYPTO_AES_CTL_START_Msk | (u32DMAMode << CRYPTO_AES_CTL_DMALAST_Pos);
 }
 
@@ -170,18 +173,15 @@ void AES_Start(CRYPTO_T *crypto, uint32_t u32Channel, uint32_t u32DMAMode)
   */
 void AES_SetKey(CRYPTO_T *crypto, uint32_t u32Channel, const uint32_t au32Keys[], uint32_t u32KeySize)
 {
+    (void)u32Channel;
     uint32_t i;
     uint32_t wcnt;
-    uint32_t u32KeyRegAddr;
 
-    u32KeyRegAddr = (uint32_t)&crypto->AES_KEY[0];
-    u32KeyRegAddr += (u32Channel * 0x3CUL);
     wcnt = 4UL + (u32KeySize * 2UL);
 
     for (i = 0U; i < wcnt; i++)
     {
-        outpw((uint32_t *)u32KeyRegAddr, au32Keys[i]);
-        u32KeyRegAddr += 4UL;
+        crypto->AES_KEY[i] = au32Keys[i];
     }
 }
 
@@ -196,15 +196,12 @@ void AES_SetKey(CRYPTO_T *crypto, uint32_t u32Channel, const uint32_t au32Keys[]
   */
 void AES_SetInitVect(CRYPTO_T *crypto, uint32_t u32Channel, const uint32_t au32IV[])
 {
+    (void)u32Channel;
     uint32_t i;
-    uint32_t u32IvRegAddr;
-
-    u32IvRegAddr = ((uint32_t)&crypto->AES_IV[0]) + (u32Channel * 0x3CUL);
 
     for (i = 0U; i < 4U; i++)
     {
-        outpw((uint32_t *)u32IvRegAddr, au32IV[i]);
-        u32IvRegAddr += 4UL;
+        crypto->AES_IV[i] = au32IV[i];
     }
 }
 
@@ -220,16 +217,11 @@ void AES_SetInitVect(CRYPTO_T *crypto, uint32_t u32Channel, const uint32_t au32I
 void AES_SetDMATransfer(CRYPTO_T *crypto, uint32_t u32Channel, uint32_t u32SrcAddr,
                         uint32_t u32DstAddr, uint32_t u32TransCnt)
 {
-    uint32_t u32RegAddr;
+    (void)u32Channel;
 
-    u32RegAddr = ((uint32_t)&crypto->AES_SADDR) + (u32Channel * 0x3CUL);
-    outpw((uint32_t *)u32RegAddr, u32SrcAddr);
-
-    u32RegAddr = ((uint32_t)&crypto->AES_DADDR) + (u32Channel * 0x3CUL);
-    outpw((uint32_t *)u32RegAddr, u32DstAddr);
-
-    u32RegAddr = ((uint32_t)&crypto->AES_CNT) + (u32Channel * 0x3CUL);
-    outpw((uint32_t *)u32RegAddr, u32TransCnt);
+    crypto->AES_SADDR = u32SrcAddr;
+    crypto->AES_DADDR = u32DstAddr;
+    crypto->AES_CNT = u32TransCnt;
 }
 
 

@@ -3,6 +3,7 @@
  * @version  V1.00
  * @brief    Demonstrates how to initialize the I3C Target and response command from the I3C Controller.
  *           This sample code needs to use two boards.
+ * @note     This sample does not work on M3351xG because I3C is not available.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

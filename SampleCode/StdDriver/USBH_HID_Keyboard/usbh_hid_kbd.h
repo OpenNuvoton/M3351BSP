@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    USB Host HID keyboard driver header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef __USBH_HID_KBD_H__
 #define __USBH_HID_KBD_H__

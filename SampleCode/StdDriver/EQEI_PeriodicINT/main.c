@@ -3,6 +3,7 @@
  * @version  V3.00
  * @brief
  *           Show the usage of EQEI UINT timer function.
+ *           This sample code cannot be demonstrated on the M3351xG because it does not have EQEI1.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
@@ -41,6 +42,7 @@ void EQEI0_IRQHandler(void)
  * @return      None
  *
  * @details     The EQEI1_IRQHandler is default IRQ of EQEI1.
+ * @note        This sample cannot be demonstrated on the M3351xG because it does not have EQEI1.
  */
 void EQEI1_IRQHandler(void)
 {
@@ -81,6 +83,8 @@ void SYS_Init(void)
 
     /* Enable module clock */
     CLK_EnableModuleClock(EQEI0_MODULE);
+
+    /* This sample cannot be demonstrated on the M3351xG because it does not have EQEI1. */
     CLK_EnableModuleClock(EQEI1_MODULE);
 
     /* Enable UART module clock */

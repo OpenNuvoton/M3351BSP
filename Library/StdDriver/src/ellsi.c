@@ -3,14 +3,10 @@
  * @version  V3.00
  * @brief    Enhanced LED Light Strip Interface(ELLSI) driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include "NuMicro.h"
-
-#define ELLSI_MODULE_NULL ((ELLSI_T *)0)
-#define ELLSI_CONFIG_NULL ((S_ELLSI_CONFIG_T *)0)
-#define ELLSI_TIME_INFO_NULL ((S_ELLSI_TIME_INFO_T *)0)
 
 /** @addtogroup Standard_Driver Standard Driver
   @{
@@ -64,22 +60,14 @@ void ELLSI_Open(ELLSI_T *ellsi,
     uint32_t u32T1H;
     uint32_t u32ResetPeriod;
 
-    if (ellsi == ELLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Get PCLK clock frequency */
-    if ((((uint32_t)ellsi - ELLSI0_BASE) % 0x1000UL) == 0UL)
+    if (ellsi == ELLSI0)
     {
-        if (((((uint32_t)ellsi - ELLSI0_BASE) / 0x1000UL) % 2UL) == 0UL)
-        {
-            u32PCLKFreq = CLK_GetPCLK0Freq();
-        }
-        else
-        {
-            u32PCLKFreq = CLK_GetPCLK1Freq();
-        }
+        u32PCLKFreq = CLK_GetPCLK0Freq();
+    }
+    else if (ellsi == ELLSI1)
+    {
+        u32PCLKFreq = CLK_GetPCLK1Freq();
     }
     else
     {
@@ -184,11 +172,6 @@ void ELLSI_Open(ELLSI_T *ellsi,
   */
 void ELLSI_OpenbyConfig(ELLSI_T *ellsi, const S_ELLSI_CONFIG_T *sELLSIConfig)
 {
-    if ((ellsi == ELLSI_MODULE_NULL) || (sELLSIConfig == ELLSI_CONFIG_NULL))
-    {
-        return;
-    }
-
     ELLSI_Open(ellsi, sELLSIConfig->u32ELLSIMode, sELLSIConfig->u32OutputFormat, sELLSIConfig->sTimeInfo.u32BusClock,
                sELLSIConfig->sTimeInfo.u32TransferTimeNsec, sELLSIConfig->sTimeInfo.u32T0HTimeNsec,
                sELLSIConfig->sTimeInfo.u32T1HTimeNsec, sELLSIConfig->sTimeInfo.u32ResetTimeNsec,
@@ -250,11 +233,6 @@ void ELLSI_Config_Y_Cable(ELLSI_T *ellsi, const S_ELLSI_TIME_INFO_T *sPt)
     uint32_t u32TH20HI;
     uint32_t u32WakeupPulse;
     uint32_t u32WakeupWaitPeriod;
-
-    if ((ellsi == ELLSI_MODULE_NULL) || (sPt == ELLSI_TIME_INFO_NULL))
-    {
-        return;
-    }
 
     /* Get PCLK clock frequency */
     if (ellsi == ELLSI0)
@@ -528,18 +506,18 @@ void ELLSI_Config_Y_Cable(ELLSI_T *ellsi, const S_ELLSI_TIME_INFO_T *sPt)
 void ELLSI_SetTH20Data(ELLSI_T *ellsi, const S_ELLSI_TH20SET_DATA_T *sPt)
 {
     ellsi->TCCTL = 0;
-    ellsi->TCCTL |= (sPt->BledDimming << 0);
-    ellsi->TCCTL |= (sPt->reserved0 << 5);
-    ellsi->TCCTL |= (sPt->SS0 << 6);
-    ellsi->TCCTL |= (sPt->SS1 << 7);
-    ellsi->TCCTL |= (sPt->RledDimming << 8);
-    ellsi->TCCTL |= (sPt->SEL_CUR << 13);
-    ellsi->TCCTL |= (sPt->SS2 << 14);
-    ellsi->TCCTL |= (sPt->SS3 << 15);
-    ellsi->TCCTL |= (sPt->GledDimming << 16);
-    ellsi->TCCTL |= (sPt->reserved1 << 21);
-    ellsi->TCCTL |= (sPt->SS4 << 22);
-    ellsi->TCCTL |= (sPt->SS5 << 23);
+    ellsi->TCCTL |= ((uint32_t)sPt->BledDimming << 0U);
+    ellsi->TCCTL |= ((uint32_t)sPt->reserved0 << 5U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SS0 << 6U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SS1 << 7U);
+    ellsi->TCCTL |= ((uint32_t)sPt->RledDimming << 8U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SEL_CUR << 13U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SS2 << 14U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SS3 << 15U);
+    ellsi->TCCTL |= ((uint32_t)sPt->GledDimming << 16U);
+    ellsi->TCCTL |= ((uint32_t)sPt->reserved1 << 21U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SS4 << 22U);
+    ellsi->TCCTL |= ((uint32_t)sPt->SS5 << 23U);
 }
 
 /**
@@ -561,19 +539,14 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
 {
     uint32_t u32TimeOutCnt;
 
-    if (ellsi == ELLSI_MODULE_NULL)
-    {
-        return ELLSI_ERR_FAIL;
-    }
-
     /* Wait and clear normal command done flag */
     if ((u32Mask & ELLSI_CMDDONE_MASK) == ELLSI_CMDDONE_MASK)
     {
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (!(ellsi->CMDSTS & ELLSI_CMDSTS_CMDDONE_Msk))
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_CMDDONE_Msk) == 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -583,9 +556,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
 
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (ellsi->CMDSTS & ELLSI_CMDSTS_CMDDONE_Msk)
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_CMDDONE_Msk) != 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -597,9 +570,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
     {
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (!(ellsi->CMDSTS & ELLSI_CMDSTS_FBDONE_Msk))
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_FBDONE_Msk) == 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -609,9 +582,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
 
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (ellsi->CMDSTS & ELLSI_CMDSTS_FBDONE_Msk)
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_FBDONE_Msk) != 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -623,9 +596,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
     {
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (!(ellsi->CMDSTS & ELLSI_CMDSTS_TH20DONE_Msk))
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_TH20DONE_Msk) == 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -635,9 +608,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
 
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (ellsi->CMDSTS & ELLSI_CMDSTS_TH20DONE_Msk)
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_TH20DONE_Msk) != 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -649,9 +622,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
     {
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (!(ellsi->CMDSTS & ELLSI_CMDSTS_ASETDONE_Msk))
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_ASETDONE_Msk) == 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -661,9 +634,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
 
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (ellsi->CMDSTS & ELLSI_CMDSTS_ASETDONE_Msk)
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_ASETDONE_Msk) != 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -675,9 +648,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
     {
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (!(ellsi->CMDSTS & ELLSI_CMDSTS_ATHDONE_Msk))
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_ATHDONE_Msk) == 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -687,9 +660,9 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
 
         u32TimeOutCnt = ELLSI_TIMEOUT;
 
-        while (ellsi->CMDSTS & ELLSI_CMDSTS_ATHDONE_Msk)
+        while ((ellsi->CMDSTS & ELLSI_CMDSTS_ATHDONE_Msk) != 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (--u32TimeOutCnt == 0U)
             {
                 return ELLSI_ERR_TIMEOUT;
             }
@@ -707,11 +680,6 @@ int32_t ELLSI_WaitCmdStsDone(ELLSI_T *ellsi, uint32_t u32Mask)
   */
 void ELLSI_Close(ELLSI_T *ellsi)
 {
-    if (ellsi == ELLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     ellsi->CTL &= ~ELLSI_CTL_ELLSIEN_Msk;
 }
 
@@ -778,11 +746,6 @@ void ELLSI_GetTimeInfo(const ELLSI_T *ellsi, S_ELLSI_TIME_INFO_T *sPt)
     uint32_t u32WakeupPulse;
     uint32_t u32WakeupWaitPeriod;
 
-    if ((ellsi == ELLSI_MODULE_NULL) || (sPt == ELLSI_TIME_INFO_NULL))
-    {
-        return;
-    }
-
     /* Get PCLK clock frequency */
     if (ellsi == ELLSI0)
     {
@@ -826,9 +789,14 @@ void ELLSI_GetTimeInfo(const ELLSI_T *ellsi, S_ELLSI_TIME_INFO_T *sPt)
     u32WakeupWaitPeriod = (ellsi->WKTCTL & ELLSI_WKTCTL_WKWPER_Msk) >> ELLSI_WKTCTL_WKWPER_Pos;
 
     /* Compute ELLSI time information */
-    sPt->u32BusClock = u32PCLKFreq / (u32Div + 1U);
-
     u32Tmp = u32PCLKFreq / 1000U;
+
+    if (u32Tmp == 0U)
+    {
+        return;
+    }
+
+    sPt->u32BusClock = u32PCLKFreq / (u32Div + 1U);
     sPt->u32TransferTimeNsec = u32Period * 1000000U / u32Tmp * (u32Div + 1U);
     sPt->u32T0HTimeNsec = u32T0H * 1000000U / u32Tmp * (u32Div + 1U);
     sPt->u32T1HTimeNsec = u32T1H * 1000000U / u32Tmp * (u32Div + 1U);
@@ -864,11 +832,6 @@ void ELLSI_GetTimeInfo(const ELLSI_T *ellsi, S_ELLSI_TIME_INFO_T *sPt)
   */
 void ELLSI_SetFIFO(ELLSI_T *ellsi, uint32_t u32TxThreshold)
 {
-    if (ellsi == ELLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     if (u32TxThreshold > 3U)
     {
         return;
@@ -895,11 +858,6 @@ void ELLSI_SetFIFO(ELLSI_T *ellsi, uint32_t u32TxThreshold)
   */
 void ELLSI_EnableInt(ELLSI_T *ellsi, uint32_t u32Mask)
 {
-    if (ellsi == ELLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Enable underflow interrupt flag */
     if ((u32Mask & ELLSI_UNDFL_INT_MASK) == ELLSI_UNDFL_INT_MASK)
     {
@@ -955,11 +913,6 @@ void ELLSI_EnableInt(ELLSI_T *ellsi, uint32_t u32Mask)
   */
 void ELLSI_DisableInt(ELLSI_T *ellsi, uint32_t u32Mask)
 {
-    if (ellsi == ELLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Disable underflow interrupt flag */
     if ((u32Mask & ELLSI_UNDFL_INT_MASK) == ELLSI_UNDFL_INT_MASK)
     {
@@ -1018,39 +971,57 @@ uint32_t ELLSI_GetIntFlag(const ELLSI_T *ellsi, uint32_t u32Mask)
     uint32_t u32IntFlag = 0;
 
     /* Check underflow interrupt flag */
-    if ((u32Mask & ELLSI_UNDFL_INT_MASK) && (ellsi->STATUS & ELLSI_STATUS_UNDFLIF_Msk))
+    if ((u32Mask & ELLSI_UNDFL_INT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_UNDFL_INT_MASK;
+        if ((ellsi->STATUS & ELLSI_STATUS_UNDFLIF_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_UNDFL_INT_MASK;
+        }
     }
 
     /* Check frame end interrupt flag */
-    if ((u32Mask & ELLSI_FEND_INT_MASK) && (ellsi->STATUS & ELLSI_STATUS_FENDIF_Msk))
+    if ((u32Mask & ELLSI_FEND_INT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FEND_INT_MASK;
+        if ((ellsi->STATUS & ELLSI_STATUS_FENDIF_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FEND_INT_MASK;
+        }
     }
 
     /* Check reset command interrupt flag */
-    if ((u32Mask & ELLSI_RSTC_INT_MASK) && (ellsi->STATUS & ELLSI_STATUS_RSTCIF_Msk))
+    if ((u32Mask & ELLSI_RSTC_INT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_RSTC_INT_MASK;
+        if ((ellsi->STATUS & ELLSI_STATUS_RSTCIF_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_RSTC_INT_MASK;
+        }
     }
 
     /* Check FIFO empty interrupt flag */
-    if ((u32Mask & ELLSI_EMP_INT_MASK) && (ellsi->STATUS & ELLSI_STATUS_EMPIF_Msk))
+    if ((u32Mask & ELLSI_EMP_INT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_EMP_INT_MASK;
+        if ((ellsi->STATUS & ELLSI_STATUS_EMPIF_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_EMP_INT_MASK;
+        }
     }
 
     /* Check FIFO full interrupt flag */
-    if ((u32Mask & ELLSI_FUL_INT_MASK) && (ellsi->STATUS & ELLSI_STATUS_FULIF_Msk))
+    if ((u32Mask & ELLSI_FUL_INT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FUL_INT_MASK;
+        if ((ellsi->STATUS & ELLSI_STATUS_FULIF_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FUL_INT_MASK;
+        }
     }
 
     /* Check TX FIFO threshold interrupt flag */
-    if ((u32Mask & ELLSI_TXTH_INT_MASK) && (ellsi->STATUS & ELLSI_STATUS_TXTHIF_Msk))
+    if ((u32Mask & ELLSI_TXTH_INT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_TXTH_INT_MASK;
+        if ((ellsi->STATUS & ELLSI_STATUS_TXTHIF_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_TXTH_INT_MASK;
+        }
     }
 
     return u32IntFlag;
@@ -1071,17 +1042,17 @@ uint32_t ELLSI_GetIntFlag(const ELLSI_T *ellsi, uint32_t u32Mask)
   */
 void ELLSI_ClearIntFlag(ELLSI_T *ellsi, uint32_t u32Mask)
 {
-    if (u32Mask & ELLSI_UNDFL_INT_MASK)
+    if ((u32Mask & ELLSI_UNDFL_INT_MASK) != 0UL)
     {
         ellsi->STATUS = ELLSI_STATUS_UNDFLIF_Msk; /* Clear underflow interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FEND_INT_MASK)
+    if ((u32Mask & ELLSI_FEND_INT_MASK) != 0UL)
     {
         ellsi->STATUS = ELLSI_STATUS_FENDIF_Msk; /* Clear frame end interrupt flag */
     }
 
-    if (u32Mask & ELLSI_RSTC_INT_MASK)
+    if ((u32Mask & ELLSI_RSTC_INT_MASK) != 0UL)
     {
         ellsi->STATUS = ELLSI_STATUS_RSTCIF_Msk; /* Clear reset command interrupt flag */
     }
@@ -1472,135 +1443,201 @@ uint32_t ELLSI_GetCmdIntFlag(const ELLSI_T *ellsi, uint32_t u32Mask)
     uint32_t u32IntFlag = 0;
 
     /* Check normal command done interrupt flag */
-    if ((u32Mask & ELLSI_CMDDONE_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_CMDDONE_Msk))
+    if ((u32Mask & ELLSI_CMDDONE_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_CMDDONE_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_CMDDONE_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_CMDDONE_MASK;
+        }
     }
 
     /* Check feedback command done interrupt flag */
-    if ((u32Mask & ELLSI_FBDONE_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBDONE_Msk))
+    if ((u32Mask & ELLSI_FBDONE_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBDONE_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBDONE_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBDONE_MASK;
+        }
     }
 
     /* Check TH20 command done interrupt flag */
-    if ((u32Mask & ELLSI_TH20DONE_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_TH20DONE_Msk))
+    if ((u32Mask & ELLSI_TH20DONE_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_TH20DONE_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_TH20DONE_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_TH20DONE_MASK;
+        }
     }
 
     /* Check set ID get pulse long interrupt flag */
-    if ((u32Mask & ELLSI_SETIDLONG_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_SETIDLONG_Msk))
+    if ((u32Mask & ELLSI_SETIDLONG_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_SETIDLONG_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_SETIDLONG_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_SETIDLONG_MASK;
+        }
     }
 
     /* Check check ID get pulse long interrupt flag */
-    if ((u32Mask & ELLSI_CHKIDLONG_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_CHKIDLONG_Msk))
+    if ((u32Mask & ELLSI_CHKIDLONG_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_CHKIDLONG_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_CHKIDLONG_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_CHKIDLONG_MASK;
+        }
     }
 
     /* Check set ID get pulse short interrupt flag */
-    if ((u32Mask & ELLSI_SETIDSHORT_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_SETIDSHORT_Msk))
+    if ((u32Mask & ELLSI_SETIDSHORT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_SETIDSHORT_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_SETIDSHORT_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_SETIDSHORT_MASK;
+        }
     }
 
     /* Check check ID get pulse short interrupt flag */
-    if ((u32Mask & ELLSI_CHKIDSHORT_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_CHKIDSHORT_Msk))
+    if ((u32Mask & ELLSI_CHKIDSHORT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_CHKIDSHORT_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_CHKIDSHORT_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_CHKIDSHORT_MASK;
+        }
     }
 
     /* Check set ID get pulse overflow interrupt flag */
-    if ((u32Mask & ELLSI_SETGETOV_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_SETGETOV_Msk))
+    if ((u32Mask & ELLSI_SETGETOV_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_SETGETOV_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_SETGETOV_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_SETGETOV_MASK;
+        }
     }
 
     /* Check check ID get pulse overflow interrupt flag */
-    if ((u32Mask & ELLSI_CHKGETOV_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_CHKGETOV_Msk))
+    if ((u32Mask & ELLSI_CHKGETOV_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_CHKGETOV_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_CHKGETOV_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_CHKGETOV_MASK;
+        }
     }
 
     /* Check set ID Get pulse underflow interrupt flag */
-    if ((u32Mask & ELLSI_SETGETUN_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_SETGETUN_Msk))
+    if ((u32Mask & ELLSI_SETGETUN_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_SETGETUN_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_SETGETUN_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_SETGETUN_MASK;
+        }
     }
 
     /* Check check ID get pulse underflow interrupt flag */
-    if ((u32Mask & ELLSI_CHKGETUN_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_CHKGETUN_Msk))
+    if ((u32Mask & ELLSI_CHKGETUN_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_CHKGETUN_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_CHKGETUN_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_CHKGETUN_MASK;
+        }
     }
 
     /* Check feedback count 0 pulse long interrupt flag */
-    if ((u32Mask & ELLSI_FBC0LONG_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBC0LONG_Msk))
+    if ((u32Mask & ELLSI_FBC0LONG_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBC0LONG_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBC0LONG_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBC0LONG_MASK;
+        }
     }
 
     /* Check feedback count 0 pulse short interrupt flag */
-    if ((u32Mask & ELLSI_FBC0SHORT_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBC0SHORT_Msk))
+    if ((u32Mask & ELLSI_FBC0SHORT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBC0SHORT_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBC0SHORT_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBC0SHORT_MASK;
+        }
     }
 
     /* Check feedback count 1 pulse long interrupt flag */
-    if ((u32Mask & ELLSI_FBC1LONG_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBC1LONG_Msk))
+    if ((u32Mask & ELLSI_FBC1LONG_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBC1LONG_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBC1LONG_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBC1LONG_MASK;
+        }
     }
 
     /* Check feedback count 1 pulse short interrupt flag */
-    if ((u32Mask & ELLSI_FBC1SHORT_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBC1SHORT_Msk))
+    if ((u32Mask & ELLSI_FBC1SHORT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBC1SHORT_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBC1SHORT_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBC1SHORT_MASK;
+        }
     }
 
     /* Check feedback ID 0 pulse long interrupt flag */
-    if ((u32Mask & ELLSI_FBID0LONG_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBID0LONG_Msk))
+    if ((u32Mask & ELLSI_FBID0LONG_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBID0LONG_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBID0LONG_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBID0LONG_MASK;
+        }
     }
 
     /* Check feedback ID 0 pulse short interrupt flag */
-    if ((u32Mask & ELLSI_FBID0SHORT_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBID0SHORT_Msk))
+    if ((u32Mask & ELLSI_FBID0SHORT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBID0SHORT_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBID0SHORT_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBID0SHORT_MASK;
+        }
     }
 
     /* Check feedback ID 1 pulse long interrupt flag */
-    if ((u32Mask & ELLSI_FBID1LONG_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBID1LONG_Msk))
+    if ((u32Mask & ELLSI_FBID1LONG_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBID1LONG_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBID1LONG_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBID1LONG_MASK;
+        }
     }
 
     /* Check feedback ID 1 pulse short interrupt flag */
-    if ((u32Mask & ELLSI_FBID1SHORT_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_FBID1SHORT_Msk))
+    if ((u32Mask & ELLSI_FBID1SHORT_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_FBID1SHORT_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_FBID1SHORT_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_FBID1SHORT_MASK;
+        }
     }
 
     /* Check AUTO SET mode feedback ID overflow interrupt flag */
-    if ((u32Mask & ELLSI_ASETIDOV_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_ASETIDOV_Msk))
+    if ((u32Mask & ELLSI_ASETIDOV_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_ASETIDOV_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_ASETIDOV_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_ASETIDOV_MASK;
+        }
     }
 
     /* Check AUTO SET mode done interrupt flag */
-    if ((u32Mask & ELLSI_ASETDONE_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_ASETDONE_Msk))
+    if ((u32Mask & ELLSI_ASETDONE_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_ASETDONE_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_ASETDONE_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_ASETDONE_MASK;
+        }
     }
 
     /* Check AUTO TH20 SET mode done interrupt flag */
-    if ((u32Mask & ELLSI_ATHDONE_MASK) && (ellsi->CMDSTS & ELLSI_CMDSTS_ATHDONE_Msk))
+    if ((u32Mask & ELLSI_ATHDONE_MASK) != 0UL)
     {
-        u32IntFlag |= ELLSI_ATHDONE_MASK;
+        if ((ellsi->CMDSTS & ELLSI_CMDSTS_ATHDONE_Msk) != 0UL)
+        {
+            u32IntFlag |= ELLSI_ATHDONE_MASK;
+        }
     }
 
     return u32IntFlag;
@@ -1640,112 +1677,112 @@ uint32_t ELLSI_GetCmdIntFlag(const ELLSI_T *ellsi, uint32_t u32Mask)
   */
 void ELLSI_ClearCmdIntFlag(ELLSI_T *ellsi, uint32_t u32Mask)
 {
-    if (u32Mask & ELLSI_CMDDONE_MASK)
+    if ((u32Mask & ELLSI_CMDDONE_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_CMDDONE_Msk; /* Clear normal command done interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBDONE_MASK)
+    if ((u32Mask & ELLSI_FBDONE_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBDONE_Msk; /* Clear feedback command done interrupt flag */
     }
 
-    if (u32Mask & ELLSI_TH20DONE_MASK)
+    if ((u32Mask & ELLSI_TH20DONE_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_TH20DONE_Msk; /* Clear TH20 command done interrupt flag */
     }
 
-    if (u32Mask & ELLSI_SETIDLONG_MASK)
+    if ((u32Mask & ELLSI_SETIDLONG_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_SETIDLONG_Msk; /* Clear set ID get pulse long interrupt flag */
     }
 
-    if (u32Mask & ELLSI_CHKIDLONG_MASK)
+    if ((u32Mask & ELLSI_CHKIDLONG_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_CHKIDLONG_Msk; /* Clear check ID get pulse long interrupt flag */
     }
 
-    if (u32Mask & ELLSI_SETIDSHORT_MASK)
+    if ((u32Mask & ELLSI_SETIDSHORT_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_SETIDSHORT_Msk; /* Clear set ID get pulse short interrupt flag */
     }
 
-    if (u32Mask & ELLSI_CHKIDSHORT_MASK)
+    if ((u32Mask & ELLSI_CHKIDSHORT_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_CHKIDSHORT_Msk; /* Clear check ID get pulse short interrupt flag */
     }
 
-    if (u32Mask & ELLSI_SETGETOV_MASK)
+    if ((u32Mask & ELLSI_SETGETOV_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_SETGETOV_Msk; /* Clear set ID get pulse overflow interrupt flag */
     }
 
-    if (u32Mask & ELLSI_CHKGETOV_MASK)
+    if ((u32Mask & ELLSI_CHKGETOV_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_CHKGETOV_Msk; /* Clear check ID get pulse overflow interrupt flag */
     }
 
-    if (u32Mask & ELLSI_SETGETUN_MASK)
+    if ((u32Mask & ELLSI_SETGETUN_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_SETGETUN_Msk; /* Clear set ID Get pulse underflow interrupt flag */
     }
 
-    if (u32Mask & ELLSI_CHKGETUN_MASK)
+    if ((u32Mask & ELLSI_CHKGETUN_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_CHKGETUN_Msk; /* Clear check ID get pulse underflow interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBC0LONG_MASK)
+    if ((u32Mask & ELLSI_FBC0LONG_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBC0LONG_Msk; /* Clear feedback count 0 pulse long interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBC0SHORT_MASK)
+    if ((u32Mask & ELLSI_FBC0SHORT_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBC0SHORT_Msk; /* Clear feedback count 0 pulse short interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBC1LONG_MASK)
+    if ((u32Mask & ELLSI_FBC1LONG_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBC1LONG_Msk; /* Clear feedback count 1 pulse long interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBC1SHORT_MASK)
+    if ((u32Mask & ELLSI_FBC1SHORT_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBC1SHORT_Msk; /* Clear feedback count 1 pulse short interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBID0LONG_MASK)
+    if ((u32Mask & ELLSI_FBID0LONG_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBID0LONG_Msk; /* Clear feedback ID 0 pulse long interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBID0SHORT_MASK)
+    if ((u32Mask & ELLSI_FBID0SHORT_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBID0SHORT_Msk; /* Clear feedback ID 0 pulse short interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBID1LONG_MASK)
+    if ((u32Mask & ELLSI_FBID1LONG_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBID1LONG_Msk; /* Clear feedback ID 1 pulse long interrupt flag */
     }
 
-    if (u32Mask & ELLSI_FBID1SHORT_MASK)
+    if ((u32Mask & ELLSI_FBID1SHORT_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_FBID1SHORT_Msk; /* Clear feedback ID 1 pulse short interrupt flag */
     }
 
-    if (u32Mask & ELLSI_ASETIDOV_MASK)
+    if ((u32Mask & ELLSI_ASETIDOV_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_ASETIDOV_Msk; /* Clear AUTO SET mode feedback ID overflow interrupt flag */
     }
 
-    if (u32Mask & ELLSI_ASETDONE_MASK)
+    if ((u32Mask & ELLSI_ASETDONE_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_ASETDONE_Msk; /* Clear AUTO SET mode done interrupt flag */
     }
 
-    if (u32Mask & ELLSI_ATHDONE_MASK)
+    if ((u32Mask & ELLSI_ATHDONE_MASK) != 0UL)
     {
         ellsi->CMDSTS = ELLSI_CMDSTS_ATHDONE_Msk; /* Clear AUTO TH20 SET mode done interrupt flag */
     }
@@ -1763,15 +1800,16 @@ void ELLSI_ClearCmdIntFlag(ELLSI_T *ellsi, uint32_t u32Mask)
 int32_t ELLSI_GetOverflowFlag(ELLSI_T *ellsi, uint32_t u32ID)
 {
     uint32_t u32Idx;
+    uint32_t u32Reg;
 
-    if ((u32ID == 0U) || (u32ID > 15U))
+    if ((u32ID == 0U) || (u32ID > ELLSI_MAX_STRIP_CNT))
     {
         return -1;
     }
 
     u32Idx = u32ID - 1U;
-
-    return (int32_t)((ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPOV_Msk) >> ELLSI_FBPCNT_FBPOV_Pos);
+    u32Reg = (ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPOV_Msk) >> ELLSI_FBPCNT_FBPOV_Pos;
+    return (int32_t)u32Reg;
 }
 
 /**
@@ -1785,7 +1823,7 @@ void ELLSI_ClearOverflowFlag(ELLSI_T *ellsi, uint32_t u32ID)
 {
     uint32_t u32Idx;
 
-    if ((u32ID == 0U) || (u32ID > 15U))
+    if ((u32ID == 0U) || (u32ID > ELLSI_MAX_STRIP_CNT))
     {
         return;
     }
@@ -1793,6 +1831,99 @@ void ELLSI_ClearOverflowFlag(ELLSI_T *ellsi, uint32_t u32ID)
     u32Idx = u32ID - 1U;
 
     ellsi->FB[u32Idx].FBPCNT |= ELLSI_FBPCNT_FBPOV_Msk;
+}
+
+/**
+  * @brief      Get the feedback pixel count.
+  * @param[in]  ellsi The pointer of the specified ELLSI module.
+  * @param[in]  u32ID The 4-bit strip ID. It can be 1 ~ 15.
+  * @retval     >=0   The number of feedback pixel count (1 ~ 1023).
+  * @retval     -1    Unknown strip ID number or out of range.
+  * @details    Read FBPCNT bit of ELLSI_FBPCNTn register to get the feedback pixel count of IDn.
+  */
+int32_t ELLSI_GET_FB_COUNT(ELLSI_T *ellsi, uint32_t u32ID)
+{
+    uint32_t u32Idx;
+    uint32_t u32Reg;
+
+    if ((u32ID == 0U) || (u32ID > ELLSI_MAX_STRIP_CNT))
+    {
+        return -1;
+    }
+
+    u32Idx = u32ID - 1U;
+    u32Reg = ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPCNT_Msk;
+
+    return (int32_t)u32Reg;
+}
+
+/**
+  * @brief      Set the feedback pixel count.
+  * @param[in]  ellsi    The pointer of the specified ELLSI module.
+  * @param[in]  u32ID    The 4-bit strip ID. It can be 1 ~ 15.
+  * @param[in]  u32IDCnt The number of feedback pixel count.
+  * @retval     >=0      The number of feedback pixel count (1 ~ 1023).
+  * @retval     -1       Set strip ID number failed or ID out of range.
+  * @details    Set FBPCNT (ELLSI_FBPCNTn[9:0]) to set the feedback pixel count of IDn.
+  */
+int32_t ELLSI_SET_FB_COUNT(ELLSI_T *ellsi, uint32_t u32ID, uint32_t u32IDCnt)
+{
+    uint32_t u32Idx;
+    uint32_t u32Reg;
+
+    if ((u32ID == 0U) || (u32ID > ELLSI_MAX_STRIP_CNT))
+    {
+        return -1;
+    }
+
+    u32Idx = u32ID - 1U;
+
+    ellsi->FB[u32Idx].FBPCNT = (u32IDCnt & ELLSI_FBPCNT_FBPCNT_Msk);
+
+    u32Reg = ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPCNT_Msk;
+    return (int32_t)u32Reg;
+}
+
+/**
+  * @brief      Get the feedback pixel current.
+  * @param[in]  ellsi The pointer of the specified ELLSI module.
+  * @param[in]  u32ID The 4-bit strip ID. It can be 1 ~ 15.
+  * @retval     0     The current feedback from the LED is 5mA.
+  * @retval     1     The current feedback from the LED is 12mA.
+  * @retval     -1    Unknown strip ID number or out of range.
+  * @details    Read FBPCUR bit of ELLSI_FBPCNTn register to get the feedback pixel current of IDn.
+  */
+int32_t ELLSI_GET_FB_CURRENT(ELLSI_T *ellsi, uint32_t u32ID)
+{
+    uint32_t u32Idx;
+    uint32_t u32Reg;
+
+    if ((u32ID == 0U) || (u32ID > ELLSI_MAX_STRIP_CNT))
+    {
+        return -1;
+    }
+
+    u32Idx = u32ID - 1U;
+    u32Reg = (ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPCUR_Msk) >> ELLSI_FBPCNT_FBPCUR_Pos;
+    return (int32_t)u32Reg;
+}
+
+/**
+  * @brief      Get the feedback strip ID.
+  * @param[in]  ellsi The pointer of the specified ELLSI module.
+  * @param[in]  u32ID The 4-bit strip ID. It can be 1 ~ 15.
+  * @retval     >=0   The 32-bit feedback strip ID.
+  * @retval     -1    Unknown strip ID number or out of range.
+  * @details    Read FBSID bit of ELLSI_FBSIDn register to get the feedback strip ID of IDn.
+  */
+int32_t ELLSI_GET_FB_ID(ELLSI_T *ellsi, uint32_t u32ID)
+{
+    if ((u32ID == 0U) || (u32ID > ELLSI_MAX_STRIP_CNT))
+    {
+        return -1;
+    }
+
+    return (int32_t)(ellsi->FB[u32ID - 1U].FBSID);
 }
 
 /** @} end of group ELLSI_EXPORTED_FUNCTIONS */

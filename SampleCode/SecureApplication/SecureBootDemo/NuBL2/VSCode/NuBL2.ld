@@ -12,8 +12,8 @@ __SIGNED_HDR_SIZE = DEFINED(SIGNED_HDR_SIZE) ? SIGNED_HDR_SIZE : 0x400;
 /* Linker script to configure memory regions. */
 MEMORY
 {
-  FLASH (rx) : ORIGIN = (0x00000000 + __SIGNED_HDR_SIZE), LENGTH = (0x00040000 - __SIGNED_HDR_SIZE)
-  RAM (rwx)  : ORIGIN = 0x20000000, LENGTH = 0x00008000    /* 32 KB */
+  FLASH (rx) : ORIGIN = (0x00000000 + __SIGNED_HDR_SIZE), LENGTH = (0x00018000 - __SIGNED_HDR_SIZE)
+  RAM (rwx)  : ORIGIN = 0x20000000, LENGTH = 0x00008000
 }
 
 /* Library configurations */

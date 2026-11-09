@@ -3,14 +3,10 @@
  * @version  V3.00
  * @brief    LED Light Strip Interface(LLSI) driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include "NuMicro.h"
-
-#define LLSI_MODULE_NULL ((LLSI_T *)0)
-#define LLSI_CONFIG_NULL ((S_LLSI_CONFIG_T *)0)
-#define LLSI_TIME_INFO_NULL ((S_LLSI_TIME_INFO_T *)0)
 
 /** @addtogroup Standard_Driver Standard Driver
   @{
@@ -63,11 +59,6 @@ void LLSI_Open(LLSI_T *llsi,
     uint32_t u32T0H;
     uint32_t u32T1H;
     uint32_t u32ResetPeriod;
-
-    if (llsi == LLSI_MODULE_NULL)
-    {
-        return;
-    }
 
     /* Get PCLK clock frequency */
     if ((llsi == LLSI0) || (llsi == LLSI2) || (llsi == LLSI4) || (llsi == LLSI6) || (llsi == LLSI8))
@@ -182,11 +173,6 @@ void LLSI_Open(LLSI_T *llsi,
   */
 void LLSI_OpenbyConfig(LLSI_T *llsi, const S_LLSI_CONFIG_T *sLLSIConfig)
 {
-    if ((llsi == LLSI_MODULE_NULL) || (sLLSIConfig == LLSI_CONFIG_NULL))
-    {
-        return;
-    }
-
     LLSI_Open(llsi, sLLSIConfig->u32LLSIMode, sLLSIConfig->u32OutputFormat, sLLSIConfig->sTimeInfo.u32BusClock,
               sLLSIConfig->sTimeInfo.u32TransferTimeNsec, sLLSIConfig->sTimeInfo.u32T0HTimeNsec,
               sLLSIConfig->sTimeInfo.u32T1HTimeNsec, sLLSIConfig->sTimeInfo.u32ResetTimeNsec,
@@ -201,11 +187,6 @@ void LLSI_OpenbyConfig(LLSI_T *llsi, const S_LLSI_CONFIG_T *sLLSIConfig)
   */
 void LLSI_Close(LLSI_T *llsi)
 {
-    if (llsi == LLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     llsi->CTL &= ~LLSI_CTL_LLSIEN_Msk;
 }
 
@@ -231,11 +212,6 @@ void LLSI_GetTimeInfo(const LLSI_T *llsi, S_LLSI_TIME_INFO_T *sPt)
     uint32_t u32T1H;
     uint32_t u32ResetPeriod;
 
-    if ((llsi == LLSI_MODULE_NULL) || (sPt == LLSI_TIME_INFO_NULL))
-    {
-        return;
-    }
-
     /* Get PCLK clock frequency */
     if ((llsi == LLSI0) || (llsi == LLSI2) || (llsi == LLSI4) || (llsi == LLSI6) || (llsi == LLSI8))
     {
@@ -258,9 +234,14 @@ void LLSI_GetTimeInfo(const LLSI_T *llsi, S_LLSI_TIME_INFO_T *sPt)
     u32ResetPeriod = (llsi->RSTPERIOD & LLSI_RSTPERIOD_RSTPERIOD_Msk) >> (uint32_t)LLSI_RSTPERIOD_RSTPERIOD_Pos;
 
     /* Compute LLSI time information */
-    sPt->u32BusClock = u32PCLKFreq / (u32Div + 1U);
-
     u32Tmp = u32PCLKFreq / 1000U;
+
+    if (u32Tmp == 0U)
+    {
+        return;
+    }
+
+    sPt->u32BusClock = u32PCLKFreq / (u32Div + 1U);
     sPt->u32TransferTimeNsec = u32Period * 1000000U / u32Tmp * (u32Div + 1U);
     sPt->u32T0HTimeNsec =  u32T0H * 1000000U / u32Tmp * (u32Div + 1U);
     sPt->u32T1HTimeNsec =  u32T1H * 1000000U / u32Tmp * (u32Div + 1U);
@@ -276,11 +257,6 @@ void LLSI_GetTimeInfo(const LLSI_T *llsi, S_LLSI_TIME_INFO_T *sPt)
   */
 void LLSI_SetFIFO(LLSI_T *llsi, uint32_t u32TxThreshold)
 {
-    if (llsi == LLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     llsi->CTL = (llsi->CTL & ~LLSI_CTL_TXTH_Msk) | ((u32TxThreshold << ((uint32_t)LLSI_CTL_TXTH_Pos)) & LLSI_CTL_TXTH_Msk);
 }
 
@@ -302,11 +278,6 @@ void LLSI_SetFIFO(LLSI_T *llsi, uint32_t u32TxThreshold)
   */
 void LLSI_EnableInt(LLSI_T *llsi, uint32_t u32Mask)
 {
-    if (llsi == LLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Enable underflow interrupt flag */
     if ((u32Mask & (uint32_t)LLSI_UNDFL_INT_MASK) == (uint32_t)LLSI_UNDFL_INT_MASK)
     {
@@ -362,11 +333,6 @@ void LLSI_EnableInt(LLSI_T *llsi, uint32_t u32Mask)
   */
 void LLSI_DisableInt(LLSI_T *llsi, uint32_t u32Mask)
 {
-    if (llsi == LLSI_MODULE_NULL)
-    {
-        return;
-    }
-
     /* Disable underflow interrupt flag */
     if ((u32Mask & (uint32_t)LLSI_UNDFL_INT_MASK) == (uint32_t)LLSI_UNDFL_INT_MASK)
     {
@@ -425,39 +391,57 @@ uint32_t LLSI_GetIntFlag(const LLSI_T *llsi, uint32_t u32Mask)
     uint32_t u32IntFlag = 0UL;
 
     /* Check underflow interrupt flag */
-    if ((u32Mask & (uint32_t)LLSI_UNDFL_INT_MASK) && (llsi->STATUS & LLSI_STATUS_UNDFLIF_Msk))
+    if ((u32Mask & (uint32_t)LLSI_UNDFL_INT_MASK) != 0UL)
     {
-        u32IntFlag |= (uint32_t)LLSI_UNDFL_INT_MASK;
+        if ((llsi->STATUS & LLSI_STATUS_UNDFLIF_Msk) != 0UL)
+        {
+            u32IntFlag |= (uint32_t)LLSI_UNDFL_INT_MASK;
+        }
     }
 
     /* Check frame end interrupt flag */
-    if ((u32Mask & (uint32_t)LLSI_FEND_INT_MASK) && (llsi->STATUS & LLSI_STATUS_FENDIF_Msk))
+    if ((u32Mask & (uint32_t)LLSI_FEND_INT_MASK) != 0UL)
     {
-        u32IntFlag |= (uint32_t)LLSI_FEND_INT_MASK;
+        if ((llsi->STATUS & LLSI_STATUS_FENDIF_Msk) != 0UL)
+        {
+            u32IntFlag |= (uint32_t)LLSI_FEND_INT_MASK;
+        }
     }
 
     /* Check reset command interrupt flag */
-    if ((u32Mask & (uint32_t)LLSI_RSTC_INT_MASK) && (llsi->STATUS & LLSI_STATUS_RSTCIF_Msk))
+    if ((u32Mask & (uint32_t)LLSI_RSTC_INT_MASK) != 0UL)
     {
-        u32IntFlag |= (uint32_t)LLSI_RSTC_INT_MASK;
+        if ((llsi->STATUS & LLSI_STATUS_RSTCIF_Msk) != 0UL)
+        {
+            u32IntFlag |= (uint32_t)LLSI_RSTC_INT_MASK;
+        }
     }
 
     /* Check FIFO empty interrupt flag */
-    if ((u32Mask & (uint32_t)LLSI_EMP_INT_MASK) && (llsi->STATUS & LLSI_STATUS_EMPIF_Msk))
+    if ((u32Mask & (uint32_t)LLSI_EMP_INT_MASK) != 0UL)
     {
-        u32IntFlag |= (uint32_t)LLSI_EMP_INT_MASK;
+        if ((llsi->STATUS & LLSI_STATUS_EMPIF_Msk) != 0UL)
+        {
+            u32IntFlag |= (uint32_t)LLSI_EMP_INT_MASK;
+        }
     }
 
     /* Check FIFO full interrupt flag */
-    if ((u32Mask & (uint32_t)LLSI_FUL_INT_MASK) && (llsi->STATUS & LLSI_STATUS_FULIF_Msk))
+    if ((u32Mask & (uint32_t)LLSI_FUL_INT_MASK) != 0UL)
     {
-        u32IntFlag |= (uint32_t)LLSI_FUL_INT_MASK;
+        if ((llsi->STATUS & LLSI_STATUS_FULIF_Msk) != 0UL)
+        {
+            u32IntFlag |= (uint32_t)LLSI_FUL_INT_MASK;
+        }
     }
 
     /* Check TX FIFO threshold interrupt flag */
-    if ((u32Mask & (uint32_t)LLSI_TXTH_INT_MASK) && (llsi->STATUS & LLSI_STATUS_TXTHIF_Msk))
+    if ((u32Mask & (uint32_t)LLSI_TXTH_INT_MASK) != 0UL)
     {
-        u32IntFlag |= (uint32_t)LLSI_TXTH_INT_MASK;
+        if ((llsi->STATUS & LLSI_STATUS_TXTHIF_Msk) != 0UL)
+        {
+            u32IntFlag |= (uint32_t)LLSI_TXTH_INT_MASK;
+        }
     }
 
     return u32IntFlag;
@@ -478,17 +462,17 @@ uint32_t LLSI_GetIntFlag(const LLSI_T *llsi, uint32_t u32Mask)
   */
 void LLSI_ClearIntFlag(LLSI_T *llsi, uint32_t u32Mask)
 {
-    if (u32Mask & (uint32_t)LLSI_UNDFL_INT_MASK)
+    if ((u32Mask & (uint32_t)LLSI_UNDFL_INT_MASK) != 0UL)
     {
         llsi->STATUS = LLSI_STATUS_UNDFLIF_Msk; /* Clear underflow interrupt flag */
     }
 
-    if (u32Mask & (uint32_t)LLSI_FEND_INT_MASK)
+    if ((u32Mask & (uint32_t)LLSI_FEND_INT_MASK) != 0UL)
     {
         llsi->STATUS = LLSI_STATUS_FENDIF_Msk; /* Clear frame end interrupt flag */
     }
 
-    if (u32Mask & (uint32_t)LLSI_RSTC_INT_MASK)
+    if ((u32Mask & (uint32_t)LLSI_RSTC_INT_MASK) != 0UL)
     {
         llsi->STATUS = LLSI_STATUS_RSTCIF_Msk; /* Clear reset command interrupt flag */
     }

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    Enhanced input capture timer (ECAP) driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #ifndef __ECAP_H__
 #define __ECAP_H__

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library HID core driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
@@ -50,23 +50,31 @@ static int get_free_utr_slot(const HID_DEV_T *hdev)
  *  @return   Report descriptor length or error code.
  *  @retval   <0        Failed
  *  @retval   Otherwise  Length of report descriptor read.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
-int32_t  usbh_hid_get_report_descriptor(HID_DEV_T *hdev, uint8_t *desc_buf, int buf_max_len)
+int32_t  usbh_hid_get_report_descriptor(HID_DEV_T *hdev, uint8_t *desc_buf, uint16_t buf_max_len)
 {
     IFACE_T    *iface;
     uint32_t   xfer_len;
     int        ret;
 
-    if (buf_max_len < 9)
+    if (buf_max_len < 9U)
     {
         return HID_RET_INVALID_PARAMETER;
     }
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -100,19 +108,27 @@ int32_t  usbh_hid_get_report_descriptor(HID_DEV_T *hdev, uint8_t *desc_buf, int 
  * @return   Report length or error code.
  * @retval   >=0         The actual length of data obtained from this report ID.
  * @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t  usbh_hid_get_report(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
-                             uint8_t *data, int len)
+                             uint8_t *data, uint16_t len)
 {
     IFACE_T    *iface;
     uint32_t   xfer_len;
     int        ret;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -148,19 +164,27 @@ int32_t  usbh_hid_get_report(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
  * @return   Written length or error code.
  * @retval   >=0         The actual length of data written to this report ID.
  * @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t  usbh_hid_set_report(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
-                             uint8_t *data, int len)
+                             uint8_t *data, uint16_t len)
 {
     IFACE_T    *iface;
     uint32_t   xfer_len;
     int        ret;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -188,18 +212,36 @@ static void  led_ctrl_irq(UTR_T *utr)
     utr->bIsTransferDone = 1;
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Issue a HID class SET_REPORT request, non-blocking (interrupt-driven) version.
+ * @param[in] hdev       HID device pointer
+ * @param[in] rtp_typ    Report type.
+ * @param[in] rtp_id     Report ID
+ * @param[in] data       Buffer with data to be sent.
+ * @param[in] len        Report length.
+ * @return   0 on success, negative error code on failure.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
+ */
 int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
-                                          uint8_t *data, int len)
+                                          uint8_t *data, uint16_t len)
 {
     IFACE_T    *iface;
     UTR_T      *utr;
     int        status;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     utr = hdev->rpd.utr_led;
@@ -231,7 +273,7 @@ int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_
     utr->setup.wLength    = len;
 
     utr->buff = data;
-    utr->data_len = len;
+    utr->data_len = (uint32_t)len;
     utr->func = led_ctrl_irq;
     utr->bIsTransferDone = 0;
 
@@ -246,8 +288,6 @@ int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_
     return 0;
 }
 
-/// @endcond HIDDEN_SYMBOLS
-
 /**
  * @brief  Issue a HID class GET_IDLE request. The GET_IDLE request
  *         reads the current idle rate for a particular Input report.
@@ -258,6 +298,13 @@ int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_
  * @return   Success or not.
  * @retval   0           Success
  * @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t  usbh_hid_get_idle(HID_DEV_T *hdev, int rtp_id, uint8_t *idle_rate)
 {
@@ -265,11 +312,12 @@ int32_t  usbh_hid_get_idle(HID_DEV_T *hdev, int rtp_id, uint8_t *idle_rate)
     uint32_t   xfer_len;
     int        ret;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -300,6 +348,13 @@ int32_t  usbh_hid_get_idle(HID_DEV_T *hdev, int rtp_id, uint8_t *idle_rate)
  * @return   Success or not.
  * @retval   0           Success
  * @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t  usbh_hid_set_idle(HID_DEV_T *hdev, int rtp_id, uint8_t idle_rate)
 {
@@ -308,11 +363,12 @@ int32_t  usbh_hid_set_idle(HID_DEV_T *hdev, int rtp_id, uint8_t idle_rate)
     uint16_t   wValue = idle_rate;
     int        ret;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -342,6 +398,13 @@ int32_t  usbh_hid_set_idle(HID_DEV_T *hdev, int rtp_id, uint8_t idle_rate)
  * @return   Success or not.
  * @retval   0           Success
  * @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t  usbh_hid_get_protocol(HID_DEV_T *hdev, uint8_t *protocol)
 {
@@ -349,11 +412,12 @@ int32_t  usbh_hid_get_protocol(HID_DEV_T *hdev, uint8_t *protocol)
     uint32_t    xfer_len;
     int         ret;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -383,6 +447,13 @@ int32_t  usbh_hid_get_protocol(HID_DEV_T *hdev, uint8_t *protocol)
  * @return   Success or not.
  * @retval   0           Success
  * @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t  usbh_hid_set_protocol(HID_DEV_T *hdev, uint8_t protocol)
 {
@@ -390,11 +461,12 @@ int32_t  usbh_hid_set_protocol(HID_DEV_T *hdev, uint8_t protocol)
     uint32_t   xfer_len;
     int        ret;
 
-    if (!hdev || !hdev->iface)
+    if ((hdev == USBNULL) || (hdev->iface == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = (IFACE_T *)hdev->iface;
 
     ret = usbh_ctrl_xfer(iface->udev,
@@ -414,10 +486,17 @@ int32_t  usbh_hid_set_protocol(HID_DEV_T *hdev, uint8_t protocol)
     return HID_RET_OK;
 }
 
-/// @cond HIDDEN_SYMBOLS
-
-/*
- * HID int-in complete function
+/**
+ * @brief  HID interrupt-in transfer complete callback.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T.context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to HID_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own init flow and
+ *                       remains valid for the callback's lifetime.
  */
 static void  hid_read_irq(UTR_T *utr)
 {
@@ -431,6 +510,7 @@ static void  hid_read_irq(UTR_T *utr)
 
     //HID_DBGMSG("hid_read_irq. %d\n", utr->xfer_len);
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     hdev = (HID_DEV_T *)utr->context;
 
     if (utr->status != 0)
@@ -449,16 +529,28 @@ static void  hid_read_irq(UTR_T *utr)
     {
         if (hdev->bProtocolCode == (uint8_t)HID_PROTOCOL_MOUSE)
         {
-            (void)hid_parse_mouse_reports(hdev, utr->buff, utr->xfer_len);
+            if (utr->xfer_len <= 0x7FFFFFFFU)
+            {
+                int parsed_len;
+
+                parsed_len = (int)utr->xfer_len;
+                (void)hid_parse_mouse_reports(hdev, utr->buff, parsed_len);
+            }
         }
 
         if (hdev->bProtocolCode == (uint8_t)HID_PROTOCOL_KEYBOARD)
         {
-            (void)hid_parse_keyboard_reports(hdev, utr->buff, utr->xfer_len);
+            if (utr->xfer_len <= 0x7FFFFFFFU)
+            {
+                int parsed_len;
+
+                parsed_len = (int)utr->xfer_len;
+                (void)hid_parse_keyboard_reports(hdev, utr->buff, parsed_len);
+            }
         }
     }
 
-    if (hdev->read_func && utr->xfer_len)
+    if ((hdev->read_func != USBNULL) && (utr->xfer_len != 0U))
     {
         hdev->read_func(hdev, utr->ep->bEndpointAddress, utr->status, utr->buff, utr->xfer_len);
     }
@@ -480,8 +572,17 @@ static void  hid_read_irq(UTR_T *utr)
     }
 }
 
-/*
- * HID int-out complete function
+/**
+ * @brief  HID interrupt-out transfer complete callback.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T.context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to HID_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own init flow and
+ *                       remains valid for the callback's lifetime.
  */
 static void  hid_write_irq(UTR_T *utr)
 {
@@ -495,6 +596,7 @@ static void  hid_write_irq(UTR_T *utr)
         return;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     hdev = (HID_DEV_T *)utr->context;
 
     if (utr->status)
@@ -506,7 +608,7 @@ static void  hid_write_irq(UTR_T *utr)
 
     if (hdev->write_func)
     {
-        utr->data_len = utr->ep->wMaxPacketSize;
+        utr->data_len = (uint32_t)utr->ep->wMaxPacketSize;
         hdev->write_func(hdev, utr->ep->bEndpointAddress, utr->status, utr->buff, &(utr->data_len));
     }
 
@@ -521,8 +623,6 @@ static void  hid_write_irq(UTR_T *utr)
     }
 }
 
-/// @endcond HIDDEN_SYMBOLS
-
 /**
  *  @brief  Start purge the USB interrupt in transfer.
  *  @param[in] hdev       HID device pointer.
@@ -532,21 +632,35 @@ static void  hid_write_irq(UTR_T *utr)
  *  @return   Success or not.
  *  @retval    0          Success
  *  @retval    Otherwise  Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is a generic allocator returning void* by design;
+ *                       assigning it directly to the object pointer utr->buff is the
+ *                       established framework pattern used throughout the USB Host library.
  */
 int32_t usbh_hid_start_int_read(HID_DEV_T *hdev, uint8_t ep_addr, HID_IR_FUNC *func)
 {
+    /* cppcheck-suppress misra-c2012-11.5 */
     IFACE_T    *iface = (IFACE_T *)hdev->iface;
     UTR_T      *utr;
     EP_INFO_T  *ep;
     int         i;
     int         ret;
 
-    if ((!iface) || (!iface->udev))
+    if ((iface == USBNULL) || (iface->udev == USBNULL))
     {
         return HID_RET_DEV_NOT_FOUND;
     }
 
-    if (!func)
+    if (func == USBNULL)
     {
         return HID_RET_INVALID_PARAMETER;
     }
@@ -577,11 +691,12 @@ int32_t usbh_hid_start_int_read(HID_DEV_T *hdev, uint8_t ep_addr, HID_IR_FUNC *f
 
     utr = alloc_utr(iface->udev);
 
-    if (!utr)
+    if (utr == USBNULL)
     {
         return USBH_ERR_MEMORY_OUT;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     utr->buff = usbh_alloc_mem(ep->wMaxPacketSize);
 
     if (utr->buff == USBNULL)
@@ -593,7 +708,7 @@ int32_t usbh_hid_start_int_read(HID_DEV_T *hdev, uint8_t ep_addr, HID_IR_FUNC *f
     hdev->read_func = func;
     utr->context = hdev;
     utr->ep = ep;
-    utr->data_len = ep->wMaxPacketSize;
+    utr->data_len = (uint32_t)ep->wMaxPacketSize;
     utr->xfer_len = 0;
     utr->func = hid_read_irq;
 
@@ -633,15 +748,23 @@ int32_t usbh_hid_start_int_read(HID_DEV_T *hdev, uint8_t ep_addr, HID_IR_FUNC *f
  *  @return   Success or not.
  *  @retval    0          Success
  *  @retval    Otherwise  Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t usbh_hid_stop_int_read(HID_DEV_T *hdev, uint8_t ep_addr)
 {
+    /* cppcheck-suppress misra-c2012-11.5 */
     const IFACE_T    *iface = (const IFACE_T *)hdev->iface;
     UTR_T      *utr = USBNULL;
     int        i;
     int        ret;
 
-    if ((!iface) || (!iface->udev))
+    if ((iface == USBNULL) || (iface->udev == USBNULL))
     {
         return HID_RET_DEV_NOT_FOUND;
     }
@@ -684,21 +807,35 @@ int32_t usbh_hid_stop_int_read(HID_DEV_T *hdev, uint8_t ep_addr)
  *  @return   Success or not.
  *  @retval   0           Success
  *  @retval   Otherwise   Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is a generic allocator returning void* by design;
+ *                       assigning it directly to the object pointer utr->buff is the
+ *                       established framework pattern used throughout the USB Host library.
  */
 int32_t usbh_hid_start_int_write(HID_DEV_T *hdev, uint8_t ep_addr, HID_IW_FUNC *func)
 {
+    /* cppcheck-suppress misra-c2012-11.5 */
     IFACE_T    *iface = (IFACE_T *)hdev->iface;
     UTR_T      *utr;
     EP_INFO_T  *ep;
     int        i;
     int        ret;
 
-    if ((!iface) || (!iface->udev))
+    if ((iface == USBNULL) || (iface->udev == USBNULL))
     {
         return HID_RET_DEV_NOT_FOUND;
     }
 
-    if (!func)
+    if (func == USBNULL)
     {
         return HID_RET_INVALID_PARAMETER;
     }
@@ -729,11 +866,12 @@ int32_t usbh_hid_start_int_write(HID_DEV_T *hdev, uint8_t ep_addr, HID_IW_FUNC *
 
     utr = alloc_utr(iface->udev);
 
-    if (!utr)
+    if (utr == USBNULL)
     {
         return USBH_ERR_MEMORY_OUT;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     utr->buff = usbh_alloc_mem(ep->wMaxPacketSize);
 
     if (utr->buff == USBNULL)
@@ -746,7 +884,7 @@ int32_t usbh_hid_start_int_write(HID_DEV_T *hdev, uint8_t ep_addr, HID_IW_FUNC *
 
     utr->context = hdev;
     utr->ep = ep;
-    utr->data_len = ep->wMaxPacketSize;
+    utr->data_len = (uint32_t)ep->wMaxPacketSize;
     utr->xfer_len = 0;
     utr->func = hid_write_irq;
 
@@ -788,15 +926,23 @@ int32_t usbh_hid_start_int_write(HID_DEV_T *hdev, uint8_t ep_addr, HID_IW_FUNC *
  *  @return   Success or not.
  *  @retval    0          Success
  *  @retval    Otherwise  Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> HID_DEV_T::iface is a generic void* handle referencing the owning
+ *                       IFACE_T interface object; the object is created and owned by the USB
+ *                       Host core and is guaranteed valid whenever hdev is valid, so casting it
+ *                       back to IFACE_T* here is a well-defined, established framework pattern.
  */
 int32_t usbh_hid_stop_int_write(HID_DEV_T *hdev, uint8_t ep_addr)
 {
+    /* cppcheck-suppress misra-c2012-11.5 */
     const IFACE_T    *iface = (const IFACE_T *)hdev->iface;
     UTR_T      *utr = USBNULL;
     int        i;
     int        ret;
 
-    if ((!iface) || (!iface->udev))
+    if ((iface == USBNULL) || (iface->udev == USBNULL))
     {
         return HID_RET_DEV_NOT_FOUND;
     }

@@ -3,12 +3,10 @@
  * @version  V3.00
  * @brief    PWM driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include "NuMicro.h"
-
-#define PWM_MODULE_NULL ((PWM_T *)0)
 
 /** @addtogroup Standard_Driver Standard Driver
   @{
@@ -43,11 +41,6 @@ uint32_t PWM_ConfigCaptureChannel(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u
 
     NVT_UNUSED(u32CaptureEdge);
 
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
     if (pwm == PWM0)
     {
         u32Src = CLK->CLKSEL2 & CLK_CLKSEL2_PWM0SEL_Msk;
@@ -79,18 +72,27 @@ uint32_t PWM_ConfigCaptureChannel(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u
 
     u32PWMClockSrc /= 1000UL;
 
-    for (u32Prescale = 1UL; u32Prescale <= 0x1000UL; u32Prescale++)
+    if (u32PWMClockSrc == 0UL)
+    {
+        return 0UL;
+    }
+
+    for (u32Prescale = 1UL; u32Prescale < 0x1000UL; u32Prescale++)
     {
         u32NearestUnitTimeNsec = (1000000UL * u32Prescale) / u32PWMClockSrc;
 
         if ((u32NearestUnitTimeNsec < u32UnitTimeNsec)
-                && (u32Prescale < 0x1000UL)
                 && ((1000000UL * (u32Prescale + 1UL)) > (u32NearestUnitTimeNsec * u32PWMClockSrc)))
         {
             continue;
         }
 
         break;
+    }
+
+    if (u32Prescale == 0x1000UL)
+    {
+        u32NearestUnitTimeNsec = (1000000UL * u32Prescale) / u32PWMClockSrc;
     }
 
     // convert to real register value
@@ -127,11 +129,6 @@ uint32_t PWM_ConfigOutputChannel(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u3
     uint32_t u32NearestFrequency;
     uint32_t u32CNR = 0x10000UL;
     uint32_t u32Prescale = 1UL;
-
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
 
     if (u32Frequency == 0UL)
     {
@@ -226,14 +223,9 @@ void PWM_Start(PWM_T *pwm, uint32_t u32ChannelMask)
 {
     uint32_t i;
 
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     for (i = 0UL; i < PWM_CHANNEL_NUM; i ++)
     {
-        if (u32ChannelMask & (1UL << i))
+        if ((u32ChannelMask & (1UL << i)) != 0UL)
         {
             (pwm)->CNTEN |= (1UL << ((i >> 1UL) << 1UL));
         }
@@ -255,14 +247,9 @@ void PWM_Stop(PWM_T *pwm, uint32_t u32ChannelMask)
 {
     uint32_t i;
 
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     for (i = 0UL; i < PWM_CHANNEL_NUM; i ++)
     {
-        if (u32ChannelMask & (1UL << i))
+        if ((u32ChannelMask & (1UL << i)) != 0UL)
         {
             (pwm)->PERIOD[((i >> 1UL) << 1UL)] = 0UL;
         }
@@ -284,14 +271,9 @@ void PWM_ForceStop(PWM_T *pwm, uint32_t u32ChannelMask)
 {
     uint32_t i;
 
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     for (i = 0UL; i < PWM_CHANNEL_NUM; i ++)
     {
-        if (u32ChannelMask & (1UL << i))
+        if ((u32ChannelMask & (1UL << i)) != 0UL)
         {
             (pwm)->CNTEN &= ~(1UL << ((i >> 1UL) << 1UL));
         }
@@ -362,11 +344,6 @@ void PWM_DisableADCTrigger(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_ClearADCTriggerFlag(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Condition)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     NVT_UNUSED(u32Condition);
 
     (pwm)->STATUS = (PWM_STATUS_EADCTRG0_Msk << u32ChannelNum);
@@ -384,7 +361,7 @@ void PWM_ClearADCTriggerFlag(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Con
  */
 uint32_t PWM_GetADCTriggerFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    return (((pwm)->STATUS & (PWM_STATUS_EADCTRG0_Msk << u32ChannelNum)) ? 1UL : 0UL);
+    return ((((pwm)->STATUS & (PWM_STATUS_EADCTRG0_Msk << u32ChannelNum)) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -403,12 +380,12 @@ uint32_t PWM_GetADCTriggerFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableDACTrigger(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Condition)
 {
-    if (u32Condition & (PWM_TRIGGER_DAC_COMPARE_UP | PWM_TRIGGER_DAC_COMPARE_DOWN))
+    if ((u32Condition & (PWM_TRIGGER_DAC_COMPARE_UP | PWM_TRIGGER_DAC_COMPARE_DOWN)) != 0UL)
     {
         (pwm)->DACTRGEN |= ((u32Condition & (PWM_TRIGGER_DAC_COMPARE_UP | PWM_TRIGGER_DAC_COMPARE_DOWN)) << u32ChannelNum);
     }
 
-    if (u32Condition & (PWM_TRIGGER_DAC_ZERO | PWM_TRIGGER_DAC_PERIOD))
+    if ((u32Condition & (PWM_TRIGGER_DAC_ZERO | PWM_TRIGGER_DAC_PERIOD)) != 0UL)
     {
         (pwm)->DACTRGEN |= ((u32Condition & (PWM_TRIGGER_DAC_ZERO | PWM_TRIGGER_DAC_PERIOD)) << ((u32ChannelNum >> 1UL) << 1UL));
     }
@@ -427,7 +404,7 @@ void PWM_DisableDACTrigger(PWM_T *pwm, uint32_t u32ChannelNum)
 {
     (pwm)->DACTRGEN &= ~((PWM_TRIGGER_DAC_COMPARE_UP | PWM_TRIGGER_DAC_COMPARE_DOWN) << u32ChannelNum);
 
-    (pwm)->DACTRGEN &= ~((PWM_TRIGGER_DAC_ZERO | PWM_TRIGGER_DAC_PERIOD) << ((u32ChannelNum >> 1UL) << 1UL));
+    (pwm)->DACTRGEN &= ~(((uint32_t)PWM_TRIGGER_DAC_ZERO | (uint32_t)PWM_TRIGGER_DAC_PERIOD) << ((u32ChannelNum >> 1UL) << 1UL));
 }
 
 /**
@@ -462,7 +439,7 @@ uint32_t PWM_GetDACTriggerFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
     NVT_UNUSED(u32ChannelNum);
 
-    return (((pwm)->STATUS & PWM_STATUS_DACTRGF_Msk) ? 1UL : 0UL);
+    return ((((pwm)->STATUS & PWM_STATUS_DACTRGF_Msk) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -500,9 +477,9 @@ void PWM_EnableFaultBrake(PWM_T *pwm, uint32_t u32ChannelMask, uint32_t u32Level
 
     for (i = 0UL; i < PWM_CHANNEL_NUM; i ++)
     {
-        if (u32ChannelMask & (1UL << i))
+        if ((u32ChannelMask & (1UL << i)) != 0UL)
         {
-            if (u32BrakeSource & (PWM_BRKCTL_SYSEBEN_Msk | PWM_BRKCTL_SYSLBEN_Msk))
+            if ((u32BrakeSource & (PWM_BRKCTL_SYSEBEN_Msk | PWM_BRKCTL_SYSLBEN_Msk)) != 0UL)
             {
                 (pwm)->BRKCTL[i >> 1UL] |= (u32BrakeSource & (PWM_BRKCTL_SYSEBEN_Msk | PWM_BRKCTL_SYSLBEN_Msk));
                 (pwm)->FAILBRK |= (u32BrakeSource & 0x7FUL);
@@ -513,7 +490,7 @@ void PWM_EnableFaultBrake(PWM_T *pwm, uint32_t u32ChannelMask, uint32_t u32Level
             }
         }
 
-        if (u32LevelMask & (1UL << i))
+        if ((u32LevelMask & (1UL << i)) != 0UL)
         {
             if ((i & 0x1UL) == 0UL)
             {
@@ -558,11 +535,6 @@ void PWM_EnableFaultBrake(PWM_T *pwm, uint32_t u32ChannelMask, uint32_t u32Level
  */
 void PWM_EnableCapture(PWM_T *pwm, uint32_t u32ChannelMask)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CAPINEN |= u32ChannelMask;
     (pwm)->CAPCTL |= u32ChannelMask;
 }
@@ -579,11 +551,6 @@ void PWM_EnableCapture(PWM_T *pwm, uint32_t u32ChannelMask)
  */
 void PWM_DisableCapture(PWM_T *pwm, uint32_t u32ChannelMask)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CAPINEN &= ~u32ChannelMask;
     (pwm)->CAPCTL &= ~u32ChannelMask;
 }
@@ -600,11 +567,6 @@ void PWM_DisableCapture(PWM_T *pwm, uint32_t u32ChannelMask)
  */
 void PWM_EnableOutput(PWM_T *pwm, uint32_t u32ChannelMask)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->POEN |= u32ChannelMask;
 }
 
@@ -620,11 +582,6 @@ void PWM_EnableOutput(PWM_T *pwm, uint32_t u32ChannelMask)
  */
 void PWM_DisableOutput(PWM_T *pwm, uint32_t u32ChannelMask)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->POEN &= ~u32ChannelMask;
 }
 
@@ -647,11 +604,6 @@ void PWM_EnablePDMA(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32RisingFirst,
 {
     uint32_t u32IsOddCh;
 
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     u32IsOddCh = u32ChannelNum & 0x1UL;
     (pwm)->PDMACTL = ((pwm)->PDMACTL & ~((PWM_PDMACTL_CHSEL0_1_Msk | PWM_PDMACTL_CAPORD0_1_Msk | PWM_PDMACTL_CAPMOD0_1_Msk) << ((u32ChannelNum >> 1UL) << 3UL))) | \
                      (((u32IsOddCh << PWM_PDMACTL_CHSEL0_1_Pos) | ((u32RisingFirst & 0x1UL) << PWM_PDMACTL_CAPORD0_1_Pos) | \
@@ -669,11 +621,6 @@ void PWM_EnablePDMA(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32RisingFirst,
  */
 void PWM_DisablePDMA(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->PDMACTL &= ~(PWM_PDMACTL_CHEN0_1_Msk << ((u32ChannelNum >> 1UL) << 3UL));
 }
 
@@ -691,11 +638,6 @@ void PWM_DisablePDMA(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableDeadZone(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Duration)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     // every two channels share the same setting
     (pwm)->DTCTL[(u32ChannelNum) >> 1UL] &= ~PWM_DTCTL0_1_DTCNT_Msk;
     (pwm)->DTCTL[(u32ChannelNum) >> 1UL] |= PWM_DTCTL0_1_DTEN_Msk | (u32Duration & PWM_DTCTL0_1_DTCNT_Msk);
@@ -713,11 +655,6 @@ void PWM_EnableDeadZone(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Duration
  */
 void PWM_DisableDeadZone(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     // every two channels shares the same setting
     (pwm)->DTCTL[(u32ChannelNum) >> 1UL] &= ~PWM_DTCTL0_1_DTEN_Msk;
 }
@@ -736,11 +673,6 @@ void PWM_DisableDeadZone(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableCaptureInt(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Edge)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CAPIEN |= (u32Edge << u32ChannelNum);
 }
 
@@ -758,11 +690,6 @@ void PWM_EnableCaptureInt(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Edge)
  */
 void PWM_DisableCaptureInt(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32Edge)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CAPIEN &= ~(u32Edge << u32ChannelNum);
 }
 
@@ -799,8 +726,8 @@ uint32_t PWM_GetCaptureIntFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
     uint32_t u32CapFFlag;
     uint32_t u32CapRFlag;
-    u32CapFFlag = (((pwm)->CAPIF & (PWM_CAPIF_CFLIF0_Msk << u32ChannelNum)) ? 1UL : 0UL) ;
-    u32CapRFlag = (((pwm)->CAPIF & (PWM_CAPIF_CRLIF0_Msk << u32ChannelNum)) ? 1UL : 0UL) ;
+    u32CapFFlag = ((((pwm)->CAPIF & (PWM_CAPIF_CFLIF0_Msk << u32ChannelNum)) != 0UL) ? 1UL : 0UL);
+    u32CapRFlag = ((((pwm)->CAPIF & (PWM_CAPIF_CRLIF0_Msk << u32ChannelNum)) != 0UL) ? 1UL : 0UL);
     return ((u32CapFFlag << 1UL) | u32CapRFlag);
 }
 
@@ -862,7 +789,7 @@ void PWM_ClearDutyIntFlag(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 uint32_t PWM_GetDutyIntFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    return ((((pwm)->INTSTS0 & ((PWM_INTSTS0_CMPDIF0_Msk | PWM_INTSTS0_CMPUIF0_Msk) << u32ChannelNum))) ? 1UL : 0UL);
+    return ((((pwm)->INTSTS0 & ((PWM_INTSTS0_CMPDIF0_Msk | PWM_INTSTS0_CMPUIF0_Msk) << u32ChannelNum)) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -897,11 +824,6 @@ void PWM_EnableFaultBrakeInt(PWM_T *pwm, uint32_t u32BrakeSource)
  */
 void PWM_DisableFaultBrakeInt(PWM_T *pwm, uint32_t u32BrakeSource)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->INTEN1 &= ~(0x7UL << u32BrakeSource);
 }
 
@@ -917,11 +839,6 @@ void PWM_DisableFaultBrakeInt(PWM_T *pwm, uint32_t u32BrakeSource)
  */
 void PWM_ClearFaultBrakeIntFlag(PWM_T *pwm, uint32_t u32BrakeSource)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->INTSTS1 = (0x3fUL << u32BrakeSource);
 }
 
@@ -938,12 +855,7 @@ void PWM_ClearFaultBrakeIntFlag(PWM_T *pwm, uint32_t u32BrakeSource)
  */
 uint32_t PWM_GetFaultBrakeIntFlag(const PWM_T *pwm, uint32_t u32BrakeSource)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
-    return (((pwm)->INTSTS1 & (0x3fUL << u32BrakeSource)) ? 1UL : 0UL);
+    return ((((pwm)->INTSTS1 & (0x3fUL << u32BrakeSource)) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -1003,7 +915,7 @@ void PWM_ClearPeriodIntFlag(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 uint32_t PWM_GetPeriodIntFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    return (((pwm)->INTSTS0 & (PWM_INTSTS0_PIF0_Msk << ((u32ChannelNum >> 1UL) << 1UL))) ? 1UL : 0UL);
+    return ((((pwm)->INTSTS0 & (PWM_INTSTS0_PIF0_Msk << ((u32ChannelNum >> 1UL) << 1UL))) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -1045,11 +957,6 @@ void PWM_DisableZeroInt(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_ClearZeroIntFlag(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->INTSTS0 = (PWM_INTSTS0_ZIF0_Msk << ((u32ChannelNum >> 1UL) << 1UL));
 }
 
@@ -1066,12 +973,7 @@ void PWM_ClearZeroIntFlag(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 uint32_t PWM_GetZeroIntFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
-    return (((pwm)->INTSTS0 & (PWM_INTSTS0_ZIF0_Msk << ((u32ChannelNum >> 1UL) << 1UL))) ? 1UL : 0UL);
+    return ((((pwm)->INTSTS0 & (PWM_INTSTS0_ZIF0_Msk << ((u32ChannelNum >> 1UL) << 1UL))) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -1088,11 +990,6 @@ uint32_t PWM_GetZeroIntFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableLoadMode(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32LoadMode)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CTL0 |= (u32LoadMode << u32ChannelNum);
 }
 
@@ -1110,11 +1007,6 @@ void PWM_EnableLoadMode(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32LoadMode
  */
 void PWM_DisableLoadMode(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32LoadMode)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CTL0 &= ~(u32LoadMode << u32ChannelNum);
 }
 
@@ -1137,11 +1029,6 @@ void PWM_DisableLoadMode(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32LoadMod
  */
 void PWM_SetClockSource(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32ClkSrcSel)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->CLKSRC = ((pwm)->CLKSRC & ~(PWM_CLKSRC_ECLKSRC0_Msk << ((u32ChannelNum >> 1UL) * (uint32_t)PWM_CLKSRC_ECLKSRC2_Pos))) | \
                     ((u32ClkSrcSel & PWM_CLKSRC_ECLKSRC0_Msk) << ((u32ChannelNum >> 1UL) * (uint32_t)PWM_CLKSRC_ECLKSRC2_Pos));
 }
@@ -1167,11 +1054,6 @@ void PWM_SetClockSource(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32ClkSrcSe
  */
 void PWM_EnableBrakeNoiseFilter(PWM_T *pwm, uint32_t u32BrakePinNum, uint32_t u32ClkCnt, uint32_t u32ClkDivSel)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->BNF = ((pwm)->BNF & ~((PWM_BNF_BRK0FCNT_Msk | PWM_BNF_BRK0FSEL_Msk) << (u32BrakePinNum * (uint32_t)PWM_BNF_BRK1NFEN_Pos))) | \
                  ((((u32ClkCnt << PWM_BNF_BRK0FCNT_Pos) & PWM_BNF_BRK0FCNT_Msk) | ((u32ClkDivSel << PWM_BNF_BRK0FSEL_Pos) & PWM_BNF_BRK0FSEL_Msk) | PWM_BNF_BRK0NFEN_Msk) << (u32BrakePinNum *
                      (uint32_t)PWM_BNF_BRK1NFEN_Pos));
@@ -1188,11 +1070,6 @@ void PWM_EnableBrakeNoiseFilter(PWM_T *pwm, uint32_t u32BrakePinNum, uint32_t u3
  */
 void PWM_DisableBrakeNoiseFilter(PWM_T *pwm, uint32_t u32BrakePinNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->BNF &= ~(PWM_BNF_BRK0NFEN_Msk << (u32BrakePinNum * (uint32_t)PWM_BNF_BRK1NFEN_Pos));
 }
 
@@ -1207,11 +1084,6 @@ void PWM_DisableBrakeNoiseFilter(PWM_T *pwm, uint32_t u32BrakePinNum)
  */
 void PWM_EnableBrakePinInverse(PWM_T *pwm, uint32_t u32BrakePinNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->BNF |= (PWM_BNF_BRK0PINV_Msk << (u32BrakePinNum * (uint32_t)PWM_BNF_BRK1NFEN_Pos));
 }
 
@@ -1226,11 +1098,6 @@ void PWM_EnableBrakePinInverse(PWM_T *pwm, uint32_t u32BrakePinNum)
  */
 void PWM_DisableBrakePinInverse(PWM_T *pwm, uint32_t u32BrakePinNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->BNF &= ~(PWM_BNF_BRK0PINV_Msk << (u32BrakePinNum * (uint32_t)PWM_BNF_BRK1NFEN_Pos));
 }
 
@@ -1246,11 +1113,6 @@ void PWM_DisableBrakePinInverse(PWM_T *pwm, uint32_t u32BrakePinNum)
  */
 void PWM_SetBrakePinSource(PWM_T *pwm, uint32_t u32BrakePinNum, uint32_t u32SelAnotherModule)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->BNF = ((pwm)->BNF & ~(PWM_BNF_BK0SRC_Msk << (u32BrakePinNum << 3UL))) | ((u32SelAnotherModule & 0x1UL) << ((uint32_t)PWM_BNF_BK0SRC_Pos + (u32BrakePinNum << 3UL)));
 }
 
@@ -1267,12 +1129,7 @@ void PWM_SetBrakePinSource(PWM_T *pwm, uint32_t u32BrakePinNum, uint32_t u32SelA
  */
 uint32_t PWM_GetWrapAroundFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
-    return (((pwm)->STATUS & (PWM_STATUS_CNTMAX0_Msk << ((u32ChannelNum >> 1UL) << 1UL))) ? 1UL : 0UL);
+    return ((((pwm)->STATUS & (PWM_STATUS_CNTMAX0_Msk << ((u32ChannelNum >> 1UL) << 1UL))) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -1286,11 +1143,6 @@ uint32_t PWM_GetWrapAroundFlag(const PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_ClearWrapAroundFlag(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->STATUS = (PWM_STATUS_CNTMAX0_Msk << ((u32ChannelNum >> 1UL) << 1UL));
 }
 
@@ -1311,11 +1163,6 @@ void PWM_ClearWrapAroundFlag(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableAcc(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32IntFlagCnt, uint32_t u32IntAccSrc)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->IFA[(u32ChannelNum >> 1) << 1] &= ~(PWM_IFA0_IFAEN_Msk | PWM_IFA0_IFACNT_Msk | PWM_IFA0_IFASEL_Msk);
     (pwm)->IFA[(u32ChannelNum >> 1) << 1] |= (PWM_IFA0_IFAEN_Msk | (u32IntFlagCnt & PWM_IFA0_IFACNT_Msk) | ((u32IntAccSrc << PWM_IFA0_IFASEL_Pos) & PWM_IFA0_IFASEL_Msk));
 }
@@ -1331,11 +1178,6 @@ void PWM_EnableAcc(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32IntFlagCnt, u
  */
 void PWM_DisableAcc(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->IFA[(u32ChannelNum >> 1) << 1] &= ~PWM_IFA0_IFAEN_Msk;
 }
 
@@ -1350,11 +1192,6 @@ void PWM_DisableAcc(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableAccInt(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->AINTEN |= (1UL << ((u32ChannelNum >> 1) << 1));
 }
 
@@ -1369,11 +1206,6 @@ void PWM_EnableAccInt(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_DisableAccInt(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->AINTEN &= ~(1UL << ((u32ChannelNum >> 1) << 1));
 }
 
@@ -1388,11 +1220,6 @@ void PWM_DisableAccInt(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_ClearAccInt(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->AINTSTS = (1UL << ((u32ChannelNum >> 1) << 1));
 }
 
@@ -1408,12 +1235,7 @@ void PWM_ClearAccInt(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 uint32_t PWM_GetAccInt(const PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
-    return (((pwm)->AINTSTS & (1UL << ((u32ChannelNum >> 1) << 1))) ? 1UL : 0UL);
+    return ((((pwm)->AINTSTS & (1UL << ((u32ChannelNum >> 1) << 1))) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -1427,11 +1249,6 @@ uint32_t PWM_GetAccInt(const PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableAccPDMA(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->APDMACTL |= (1UL << ((u32ChannelNum >> 1) << 1));
 }
 
@@ -1446,11 +1263,6 @@ void PWM_EnableAccPDMA(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_DisableAccPDMA(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->APDMACTL &= ~(1UL << ((u32ChannelNum >> 1) << 1));
 }
 
@@ -1465,11 +1277,6 @@ void PWM_DisableAccPDMA(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_EnableAccStopMode(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->IFA[(u32ChannelNum >> 1) << 1] |= PWM_IFA0_STPMOD_Msk;
 }
 
@@ -1484,11 +1291,6 @@ void PWM_EnableAccStopMode(PWM_T *pwm, uint32_t u32ChannelNum)
  */
 void PWM_DisableAccStopMode(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (pwm)->IFA[(u32ChannelNum >> 1) << 1] &= ~PWM_IFA0_STPMOD_Msk;
 }
 
@@ -1516,11 +1318,6 @@ void PWM_DisableAccStopMode(PWM_T *pwm, uint32_t u32ChannelNum)
   */
 void PWM_EnableExtEventTrigger(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32ExtEventSrc, uint32_t u32CounterAction)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     pwm->EXTETCTL[(u32ChannelNum >> 1) << 1] = (((pwm)->EXTETCTL[(u32ChannelNum >> 1) << 1] & ~(PWM_EXTETCTL_EXTTRGS_Msk | PWM_EXTETCTL_CNTACTS_Msk))
                                                 | (PWM_EXTETCTL_EXTETEN_Msk | ((u32ExtEventSrc << PWM_EXTETCTL_EXTTRGS_Pos) & PWM_EXTETCTL_EXTTRGS_Msk) | ((u32CounterAction << PWM_EXTETCTL_CNTACTS_Pos) & PWM_EXTETCTL_CNTACTS_Msk)));
 }
@@ -1536,11 +1333,6 @@ void PWM_EnableExtEventTrigger(PWM_T *pwm, uint32_t u32ChannelNum, uint32_t u32E
   */
 void PWM_DisableExtEventTrigger(PWM_T *pwm, uint32_t u32ChannelNum)
 {
-    if (pwm == PWM_MODULE_NULL)
-    {
-        return;
-    }
-
     pwm->EXTETCTL[(u32ChannelNum >> 1) << 1] &= ~PWM_EXTETCTL_EXTETEN_Msk;
 }
 

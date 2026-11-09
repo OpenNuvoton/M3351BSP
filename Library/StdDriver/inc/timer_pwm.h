@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    Timer PWM Controller(Timer PWM) driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2021 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2021 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __TIMER_PWM_H__
 #define __TIMER_PWM_H__
@@ -33,8 +33,8 @@ extern "C"
 /*---------------------------------------------------------------------------------------------------------*/
 /*  TPWM Output Channel Selection Definitions                                                               */
 /*---------------------------------------------------------------------------------------------------------*/
-#define TPWM_TOUT_PIN_FROM_TMx                  (0x0ul << TIMER_PWMPOCTL_POSEL_Pos)  /*!< Indicate PWMx output to Tx pins \hideinitializer */
-#define TPWM_TOUT_PIN_FROM_TMx_EXT              (0x1ul << TIMER_PWMPOCTL_POSEL_Pos)  /*!< Indicate PWMx output to Tx_ext pins \hideinitializer */
+#define TPWM_TOUT_PIN_FROM_TMx                  (0x0UL << TIMER_PWMPOCTL_POSEL_Pos)  /*!< Indicate PWMx output to Tx pins \hideinitializer */
+#define TPWM_TOUT_PIN_FROM_TMx_EXT              (0x1UL << TIMER_PWMPOCTL_POSEL_Pos)  /*!< Indicate PWMx output to Tx_ext pins \hideinitializer */
 
 /*---------------------------------------------------------------------------------------------------------*/
 /*  TPWM Counter Mode Constant Definitions                                                                 */
@@ -481,7 +481,7 @@ __STATIC_INLINE void TPWM_DisableWakeup(TIMER_T *timer)
   */
 __STATIC_INLINE uint32_t TPWM_GetWakeupFlag(const TIMER_T *timer)
 {
-    return ((timer->PWMSTATUS & TIMER_PWMSTATUS_PWMINTWKF_Msk) ? 1 : 0);
+    return ((timer->PWMSTATUS & TIMER_PWMSTATUS_PWMINTWKF_Msk) != 0UL) ? 1UL : 0UL;
 }
 
 /**

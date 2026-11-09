@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library OHCI (USB 1.1) host controller driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdlib.h>
@@ -147,13 +147,13 @@ static void init_hcca_int_table(void)
 static ED_T *get_int_tree_head_node(const int interval)
 {
     int    i;
-    int    interval_tmp = interval;
+    uint32_t  interval_tmp = (uint32_t)interval;
 
     for (i = 0; i < 5; i++)
     {
         interval_tmp >>= 1;
 
-        if (interval_tmp == 0)
+        if (interval_tmp == 0U)
         {
             return _Ied[i];
         }
@@ -166,13 +166,13 @@ static int get_ohci_interval(const int interval)
 {
     int    i;
     int    bInterval = 1;
-    int    interval_tmp = interval;
+    uint32_t  interval_tmp = (uint32_t)interval;
 
     for (i = 0; i < 5; i++)
     {
         interval_tmp >>= 1;
 
-        if (interval_tmp == 0)
+        if (interval_tmp == 0U)
         {
             return bInterval;
         }
@@ -181,6 +181,30 @@ static int get_ohci_interval(const int interval)
     }
 
     return 32;                              /* for interval >= 32                         */
+}
+
+/*
+ *  get_ohci_interval() always returns one of {1,2,4,8,16,32} (a power of two).
+ *  This helper returns the equivalent right-shift count (0..5) instead, so a
+ *  caller can replace "x / get_ohci_interval(bInterval)" with
+ *  "x >> get_ohci_interval_shift(bInterval)" and avoid a runtime division.
+ */
+static uint32_t get_ohci_interval_shift(const int interval)
+{
+    int    i;
+    uint32_t  interval_tmp = (uint32_t)interval;
+
+    for (i = 0; i < 5; i++)
+    {
+        interval_tmp >>= 1;
+
+        if (interval_tmp == 0U)
+        {
+            return (uint32_t)i;
+        }
+    }
+
+    return 5U;                               /* for interval >= 32, i.e. shift by 5 (32)    */
 }
 
 static int  ohci_init(void)
@@ -273,6 +297,18 @@ static void ohci_shutdown(void)
 /*
  *  Quit current trasnfer via UTR or hardware EP.
  */
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Abort a pending transfer identified either by its UTR or by an endpoint handle.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> EP_INFO_T::hw_pipe is a generic void* handle used by the USB Host
+ *                       common framework so different Host Controller drivers (OHCI/EHCI) can
+ *                       attach their own hardware Endpoint Descriptor object; casting it back to
+ *                       ED_T here is an architectural requirement of this HCD's own hw_pipe
+ *                       objects, which it exclusively creates and owns.
+ */
 static int ohci_quit_xfer(UTR_T *utr, EP_INFO_T *ep)
 {
     ED_T       *ed;
@@ -284,9 +320,10 @@ static int ohci_quit_xfer(UTR_T *utr, EP_INFO_T *ep)
             return USBH_ERR_NOT_FOUND;
         }
 
+        /* cppcheck-suppress misra-c2012-11.5 */
         ed = (ED_T *)(utr->ep->hw_pipe);
 
-        if (!ed)
+        if (ed == USBNULL)
         {
             return USBH_ERR_NOT_FOUND;
         }
@@ -298,6 +335,7 @@ static int ohci_quit_xfer(UTR_T *utr, EP_INFO_T *ep)
 
     if ((ep != USBNULL) && (ep->hw_pipe != USBNULL))
     {
+        /* cppcheck-suppress misra-c2012-11.5 */
         ed = (ED_T *)(ep->hw_pipe);
         /* add the endpoint to remove list, it will be removed on the next start of frame */
         add_to_ED_remove_list(ed);
@@ -307,6 +345,8 @@ static int ohci_quit_xfer(UTR_T *utr, EP_INFO_T *ep)
     return 0;
 }
 
+/// @cond HIDDEN_SYMBOLS
+
 static uint32_t ed_make_info(UDEV_T *udev, const EP_INFO_T *ep)
 {
     uint32_t  info;
@@ -314,7 +354,7 @@ static uint32_t ed_make_info(UDEV_T *udev, const EP_INFO_T *ep)
     if (ep == USBNULL)                             /* is a control endpoint                  */
     {
         /* control endpoint direction is from TD  */
-        if (udev->descriptor.bMaxPacketSize0 == 0)   /* is 0 if device descriptor still not obtained. */
+        if (udev->descriptor.bMaxPacketSize0 == 0U)   /* is 0 if device descriptor still not obtained. */
         {
             if (udev->speed == SPEED_LOW)
             {
@@ -334,9 +374,12 @@ static uint32_t ed_make_info(UDEV_T *udev, const EP_INFO_T *ep)
     }
     else                                        /* Other endpoint direction is from endpoint descriptor */
     {
+        uint8_t  ep_num;
+
         info = ((uint32_t)ep->wMaxPacketSize << 16U);      /* Maximum Packet Size from endpoint      */
 
-        info |= ((uint32_t)(ep->bEndpointAddress & 0xfU) << ED_CTRL_EN_Pos);   /* Endpoint Number    */
+        ep_num = ep->bEndpointAddress & 0xfU;
+        info |= ((uint32_t)ep_num << ED_CTRL_EN_Pos);   /* Endpoint Number    */
 
         if ((ep->bEndpointAddress & EP_ADDR_DIR_MASK) == EP_ADDR_DIR_IN)
         {
@@ -366,12 +409,24 @@ static uint32_t ed_make_info(UDEV_T *udev, const EP_INFO_T *ep)
 static void write_td(TD_T *td, uint32_t info, uint8_t *buff, uint32_t data_len)
 {
     td->Info = info;
-    td->CBP  = (uint32_t)((!buff || !data_len) ? 0 : buff);
-    td->BE   = (uint32_t)((!buff || !data_len) ? 0U : ((uint32_t)buff + data_len - 1U));
+    td->CBP  = (uint32_t)(((buff == USBNULL) || (data_len == 0U)) ? USBNULL : buff);
+    td->BE   = (uint32_t)(((buff == USBNULL) || (data_len == 0U)) ? 0U : ((uint32_t)buff + data_len - 1U));
     td->buff_start = td->CBP;
     // TD_debug("TD [0x%x]: 0x%x, 0x%x, 0x%x\n", (int)td, td->Info, td->CBP, td->BE);
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Submit a control transfer on the OHCI Host Controller.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> EP_INFO_T::hw_pipe is a generic void* handle used by the USB Host
+ *                       common framework so different Host Controller drivers (OHCI/EHCI) can
+ *                       attach their own hardware Endpoint Descriptor object; casting it back to
+ *                       ED_T here is an architectural requirement of this HCD's own hw_pipe
+ *                       objects, which it exclusively creates and owns.
+ */
 static int ohci_ctrl_xfer(UTR_T *utr)
 {
     UDEV_T  *udev;
@@ -431,6 +486,7 @@ static int ohci_ctrl_xfer(UTR_T *utr)
     }
     else
     {
+        /* cppcheck-suppress misra-c2012-11.5 */
         ed = (ED_T *)udev->ep0.hw_pipe;
     }
 
@@ -524,6 +580,8 @@ static int ohci_ctrl_xfer(UTR_T *utr)
 
     return 0;
 }
+
+/// @cond HIDDEN_SYMBOLS
 
 static int ohci_bulk_xfer(UTR_T *utr)
 {
@@ -710,7 +768,7 @@ static int ohci_int_xfer(UTR_T *utr)
         return USBH_ERR_MEMORY_OUT;
     }
 
-    ied = get_int_tree_head_node(ep->bInterval);  /* get head node of this interval       */
+    ied = get_int_tree_head_node((int)ep->bInterval);  /* get head node of this interval       */
 
     /*------------------------------------------------------------------------------------*/
     /*  Find if this ED was already in the list                                           */
@@ -819,7 +877,7 @@ static int ohci_iso_xfer(UTR_T *utr)
     uint32_t   info;
     int8_t     bIsNewED = 0;
 
-    ied = get_int_tree_head_node(ep->bInterval);  /* get head node of this interval       */
+    ied = get_int_tree_head_node((int)ep->bInterval);  /* get head node of this interval       */
 
     /*------------------------------------------------------------------------------------*/
     /*  Find if this ED was already in the list                                           */
@@ -895,7 +953,7 @@ static int ohci_iso_xfer(UTR_T *utr)
         uint32_t   buff_addr;
         buff_addr = (uint32_t)(utr->iso_buff[i]);
         td->Info = (TD_CC | TD_TYPE_ISO) | ed->next_sf;
-        ed->next_sf += (uint16_t)get_ohci_interval(ed->bInterval);
+        ed->next_sf += (uint16_t)get_ohci_interval((int)ed->bInterval);
         td->CBP  = buff_addr & ~0xFFFU;
         td->BE   = buff_addr + (uint32_t)utr->iso_xlen[i] - 1U;
         td->PSW[0] = 0xE000U | (buff_addr & 0xFFFU);
@@ -991,11 +1049,15 @@ static int ohci_rh_port_reset(int port)
 
         while ((get_ticks() - t0) < ((uint32_t)((uint32_t)reset_time / 10U) + 1U))
         {
+            uint32_t  port_status;
+
             /*
              *  If device is disconnected or port enabled, we can stop port reset.
              */
-            if (((_ohci->HcRhPortStatus[port] & USBH_HcRhPortStatus_CCS_Msk) == 0U) ||
-                    ((_ohci->HcRhPortStatus[port] & (USBH_HcRhPortStatus_PES_Msk | USBH_HcRhPortStatus_CCS_Msk)) == (USBH_HcRhPortStatus_PES_Msk | USBH_HcRhPortStatus_CCS_Msk)))
+            port_status = _ohci->HcRhPortStatus[port];
+
+            if (((port_status & USBH_HcRhPortStatus_CCS_Msk) == 0U) ||
+                    ((port_status & (USBH_HcRhPortStatus_PES_Msk | USBH_HcRhPortStatus_CCS_Msk)) == (USBH_HcRhPortStatus_PES_Msk | USBH_HcRhPortStatus_CCS_Msk)))
             {
                 bResetDone = 1;
                 break;
@@ -1138,10 +1200,17 @@ static void td_done(TD_T *td)
     if ((info & TD_TYPE_Msk) == TD_TYPE_ISO)
     {
         uint16_t     sf;
+        uint32_t     iso_sf_delta;
+        uint32_t     interval_shift;
         unsigned int idx;
 
         sf = (uint16_t)(info & 0xFFFFU);
-        idx = (((uint32_t)sf + 0x10000U - (uint32_t)utr->iso_sf) & 0xFFFFU) / ((uint32_t)get_ohci_interval(td->ed->bInterval));
+        iso_sf_delta = (((uint32_t)sf + 0x10000U) - (uint32_t)utr->iso_sf) & 0xFFFFU;
+
+        /* get_ohci_interval() only ever returns a power-of-two value, so divide
+         * by it via the equivalent right-shift instead of a runtime division. */
+        interval_shift = get_ohci_interval_shift((int)td->ed->bInterval);
+        idx = iso_sf_delta >> interval_shift;
 
         if (idx >= IF_PER_UTR)
         {
@@ -1149,7 +1218,10 @@ static void td_done(TD_T *td)
         }
         else
         {
-            cc = (td->PSW[0] >> 12) & 0xFU;
+            uint32_t psw_cc;
+
+            psw_cc = (td->PSW[0] >> 12) & 0xFU;
+            cc = (int)psw_cc;
 
             if (cc == 0xF)                      /* this frame was not transferred */
             {
@@ -1163,13 +1235,16 @@ static void td_done(TD_T *td)
             else
             {
                 utr->iso_status[idx] = 0;
-                utr->iso_xlen[idx] = td->PSW[0] & 0x7FFU;
+                utr->iso_xlen[idx] = (uint16_t)(td->PSW[0] & 0x7FFU);
             }
         }
     }
     else
     {
-        cc = TD_CC_GET(info);
+        uint32_t td_cc;
+
+        td_cc = TD_CC_GET(info);
+        cc = (int)td_cc;
 
         /* short packet is fine */
         if ((cc != (int)CC_NOERROR) && (cc != (int)CC_DATA_UNDERRUN))
@@ -1283,7 +1358,7 @@ static void remove_ed(void)
         /*--------------------------------------------------------------------------------*/
         else if (ed_p->bInterval > (uint8_t)0)
         {
-            ied = get_int_tree_head_node(ed_p->bInterval);
+            ied = get_int_tree_head_node((int)ed_p->bInterval);
 
             ed = ied;
 
@@ -1344,7 +1419,7 @@ static void remove_ed(void)
 
                     free_ohci_TD(td);
 
-                    if (utr && utr->udev)
+                    if ((utr != USBNULL) && (utr->udev != USBNULL))
                     {
                         if (utr->td_cnt > 0)
                         {
@@ -1389,8 +1464,8 @@ void OHCI_IRQHandler(void)
 
     //USB_debug("ohci int_sts = 0x%x\n", int_sts);
 
-    if ((_ohci->HcInterruptEnable & USBH_HcInterruptEnable_SF_Msk) &&
-            (int_sts & USBH_HcInterruptStatus_SF_Msk))
+    if (((_ohci->HcInterruptEnable & USBH_HcInterruptEnable_SF_Msk) != 0U) &&
+            ((int_sts & USBH_HcInterruptStatus_SF_Msk) != 0U))
     {
         int_sts &= ~USBH_HcInterruptStatus_SF_Msk;
 

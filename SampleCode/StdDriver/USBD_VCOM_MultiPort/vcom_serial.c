@@ -1076,32 +1076,6 @@ void VCOM_LineCoding(uint8_t u8Port)
 #if (VCOM_CNT >= 7)
     else if (u8Port == 6)
     {
-#if (USING_UART0 == 1)
-        NVIC_DisableIRQ(UART0_IRQn);
-        // Reset software FIFO
-        g_u16ComRbytes6 = 0;
-        g_u16ComRhead6 = 0;
-        g_u16ComRtail6 = 0;
-
-        g_u16ComTbytes6 = 0;
-        g_u16ComThead6 = 0;
-        g_u16ComTtail6 = 0;
-
-        // Reset hardware FIFO
-        UART0->FIFO = (UART_FIFO_TXRST_Msk | UART_FIFO_RXRST_Msk);
-
-        UART_SetLineConfig(UART0,
-                           (g_LineCoding6.u32DTERate),
-                           (g_LineCoding6.u8DataBits - 5),
-                           (g_LineCoding6.u8ParityType == 0) ? UART_PARITY_NONE :
-                           (g_LineCoding6.u8ParityType == 1) ? UART_PARITY_ODD :
-                           (g_LineCoding6.u8ParityType == 2) ? UART_PARITY_EVEN :
-                           UART_PARITY_NONE,
-                           (g_LineCoding6.u8CharFormat == 0) ? UART_STOP_BIT_1 : UART_STOP_BIT_2);
-
-        // Re-enable UART interrupt
-        NVIC_EnableIRQ(UART0_IRQn);
-#else
         NVIC_DisableIRQ(UART6_IRQn);
         // Reset software FIFO
         g_u16ComRbytes6 = 0;
@@ -1126,8 +1100,6 @@ void VCOM_LineCoding(uint8_t u8Port)
 
         // Re-enable UART interrupt
         NVIC_EnableIRQ(UART6_IRQn);
-#endif
-
     }
 
 #endif

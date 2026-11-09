@@ -21,13 +21,13 @@
  */
 
 __STACK_SIZE = 0x00001000;
-__HEAP_SIZE  = 0x00008000;
+__HEAP_SIZE  = 0x00004000;
 
 /* System memory brief */
 MEMORY
 {
-  FLASH  (rx)  : ORIGIN = 0x10080000, LENGTH = 0x00080000
-  SRAM (rwx) : ORIGIN = 0x30010000, LENGTH = 0x00010000
+  FLASH  (rx)  : ORIGIN = 0x10010000, LENGTH = 0x00030000
+  SRAM (rwx) : ORIGIN = 0x30006000, LENGTH = 0x00006000
 }
 
 /* Linker script to place sections and symbol values. Should be used together

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host HID class driver header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef  _USBH_HID_H_
 #define  _USBH_HID_H_
@@ -50,11 +50,12 @@ extern int _data_usage_cnt;
 
 #define CONFIG_HID_MAX_DEV          4      /*!< Maximum number of HID devices (interface) allowed at the same time.  */
 #define CONFIG_HID_DEV_MAX_PIPE     8      /*!< Maximum number of interrupt in/out pipes allowed per HID device      */
+#define CONFIG_HID_MAX_REPORT_PER_DEV 16U  /*!< Maximum parsed report metadata entries per HID device.               */
 
 /// @cond HIDDEN_SYMBOLS
 
-#define HID_DESCRIPTOR_TYPE         0x21
-#define REPORT_DESCRIPTOR_TYPE      0x22
+#define HID_DESCRIPTOR_TYPE         0x21U
+#define REPORT_DESCRIPTOR_TYPE      0x22U
 
 #define HID_SUBCLASS_BOOT_DEVICE    0x01U   /*!< bInterfaceSubClass: boot device interface   */
 
@@ -139,9 +140,9 @@ extern int _data_usage_cnt;
 #define KEYCODE_SCROLL_LOCK         0x47
 #define KEYCODE_NUM_LOCK            0x53
 
-#define STATE_MASK_NUM_LOCK         0x01
-#define STATE_MASK_CAPS_LOCK        0x02
-#define STATE_MASK_SCROLL_LOCK      0x04
+#define STATE_MASK_NUM_LOCK         0x01U
+#define STATE_MASK_CAPS_LOCK        0x02U
+#define STATE_MASK_SCROLL_LOCK      0x04U
 
 /// @endcond HIDDEN_SYMBOLS
 
@@ -243,6 +244,8 @@ typedef struct rp_desc_info
     char        utr_led_idle;           /* recording if the utr_led is in idle or not                 */
     UTR_T       *utr_led;               /* UTR for LED control                                        */
     RP_INFO_T   *report;
+    uint8_t     report_count;           /* Number of occupied entries in report_pool                  */
+    RP_INFO_T   report_pool[CONFIG_HID_MAX_REPORT_PER_DEV];  /* CPU-only report metadata */
 } RPD_T;
 
 /// @endcond HIDDEN_SYMBOLS
@@ -324,7 +327,7 @@ HID_MOUSE_FUNC *usbh_hid_get_mouse_callback(void);
 int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface);
 int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len);
 int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len);
-int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_id, uint8_t *data, int len);
+int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_id, uint8_t *data, uint16_t len);
 /// @endcond HIDDEN_SYMBOLS
 
 /** @} end of group USBH_EXPORTED_FUNCTIONS */

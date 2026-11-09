@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    I2C driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #include "NuMicro.h"
@@ -71,7 +71,7 @@ void I2C_Close(I2C_T *i2c)
     uint32_t u32IsRegLocked;
     u32IsRegLocked = SYS_IsRegLocked();
 
-    if (u32IsRegLocked)
+    if (u32IsRegLocked != 0UL)
     {
         SYS_UnlockReg();
     }
@@ -101,7 +101,7 @@ void I2C_Close(I2C_T *i2c)
     /* Disable I2C */
     i2c->CTL0 &= ~I2C_CTL0_I2CEN_Msk;
 
-    if (u32IsRegLocked)
+    if (u32IsRegLocked != 0UL)
     {
         SYS_LockReg();
     }
@@ -136,22 +136,22 @@ void I2C_Trigger(I2C_T *i2c, uint8_t u8Start, uint8_t u8Stop, uint8_t u8Si, uint
 {
     uint32_t u32Reg = 0U;
 
-    if (u8Start)
+    if (u8Start != 0u)
     {
         u32Reg |= I2C_CTL_STA;
     }
 
-    if (u8Stop)
+    if (u8Stop != 0u)
     {
         u32Reg |= I2C_CTL_STO;
     }
 
-    if (u8Si)
+    if (u8Si != 0u)
     {
         u32Reg |= I2C_CTL_SI;
     }
 
-    if (u8Ack)
+    if (u8Ack != 0u)
     {
         u32Reg |= I2C_CTL_AA;
     }
@@ -390,7 +390,7 @@ void I2C_SetSlaveAddrMask(I2C_T *i2c, uint8_t u8SlaveNo, uint16_t u16SlaveAddrMa
  */
 void I2C_EnableTimeout(I2C_T *i2c, uint8_t u8LongTimeout)
 {
-    if (u8LongTimeout)
+    if (u8LongTimeout != 0u)
     {
         i2c->TOCTL |= I2C_TOCTL_TOCDIV4_Msk;
     }
@@ -578,7 +578,7 @@ void I2C_SMBusPECTxEnable(I2C_T *i2c, uint8_t u8PECTxEn)
 {
     i2c->BUSCTL &= ~I2C_BUSCTL_PECTXEN_Msk;
 
-    if (u8PECTxEn)
+    if (u8PECTxEn != 0u)
     {
         i2c->BUSCTL |= (I2C_BUSCTL_PECEN_Msk | I2C_BUSCTL_PECTXEN_Msk);
     }
@@ -757,12 +757,12 @@ uint32_t I2C_WriteMultiBytes(I2C_T *i2c, uint8_t u8SlaveAddr, const  uint8_t dat
     g_I2C_i32ErrCode = 0;
     I2C_START(i2c);                                              /* Send START */
 
-    while (u8Xfering && (u8Err == 0u))
+    while ((u8Xfering != 0u) && (u8Err == 0u))
     {
         u32TimeOutCount = I2C_TIMEOUT;
         I2C_WAIT_READY(i2c)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_I2C_i32ErrCode = I2C_ERR_TIMEOUT;
                 u8Err = 1u;
@@ -811,7 +811,7 @@ uint32_t I2C_WriteMultiBytes(I2C_T *i2c, uint8_t u8SlaveAddr, const  uint8_t dat
 
     u32TimeOutCount = I2C_TIMEOUT;
 
-    while ((i2c)->CTL0 & I2C_CTL0_STO_Msk)
+    while (((i2c)->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
         u32TimeOutCount--;
 
@@ -884,12 +884,12 @@ uint32_t I2C_WriteMultiBytesOneReg(I2C_T *i2c, uint8_t u8SlaveAddr, uint8_t u8Da
     g_I2C_i32ErrCode = 0;
     I2C_START(i2c);                                              /* Send START */
 
-    while (u8Xfering && (u8Err == 0u))
+    while ((u8Xfering != 0u) && (u8Err == 0u))
     {
         u32TimeOutCount = I2C_TIMEOUT;
         I2C_WAIT_READY(i2c)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_I2C_i32ErrCode = I2C_ERR_TIMEOUT;
                 u8Err = 1u;
@@ -941,7 +941,7 @@ uint32_t I2C_WriteMultiBytesOneReg(I2C_T *i2c, uint8_t u8SlaveAddr, uint8_t u8Da
 
     u32TimeOutCount = I2C_TIMEOUT;
 
-    while ((i2c)->CTL0 & I2C_CTL0_STO_Msk)
+    while (((i2c)->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
         u32TimeOutCount--;
 
@@ -1015,12 +1015,12 @@ uint32_t I2C_WriteMultiBytesTwoRegs(I2C_T *i2c, uint8_t u8SlaveAddr, uint16_t u1
     g_I2C_i32ErrCode = 0;
     I2C_START(i2c);                                                         /* Send START */
 
-    while (u8Xfering && (u8Err == 0u))
+    while ((u8Xfering != 0u) && (u8Err == 0u))
     {
         u32TimeOutCount = I2C_TIMEOUT;
         I2C_WAIT_READY(i2c)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_I2C_i32ErrCode = I2C_ERR_TIMEOUT;
                 u8Err = 1u;
@@ -1077,7 +1077,7 @@ uint32_t I2C_WriteMultiBytesTwoRegs(I2C_T *i2c, uint8_t u8SlaveAddr, uint16_t u1
 
     u32TimeOutCount = I2C_TIMEOUT;
 
-    while ((i2c)->CTL0 & I2C_CTL0_STO_Msk)
+    while (((i2c)->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
         u32TimeOutCount--;
 
@@ -1139,18 +1139,18 @@ uint32_t I2C_ReadMultiBytes(I2C_T *i2c, uint8_t u8SlaveAddr, uint8_t rdata[], ui
 {
     uint8_t u8Xfering = 1u;
     uint8_t u8Err = 0u;
-    uint32_t u32Ctrl;
+    uint32_t u32Ctrl = I2C_CTL_SI;
     uint32_t u32rxLen = 0u;
     uint32_t u32TimeOutCount;
     g_I2C_i32ErrCode = 0;
     I2C_START(i2c);                                                /* Send START */
 
-    while (u8Xfering && (u8Err == 0u))
+    while ((u8Xfering != 0u) && (u8Err == 0u))
     {
         u32TimeOutCount = I2C_TIMEOUT;
         I2C_WAIT_READY(i2c)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_I2C_i32ErrCode = I2C_ERR_TIMEOUT;
                 u8Err = 1u;
@@ -1217,7 +1217,7 @@ uint32_t I2C_ReadMultiBytes(I2C_T *i2c, uint8_t u8SlaveAddr, uint8_t rdata[], ui
 
     u32TimeOutCount = I2C_TIMEOUT;
 
-    while ((i2c)->CTL0 & I2C_CTL0_STO_Msk)
+    while (((i2c)->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
         u32TimeOutCount--;
 
@@ -1287,12 +1287,12 @@ uint32_t I2C_ReadMultiBytesOneReg(I2C_T *i2c, uint8_t u8SlaveAddr, uint8_t u8Dat
     g_I2C_i32ErrCode = 0;
     I2C_START(i2c);                                                /* Send START */
 
-    while (u8Xfering && (u8Err == 0u))
+    while ((u8Xfering != 0u) && (u8Err == 0u))
     {
         u32TimeOutCount = I2C_TIMEOUT;
         I2C_WAIT_READY(i2c)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_I2C_i32ErrCode = I2C_ERR_TIMEOUT;
                 u8Err = 1u;
@@ -1378,7 +1378,7 @@ uint32_t I2C_ReadMultiBytesOneReg(I2C_T *i2c, uint8_t u8SlaveAddr, uint8_t u8Dat
 
     u32TimeOutCount = I2C_TIMEOUT;
 
-    while ((i2c)->CTL0 & I2C_CTL0_STO_Msk)
+    while (((i2c)->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
         u32TimeOutCount--;
 
@@ -1448,12 +1448,12 @@ uint32_t I2C_ReadMultiBytesTwoRegs(I2C_T *i2c, uint8_t u8SlaveAddr, uint16_t u16
     g_I2C_i32ErrCode = 0;
     I2C_START(i2c);                                                         /* Send START */
 
-    while (u8Xfering && (u8Err == 0u))
+    while ((u8Xfering != 0u) && (u8Err == 0u))
     {
         u32TimeOutCount = I2C_TIMEOUT;
         I2C_WAIT_READY(i2c)
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_I2C_i32ErrCode = I2C_ERR_TIMEOUT;
                 u8Err = 1u;
@@ -1479,7 +1479,7 @@ uint32_t I2C_ReadMultiBytesTwoRegs(I2C_T *i2c, uint8_t u8SlaveAddr, uint16_t u16
                 break;
 
             case 0x28u:
-                if (u8Addr)
+                if (u8Addr != 0u)
                 {
                     I2C_SET_DATA(i2c, (uint8_t)(u16DataAddr & 0xFFu));       /* Write Lo byte address of register */
                     u8Addr = 0u;
@@ -1548,7 +1548,7 @@ uint32_t I2C_ReadMultiBytesTwoRegs(I2C_T *i2c, uint8_t u8SlaveAddr, uint16_t u16
 
     u32TimeOutCount = I2C_TIMEOUT;
 
-    while ((i2c)->CTL0 & I2C_CTL0_STO_Msk)
+    while (((i2c)->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
         u32TimeOutCount--;
 

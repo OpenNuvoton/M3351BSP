@@ -4,8 +4,8 @@ __HEAP_SIZE  = 0x00000400;
 /* Linker script to configure memory regions. */
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x10010000, LENGTH = 0x000F0000    /* 960 KB */
-  RAM (rwx)  : ORIGIN = 0x30008000, LENGTH = 0x00018000    /* 96 KB  */
+  FLASH (rx) : ORIGIN = 0x10010000, LENGTH = 0x00030000
+  RAM (rwx)  : ORIGIN = 0x30008000, LENGTH = 0x00004000
 }
 
 /* Library configurations */

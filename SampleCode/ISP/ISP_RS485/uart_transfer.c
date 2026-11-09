@@ -3,7 +3,7 @@
  * @version  V1.00
  * @brief    General UART ISP slave Sample file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #include <string.h>

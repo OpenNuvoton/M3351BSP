@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    Show how to wake up system from SPD Power-down mode by different wakeup sources.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 #include <stdio.h>
@@ -32,7 +32,7 @@ void PowerDownFunction(void)
 
     if (--u32TimeOutCnt == 0) break;
 
-    /* Enter to Power-down mode */
+    /* Enter Power-down mode */
     CLK_PowerDown();
 }
 
@@ -41,7 +41,7 @@ void PowerDownFunction(void)
 /*---------------------------------------------------------------------------------------------------------*/
 void WakeUpPinFunction(uint32_t u32PDMode)
 {
-    printf("Enter to SPD Power-down mode......\n");
+    printf("Enter SPD ...\n");
 
     /* Select Power-down mode */
     CLK_SetPowerDownMode(u32PDMode);
@@ -58,7 +58,7 @@ void WakeUpPinFunction(uint32_t u32PDMode)
     /* Set Wake-up pin trigger type at deep power down mode */
     CLK_EnableSPDWKPin(2, 0, CLK_SPDWKPIN0_FALLING, CLK_SPDWKPIN0_DEBOUNCEDIS);
 
-    /* Enter to Power-down mode and wait for wake-up reset happen */
+    /* Enter Power-down mode and wait for wake-up reset happen */
     PowerDownFunction();
 }
 
@@ -67,7 +67,7 @@ void WakeUpPinFunction(uint32_t u32PDMode)
 /*-----------------------------------------------------------------------------------------------------------*/
 void WakeUpTimerFunction(uint32_t u32PDMode, uint32_t u32Interval)
 {
-    printf("Enter to SPD Power-down mode......\n");
+    printf("Enter SPD ...\n");
 
     /* Select Power-down mode */
     CLK_SetPowerDownMode(u32PDMode);
@@ -78,7 +78,7 @@ void WakeUpTimerFunction(uint32_t u32PDMode, uint32_t u32Interval)
     /* Enable wake-up timer */
     CLK_ENABLE_WKTMR();
 
-    /* Enter to Power-down mode and wait for wake-up reset */
+    /* Enter Power-down mode and wait for wake-up reset */
     PowerDownFunction();
 }
 
@@ -88,7 +88,7 @@ void WakeUpTimerFunction(uint32_t u32PDMode, uint32_t u32Interval)
 void WakeUpLVRFunction(uint32_t u32PDMode)
 {
     uint32_t u32TimeOutCnt = SystemCoreClock;
-    printf("Enter to SPD Power-down mode......\n");
+    printf("Enter SPD ...\n");
 
     /* Enable LVR function */
     SYS_ENABLE_LVR();
@@ -107,7 +107,7 @@ void WakeUpLVRFunction(uint32_t u32PDMode)
     /* Select Power-down mode */
     CLK_SetPowerDownMode(u32PDMode);
 
-    /* Enter to Power-down mode and wait for wake-up reset happen */
+    /* Enter Power-down mode and wait for wake-up reset happen */
     PowerDownFunction();
 }
 
@@ -116,7 +116,7 @@ void WakeUpLVRFunction(uint32_t u32PDMode)
 /*---------------------------------------------------------------------------------------------------------*/
 void WakeUpBODFunction(uint32_t u32PDMode)
 {
-    printf("Enter to SPD Power-down mode......\n");
+    printf("Enter SPD ...\n");
 
     /* Select Power-down mode */
     CLK_SetPowerDownMode(u32PDMode);
@@ -130,7 +130,7 @@ void WakeUpBODFunction(uint32_t u32PDMode)
     /* Enable Brown-out detector reset function */
     SYS_ENABLE_BOD_RST();
 
-    /* Enter to Power-down mode and wait for wake-up reset happen */
+    /* Enter Power-down mode and wait for wake-up reset happen */
     PowerDownFunction();
 }
 
@@ -237,7 +237,7 @@ int32_t main(void)
     printf("\nCPU @ %d Hz\n", SystemCoreClock);
 
     printf("+-----------------------------------------------------------------+\n");
-    printf("|    SPD Power-down Mode and Wake-up Sample Code                  |\n");
+    printf("|    SPD and Wake-up Sample Code                                  |\n");
     printf("|    Please Select Power Down Mode and Wake up source.            |\n");
     printf("+-----------------------------------------------------------------+\n");
     printf("|[1] SPD TG pin(PC.0) and using falling edge wake up.             |\n");

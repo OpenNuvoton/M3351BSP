@@ -75,10 +75,14 @@ void ACMP_Close(ACMP_T *acmp, uint32_t u32ChNum)
   */
 void ACMP_Calibration(ACMP_T *acmp)
 {
+    uint32_t u32CalSts;
+
     g_ACMP_i32ErrCode = 0;
 
+    u32CalSts = acmp->CALSTS;
+
     /* Do calibration for ACMP to decrease the effect of electrical random noise. */
-    if (((acmp->CALSTS & ACMP_CALSTS_DONE0_Msk) == 0UL) || ((acmp->CALSTS & ACMP_CALSTS_DONE1_Msk) == 0UL))
+    if (((u32CalSts & ACMP_CALSTS_DONE0_Msk) == 0UL) || ((u32CalSts & ACMP_CALSTS_DONE1_Msk) == 0UL))
     {
         uint32_t u32Delay = 0;
         /* Unlock protected registers */
@@ -107,7 +111,7 @@ void ACMP_Calibration(ACMP_T *acmp)
 
         while ((acmp->CALSTS & ACMP_CALSTS_DONE0_Msk) == 0UL)   /* Wait calibration finish */
         {
-            if (--u32Delay == 0)
+            if (--u32Delay == 0UL)
             {
                 g_ACMP_i32ErrCode = ACMP_TIMEOUT_ERR;
                 break;
@@ -126,7 +130,7 @@ void ACMP_Calibration(ACMP_T *acmp)
 
         while ((acmp->CALSTS & ACMP_CALSTS_DONE1_Msk) == 0UL)  /* Wait calibration finish */
         {
-            if (--u32Delay == 0)
+            if (--u32Delay == 0UL)
             {
                 g_ACMP_i32ErrCode = ACMP_TIMEOUT_ERR;
                 break;

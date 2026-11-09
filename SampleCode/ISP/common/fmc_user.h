@@ -22,7 +22,7 @@ int  FMC_Erase_User(uint32_t u32PageAddr);
 void ReadData(uint32_t u32StartAddr, uint32_t u32EndAddr, uint32_t *pu32Data);
 void WriteData(uint32_t u32StartAddr, uint32_t u32EndAddr, uint32_t *pu32Data);
 int  EraseAP(uint32_t u32StartAddr, uint32_t u32EraseSize);
-void UpdateConfig(uint32_t *pu32Data, uint32_t *pu32Resp);
+void UpdateConfig(uint32_t u32ConfigAddr, uint32_t u32ConfigBytes, uint32_t *pu32Data, uint32_t *pu32Resp);
 
 #ifdef __cplusplus
 }

@@ -3,12 +3,10 @@
  * @version  V1.00
  * @brief    BPWM driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include "NuMicro.h"
-
-#define BPWM_MODULE_NULL ((BPWM_T *)0)
 
 /** @addtogroup Standard_Driver Standard Driver
   @{
@@ -40,11 +38,6 @@ uint32_t BPWM_ConfigCaptureChannel(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_
     uint32_t u32NearestUnitTimeNsec = 0UL;
     uint32_t u32Prescale = 1UL;
     uint32_t u32CNR = 0xFFFFUL;
-
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
 
     (void)u32ChannelNum;
     (void)u32CaptureEdge;
@@ -80,6 +73,11 @@ uint32_t BPWM_ConfigCaptureChannel(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_
 
     u32BPWMClockSrc /= 1000UL;
 
+    if (u32BPWMClockSrc == 0UL)
+    {
+        return 0UL;
+    }
+
     for (u32Prescale = 1UL; u32Prescale <= 0x1000UL; u32Prescale++)
     {
         uint32_t u32Exit = 0UL;
@@ -102,7 +100,7 @@ uint32_t BPWM_ConfigCaptureChannel(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_
             u32Exit = 1UL;
         }
 
-        if (u32Exit)
+        if (u32Exit != 0UL)
         {
             break;
         }
@@ -143,7 +141,7 @@ uint32_t BPWM_ConfigOutputChannel(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t
     uint32_t u32CNR = 0x10000UL;
     uint32_t u32Prescale = 1UL;
 
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM) || (u32DutyCycle > 100UL))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM) || (u32DutyCycle > 100UL))
     {
         return 0UL;
     }
@@ -237,11 +235,6 @@ uint32_t BPWM_ConfigOutputChannel(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t
  */
 void BPWM_Start(BPWM_T *bpwm, uint32_t u32ChannelMask)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelMask;
     (bpwm)->CNTEN = BPWM_CNTEN_CNTEN0_Msk;
 }
@@ -258,11 +251,6 @@ void BPWM_Start(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_Stop(BPWM_T *bpwm, uint32_t u32ChannelMask)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelMask;
     (bpwm)->PERIOD = 0UL;
 }
@@ -279,11 +267,6 @@ void BPWM_Stop(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_ForceStop(BPWM_T *bpwm, uint32_t u32ChannelMask)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelMask;
     (bpwm)->CNTEN &= ~BPWM_CNTEN_CNTEN0_Msk;
 }
@@ -307,7 +290,7 @@ void BPWM_ForceStop(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_EnableADCTrigger(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Condition)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -335,7 +318,7 @@ void BPWM_EnableADCTrigger(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Con
  */
 void BPWM_DisableADCTrigger(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -362,7 +345,7 @@ void BPWM_DisableADCTrigger(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_ClearADCTriggerFlag(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Condition)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -383,12 +366,12 @@ void BPWM_ClearADCTriggerFlag(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32
  */
 uint32_t BPWM_GetADCTriggerFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return 0UL;
     }
 
-    return (((bpwm)->STATUS & (BPWM_STATUS_EADCTRG0_Msk << u32ChannelNum)) ? 1UL : 0UL);
+    return ((((bpwm)->STATUS & (BPWM_STATUS_EADCTRG0_Msk << u32ChannelNum)) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -419,11 +402,6 @@ void BPWM_EnableCapture(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_DisableCapture(BPWM_T *bpwm, uint32_t u32ChannelMask)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (bpwm)->CAPINEN &= ~u32ChannelMask;
     (bpwm)->CAPCTL &= ~u32ChannelMask;
 }
@@ -440,11 +418,6 @@ void BPWM_DisableCapture(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_EnableOutput(BPWM_T *bpwm, uint32_t u32ChannelMask)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (bpwm)->POEN |= u32ChannelMask;
 }
 
@@ -460,11 +433,6 @@ void BPWM_EnableOutput(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_DisableOutput(BPWM_T *bpwm, uint32_t u32ChannelMask)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (bpwm)->POEN &= ~u32ChannelMask;
 }
 
@@ -482,7 +450,7 @@ void BPWM_DisableOutput(BPWM_T *bpwm, uint32_t u32ChannelMask)
  */
 void BPWM_EnableCaptureInt(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Edge)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -505,7 +473,7 @@ void BPWM_EnableCaptureInt(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Edg
  */
 void BPWM_DisableCaptureInt(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Edge)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -527,7 +495,7 @@ void BPWM_DisableCaptureInt(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Ed
  */
 void BPWM_ClearCaptureIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Edge)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -551,13 +519,13 @@ uint32_t BPWM_GetCaptureIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
     uint32_t u32CapIf = 0UL;
 
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return 0UL;
     }
 
-    u32CapIf = ((((bpwm)->CAPIF & (BPWM_CAPIF_CAPFIF0_Msk << u32ChannelNum)) ? 1UL : 0UL) << 1);
-    u32CapIf |= (((bpwm)->CAPIF & (BPWM_CAPIF_CAPRIF0_Msk << u32ChannelNum)) ? 1UL : 0UL);
+    u32CapIf = (((((bpwm)->CAPIF & (BPWM_CAPIF_CAPFIF0_Msk << u32ChannelNum)) != 0UL) ? 1UL : 0UL) << 1);
+    u32CapIf |= ((((bpwm)->CAPIF & (BPWM_CAPIF_CAPRIF0_Msk << u32ChannelNum)) != 0UL) ? 1UL : 0UL);
     return u32CapIf;
 }
 
@@ -575,7 +543,7 @@ uint32_t BPWM_GetCaptureIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_EnableDutyInt(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32IntDutyType)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -594,7 +562,7 @@ void BPWM_EnableDutyInt(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32IntDut
  */
 void BPWM_DisableDutyInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -613,7 +581,7 @@ void BPWM_DisableDutyInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_ClearDutyIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -634,12 +602,12 @@ void BPWM_ClearDutyIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 uint32_t BPWM_GetDutyIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return 0UL;
     }
 
-    return ((((bpwm)->INTSTS & ((BPWM_INTSTS_CMPDIF0_Msk | BPWM_INTSTS_CMPUIF0_Msk) << u32ChannelNum))) ? 1UL : 0UL);
+    return (((((bpwm)->INTSTS & ((BPWM_INTSTS_CMPDIF0_Msk | BPWM_INTSTS_CMPUIF0_Msk) << u32ChannelNum))) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -655,11 +623,6 @@ uint32_t BPWM_GetDutyIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_EnablePeriodInt(BPWM_T *bpwm, uint32_t u32ChannelNum,  uint32_t u32IntPeriodType)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (void)u32IntPeriodType;
     (bpwm)->INTEN |= BPWM_INTEN_PIEN0_Msk;
@@ -677,11 +640,6 @@ void BPWM_EnablePeriodInt(BPWM_T *bpwm, uint32_t u32ChannelNum,  uint32_t u32Int
  */
 void BPWM_DisablePeriodInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (bpwm)->INTEN &= ~BPWM_INTEN_PIEN0_Msk;
 }
@@ -698,11 +656,6 @@ void BPWM_DisablePeriodInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_ClearPeriodIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (bpwm)->INTSTS = BPWM_INTSTS_PIF0_Msk;
 }
@@ -721,13 +674,8 @@ void BPWM_ClearPeriodIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 uint32_t BPWM_GetPeriodIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
     (void)u32ChannelNum;
-    return (((bpwm)->INTSTS & BPWM_INTSTS_PIF0_Msk) ? 1UL : 0UL);
+    return ((((bpwm)->INTSTS & BPWM_INTSTS_PIF0_Msk) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -742,11 +690,6 @@ uint32_t BPWM_GetPeriodIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_EnableZeroInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (bpwm)->INTEN |= BPWM_INTEN_ZIEN0_Msk;
 }
@@ -763,11 +706,6 @@ void BPWM_EnableZeroInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_DisableZeroInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (bpwm)->INTEN &= ~BPWM_INTEN_ZIEN0_Msk;
 }
@@ -784,11 +722,6 @@ void BPWM_DisableZeroInt(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_ClearZeroIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (bpwm)->INTSTS = BPWM_INTSTS_ZIF0_Msk;
 }
@@ -807,13 +740,8 @@ void BPWM_ClearZeroIntFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 uint32_t BPWM_GetZeroIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
     (void)u32ChannelNum;
-    return (((bpwm)->INTSTS & BPWM_INTSTS_ZIF0_Msk) ? 1UL : 0UL);
+    return ((((bpwm)->INTSTS & BPWM_INTSTS_ZIF0_Msk) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -830,7 +758,7 @@ uint32_t BPWM_GetZeroIntFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_EnableLoadMode(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32LoadMode)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -852,7 +780,7 @@ void BPWM_EnableLoadMode(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32LoadM
  */
 void BPWM_DisableLoadMode(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32LoadMode)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ChannelNum >= BPWM_CHANNEL_NUM))
+    if ((u32ChannelNum >= BPWM_CHANNEL_NUM))
     {
         return;
     }
@@ -878,7 +806,7 @@ void BPWM_DisableLoadMode(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32Load
  */
 void BPWM_SetClockSource(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32ClkSrcSel)
 {
-    if ((bpwm == BPWM_MODULE_NULL) || (u32ClkSrcSel > BPWM_CLKSRC_TIMER3))
+    if ((u32ClkSrcSel > BPWM_CLKSRC_TIMER3))
     {
         return;
     }
@@ -901,13 +829,8 @@ void BPWM_SetClockSource(BPWM_T *bpwm, uint32_t u32ChannelNum, uint32_t u32ClkSr
  */
 uint32_t BPWM_GetWrapAroundFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return 0UL;
-    }
-
     (void)u32ChannelNum;
-    return (((bpwm)->STATUS & BPWM_STATUS_CNTMAX0_Msk) ? 1UL : 0UL);
+    return ((((bpwm)->STATUS & BPWM_STATUS_CNTMAX0_Msk) != 0UL) ? 1UL : 0UL);
 }
 
 /**
@@ -922,11 +845,6 @@ uint32_t BPWM_GetWrapAroundFlag(const BPWM_T *bpwm, uint32_t u32ChannelNum)
  */
 void BPWM_ClearWrapAroundFlag(BPWM_T *bpwm, uint32_t u32ChannelNum)
 {
-    if (bpwm == BPWM_MODULE_NULL)
-    {
-        return;
-    }
-
     (void)u32ChannelNum;
     (bpwm)->STATUS = BPWM_STATUS_CNTMAX0_Msk;
 }

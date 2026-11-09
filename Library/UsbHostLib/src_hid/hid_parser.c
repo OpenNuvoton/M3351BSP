@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host HID report descriptor parser.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
@@ -179,6 +179,7 @@ static void read_main_item_status(const uint8_t *buff)
     HID_DBGMSG(")");
 }
 
+/// @endcond HIDDEN_SYMBOLS
 /**
  *  @brief  Parse report descriptor and get information from descriptors.
  *  @param[in]  hdev    HID device
@@ -186,6 +187,20 @@ static void read_main_item_status(const uint8_t *buff)
  *  @return   Success or failed.
  *  @retval   0        Success
  *  @retval   Otheriwse  Error occurred
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+ * <b>Justification:</b> cfg_buff is the device's raw configuration descriptor byte buffer;
+ *                       mapping it onto DESC_CONF_T/DESC_IF_T/DESC_HID_T structs avoids
+ *                       repetitive byte-by-byte field assembly and mirrors the USB
+ *                       specification's descriptor layout.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to uint8_t* here is the established, project-wide
+ *                       allocator usage pattern.
  */
 int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
 {
@@ -195,7 +210,7 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
     const DESC_HID_T     *hidd;
     uint8_t        *cfg_buff;
     uint8_t        *desc_buff;
-    int            desc_buff_len;
+    uint16_t       desc_buff_len;
     int            desc_offset;
     int            parsed_len;
     int            remain_len;
@@ -209,17 +224,19 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
     hdev->rpd.has_report_id = 0;
 
     cfg_buff = udev->cfd_buff;
+    /* cppcheck-suppress misra-c2012-11.3 */
     config = (const DESC_CONF_T *)cfg_buff;
 
     /* step over configuration descritpor */
-    parsed_len = config->bLength;
-    size = config->wTotalLength - config->bLength;
+    parsed_len = (int)config->bLength;
+    size = (int)config->wTotalLength - (int)config->bLength;
 
     /*------------------------------------------------------------------------------------*/
     /*  Find the Interface Descriptor of this HID interface                               */
     /*------------------------------------------------------------------------------------*/
     while (size >= (int)sizeof(DESC_IF_T))
     {
+        /* cppcheck-suppress misra-c2012-11.3 */
         ifd = (const DESC_IF_T *)&cfg_buff[parsed_len];
 
         if ((ifd->bDescriptorType == USB_DT_INTERFACE) && (ifd->bInterfaceNumber == iface->if_num) &&
@@ -228,13 +245,13 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
             break;
         }
 
-        if (ifd->bLength == 0)
+        if (ifd->bLength == 0U)
         {
             return -1;
         }
 
-        parsed_len += ifd->bLength;
-        size -= ifd->bLength;
+        parsed_len += (int)ifd->bLength;
+        size -= (int)ifd->bLength;
     }
 
     if (size < (int)sizeof(DESC_IF_T))
@@ -243,14 +260,15 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
         return HID_RET_PARSING;
     }
 
-    parsed_len += ifd->bLength;
-    size -= ifd->bLength;
+    parsed_len += (int)ifd->bLength;
+    size -= (int)ifd->bLength;
 
     /*------------------------------------------------------------------------------------*/
     /*  Continue to find the subsequent HID Descriptor                                    */
     /*------------------------------------------------------------------------------------*/
     while (size >= (int)sizeof(DESC_HID_T))
     {
+        /* cppcheck-suppress misra-c2012-11.3 */
         hidd = (const DESC_HID_T *)&cfg_buff[parsed_len];
 
         if ((hidd->bDescriptorType == HID_DESCRIPTOR_TYPE) &&
@@ -259,13 +277,13 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
             break;
         }
 
-        if (hidd->bLength == 0)
+        if (hidd->bLength == 0U)
         {
             return HID_RET_PARSING;
         }
 
-        parsed_len += ifd->bLength;
-        size -= ifd->bLength;
+        parsed_len += (int)ifd->bLength;
+        size -= (int)ifd->bLength;
     }
 
     if (size < (int)sizeof(DESC_HID_T))
@@ -274,6 +292,7 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
         return HID_RET_PARSING;
     }
 
+    /* cppcheck-suppress misra-c2012-11.3 */
     hidd = (const DESC_HID_T *)&cfg_buff[parsed_len];
 
     HID_DBGMSG("[HID Descriptor]\n");
@@ -287,7 +306,20 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
 
     HID_DBGMSG("Report descriptor found, length=%d. %d\n", hidd->wDescriptorLength, hidd->bLength);
 
-    desc_buff_len = hidd->wDescriptorLength + 8;
+    {
+        uint32_t  want_len = (uint32_t)hidd->wDescriptorLength + 8U;
+
+        /* wDescriptorLength is attacker/device controlled; clamp instead of
+         * letting the uint16_t narrowing below silently wrap to a tiny value. */
+        if (want_len > 0xFFFFU)
+        {
+            want_len = 0xFFFFU;
+        }
+
+        desc_buff_len = (uint16_t)want_len;
+    }
+
+    /* cppcheck-suppress misra-c2012-11.5 */
     desc_buff = (uint8_t *)usbh_alloc_mem(desc_buff_len);
 
     remain_len = usbh_hid_get_report_descriptor(hdev, desc_buff, desc_buff_len);
@@ -332,7 +364,7 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
 
         for (report = hdev->rpd.report; report != USBNULL; report = report->next)
         {
-            if ((report->usage_page == UP_LEDS) && (report->report_size == 1U) && report->status.variable)
+            if ((report->usage_page == UP_LEDS) && (report->report_size == 1U) && (report->status.variable != 0U))
             {
                 uint8_t  i;
                 uint8_t ret;
@@ -344,7 +376,7 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
                 }
 
                 /* turn-on keyboard NumLock, CapsLock, ScrollLock LEDs */
-                ret = usbh_hid_set_report(hdev, RT_OUTPUT, 0, &leds, 1);
+                ret = (uint8_t)usbh_hid_set_report(hdev, RT_OUTPUT, 0, &leds, 1);
 
                 if (ret != 1U)
                 {
@@ -356,7 +388,7 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
 
                     /* turn-off all LEDs */
                     leds = 0x00;
-                    ret = usbh_hid_set_report(hdev, RT_OUTPUT, 0, &leds, 1);
+                    ret = (uint8_t)usbh_hid_set_report(hdev, RT_OUTPUT, 0, &leds, 1);
 
                     if (ret != 1U)
                     {
@@ -370,21 +402,25 @@ int hid_parse_report_descriptor(HID_DEV_T *hdev, IFACE_T *iface)
     return 0;
 }
 
+/// @cond HIDDEN_SYMBOLS
+
 static int hid_add_report(HID_DEV_T *hdev, uint8_t type)
 {
     RP_INFO_T   *report;
     RP_INFO_T   *p;
 
-    report = (RP_INFO_T *)usbh_alloc_mem(sizeof(RP_INFO_T));
-
-    if (report == USBNULL)
+    if (hdev->rpd.report_count >= (uint8_t)CONFIG_HID_MAX_REPORT_PER_DEV)
     {
-        HID_ERRMSG("hid_add_report allocate memory failed!!\n");
+        HID_ERRMSG("hid_add_report metadata pool exhausted!!\n");
         return USBH_ERR_MEMORY_OUT;
     }
 
+    report = &hdev->rpd.report_pool[hdev->rpd.report_count];
+    hdev->rpd.report_count++;
+
     (void)memcpy(report, &_rp_info, sizeof(RP_INFO_T));
     report->type = type;
+    report->next = USBNULL;
 
     HID_DBGMSG("\nCreate a report. %d x %d (%d)\n", report->report_count, report->report_size, report->report_id);
 
@@ -478,7 +514,7 @@ static int hid_parse_item(HID_DEV_T *hdev, uint8_t *buff)
 
             if (_data_usage_cnt > 0)
             {
-                int  report_count = _rp_info.report_count;
+                int  report_count = (int)_rp_info.report_count;
 
                 for (i = 0; i < _data_usage_cnt; i++)
                 {
@@ -493,7 +529,7 @@ static int hid_parse_item(HID_DEV_T *hdev, uint8_t *buff)
                     report_count--;
                 }
 
-                _rp_info.report_count = report_count;
+                _rp_info.report_count = (uint8_t)report_count;
                 _rp_info.data_usage = 0;
                 _data_usage_cnt = 0;
             }
@@ -694,7 +730,6 @@ int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_le
 {
     RP_INFO_T   *report;
     int         i;
-    int         bit;
     int         byte_idx = 0;
     int         bit_idx = 0;
     int         has_kbd_event = 0;
@@ -709,14 +744,14 @@ int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_le
      */
     if (hdev->rpd.has_report_id)
     {
-        report_id = data[0];
+        report_id = (int)data[0];
         bit_idx = 8;
         byte_idx = 1;
     }
 
     for (report = hdev->rpd.report; report != USBNULL; report = report->next)
     {
-        if (hdev->rpd.has_report_id && (report->report_id != (uint8_t)report_id))
+        if ((hdev->rpd.has_report_id != 0U) && (report->report_id != (uint8_t)report_id))
         {
             continue;
         }
@@ -743,12 +778,14 @@ int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_le
                 for (i = 0; i < (int)report->report_count; i++)
                 {
                     uint32_t usage_val = 0;
-                    bit = (data[byte_idx] >> ((uint32_t)bit_idx % 8U)) & 0x1U;
-                    usage_val |= ((uint32_t)bit << (uint32_t)i);
+                    uint32_t bit_val;
+
+                    bit_val = (((uint32_t)data[byte_idx] >> ((uint32_t)bit_idx % 8U)) & 0x1U);
+                    usage_val |= (bit_val << (uint32_t)i);
 
                     if (bit_idx < 8)            /* is in the first byte         */
                     {
-                        _keyboard_event.modifier |= usage_val;
+                        _keyboard_event.modifier |= (uint8_t)usage_val;
                     }
                     else if (bit_idx < 16)      /* is in the second byte (reserved)  */
                     {
@@ -757,7 +794,7 @@ int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_le
                     {
                         if (bit_idx < (8 * 8))
                         {
-                            _keyboard_event.keycode[(bit_idx - 16) / 8] |= usage_val;
+                            _keyboard_event.keycode[(bit_idx - 16) / 8] |= (uint8_t)usage_val;
                         }
                     }
 
@@ -809,10 +846,10 @@ int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_le
     static HID_KEYBOARD_FUNC *_ptr_keyboard_callback;
     _ptr_keyboard_callback = usbh_hid_get_keyboard_callback();
 
-    if ((has_kbd_event) && (_ptr_keyboard_callback != USBNULL))
+    if ((has_kbd_event != 0) && (_ptr_keyboard_callback != USBNULL))
     {
         uint8_t   pressed_lock_keys = 0;
-        char      update_LEDs = 0;
+        char      update_LEDs = (char)0;
 
         /*----------------------------------------------------------------------*/
         /*  Scan received key code sequence                                     */
@@ -849,14 +886,14 @@ int hid_parse_keyboard_reports(HID_DEV_T *hdev, const uint8_t *data, int data_le
         /*----------------------------------------------------------------------*/
         for (i = 0; i < 3; i++)
         {
-            if ((pressed_lock_keys & (1U << (uint32_t)i)) && (!(hdev->rpd.last_pressed_lock_keys & (1U << (uint32_t)i))))
+            if (((pressed_lock_keys & (1U << (uint32_t)i)) != 0U) && ((hdev->rpd.last_pressed_lock_keys & (1U << (uint32_t)i)) == 0U))
             {
                 /*
                  * A lock key pressed and it is not pressed in the last time.
                  * It should be a press down of the lock key.
                  */
                 _keyboard_event.lock_state ^= (1U << (uint32_t)i);  /* switch on/off the corresponding lock state */
-                update_LEDs = 1;
+                update_LEDs = (char)1;
             }
         }
 
@@ -880,7 +917,6 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
     int         bit_idx = 0;
     RP_INFO_T   *report;
     int         i;
-    int         bit;
     int         has_mouse_event = 0;
     int         report_id = 0;
     static MOUSE_EVENT_T  _mouse_event;
@@ -892,14 +928,14 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
      */
     if (hdev->rpd.has_report_id)
     {
-        report_id = data[0];
+        report_id = (int)data[0];
         bit_idx = 8;
         byte_idx = 1;
     }
 
     for (report = hdev->rpd.report; report != USBNULL; report = report->next)
     {
-        if (hdev->rpd.has_report_id && (report->report_id != (uint8_t)report_id))
+        if ((hdev->rpd.has_report_id != 0U) && (report->report_id != (uint8_t)report_id))
         {
             continue;
         }
@@ -922,8 +958,10 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
 
                 for (i = 0; i < (int)report->report_count; i++)
                 {
-                    bit = (data[byte_idx] >> ((uint32_t)bit_idx % 8U)) & 0x1U;
-                    _mouse_event.button_map |= ((uint32_t)bit << (uint32_t)i);
+                    uint32_t bit_val;
+
+                    bit_val = (((uint32_t)data[byte_idx] >> ((uint32_t)bit_idx % 8U)) & 0x1U);
+                    _mouse_event.button_map |= (bit_val << (uint32_t)i);
                     bit_idx += (int)report->report_size;
                     byte_idx = (bit_idx / 8);
                 }
@@ -950,8 +988,10 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
 
             for (i = 0; i < (int)report->report_size; i++)
             {
-                bit = (data[byte_idx] >> ((uint32_t)bit_idx % 8U)) & 0x1U;
-                usage_val |= ((uint32_t)bit << (uint32_t)i);
+                uint32_t bit_val;
+
+                bit_val = (((uint32_t)data[byte_idx] >> ((uint32_t)bit_idx % 8U)) & 0x1U);
+                usage_val |= (bit_val << (uint32_t)i);
                 bit_idx++;
                 byte_idx = (bit_idx / 8);
             }
@@ -973,8 +1013,8 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
             {
                 _mouse_event.X = s_val;
                 _mouse_event.X_raw = usage_val;
-                _mouse_event.X_bits = report->report_size;
-                _mouse_event.axis_relative = report->status.relative;
+                _mouse_event.X_bits = (int)report->report_size;
+                _mouse_event.axis_relative = (uint8_t)report->status.relative;
                 _mouse_event.axis_min = report->logical_min;
                 _mouse_event.axis_max = report->logical_max;
             }
@@ -982,14 +1022,14 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
             {
                 _mouse_event.Y = s_val;
                 _mouse_event.Y_raw = usage_val;
-                _mouse_event.Y_bits = report->report_size;
+                _mouse_event.Y_bits = (int)report->report_size;
             }
             else if (report->data_usage == USAGE_ID_WHEEL)
             {
                 _mouse_event.wheel = s_val;
                 _mouse_event.wheel_raw = usage_val;
-                _mouse_event.wheel_bits = report->report_size;
-                _mouse_event.wheel_relative = report->status.relative;
+                _mouse_event.wheel_bits = (int)report->report_size;
+                _mouse_event.wheel_relative = (uint8_t)report->status.relative;
                 _mouse_event.wheel_min = report->logical_min;
                 _mouse_event.wheel_max = report->logical_max;
             }
@@ -1017,7 +1057,7 @@ int hid_parse_mouse_reports(HID_DEV_T *hdev, const uint8_t *data, int data_len)
     /* Get the mouse event callback function registered to HID class driver */
     _ptr_mouse_callback = usbh_hid_get_mouse_callback();
 
-    if ((has_mouse_event) && (_ptr_mouse_callback != USBNULL))
+    if ((has_mouse_event != 0) && (_ptr_mouse_callback != USBNULL))
     {
         _ptr_mouse_callback(hdev, &_mouse_event);
         // HID_DBGMSG("X: %d, Y: %d, W: %d, button: 0x%x\n", _mouse_event.X, _mouse_event.Y, _mouse_event.wheel, _mouse_event.button_map);

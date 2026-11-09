@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    Demonstrate how to minimize power consumption when entering power down mode.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
@@ -95,7 +95,7 @@ void PowerDownFunction(void)
     /* Select Power-down mode */
     CLK_SetPowerDownMode(SET_PDMSEL << CLK_PMUCTL_PDMSEL_Pos);
 
-    /* Enter to Power-down mode */
+    /* Enter Power-down mode */
     CLK_PowerDown();
 }
 
@@ -316,7 +316,7 @@ int main(void)
     printf("|  3. Disable analog function, e.g. POR module                      |\n");
     printf("|  4. Disable unused clock, e.g. LIRC                               |\n");
     printf("|  5. Disable SRAM retention for SPD mode                           |\n");
-    printf("|  6. Enter to Power-Down                                           |\n");
+    printf("|  6. Enter Power-Down                                              |\n");
     printf("|  7. Wait for PB.2 falling-edge interrupt event to wake-up the MCU |\n");
     printf("+-------------------------------------------------------------------+\n\n");
 
@@ -406,12 +406,12 @@ int main(void)
     printf("Press any key to enter power-down mode.\n");
     (void)getchar();
 
-    /* Enter to Power-down mode */
-    if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_NPD0)        printf("Enter to NPD0 Power-Down...\n");
-    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_NPD1)   printf("Enter to NPD1 Power-Down...\n");
-    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_NPD2)   printf("Enter to NPD2 Power-Down...\n");
-    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_SPD0)   printf("Enter to SPD0 Power-Down...\n");
-    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_SPD1)   printf("Enter to SPD1 Power-Down...\n");
+    /* Enter Power-down mode */
+    if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_NPD0)        printf("Enter NPD0 ...\n");
+    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_NPD1)   printf("Enter NPD1 ...\n");
+    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_NPD2)   printf("Enter NPD2 ...\n");
+    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_SPD0)   printf("Enter SPD0 ...\n");
+    else if (SET_PDMSEL == CLK_PMUCTL_PDMSEL_SPD1)   printf("Enter SPD1 ...\n");
 
     UART_WAIT_TX_EMPTY(UART0) {}
 

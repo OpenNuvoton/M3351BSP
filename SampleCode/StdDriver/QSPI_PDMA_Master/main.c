@@ -1,10 +1,9 @@
-/**************************************************************************//**
- * @file     main.c
- * @version  V0.10
- * @brief
- *           Configure QSPI0 as Master mode and demonstrate how to communicate
- *           with an off-chip QSPI Slave device with FIFO mode. This sample
- *           code needs to work with QSPI_PDMA_Slave sample code.
+/***************************************************************************//**
+ * @file    main.c
+ * @version V0.10
+ * @brief   Configure QSPI0 as Master mode and demonstrate how to communicate
+ *          with an off-chip QSPI Slave device with FIFO mode. This sample
+ *          code needs to work with QSPI_PDMA_Slave sample code.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

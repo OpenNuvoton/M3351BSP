@@ -39,12 +39,12 @@ DSTATUS disk_initialize(BYTE pdrv)        /* Physical drive number (0..) */
 {
     (void)usbh_pooling_hubs();
 
-    if (usbh_umas_disk_status(pdrv) == UMAS_ERR_NO_DEVICE)
+    if (usbh_umas_disk_status((int)pdrv) == UMAS_ERR_NO_DEVICE)
     {
         return STA_NODISK;
     }
 
-    return RES_OK;
+    return (DSTATUS)RES_OK;
 }
 
 
@@ -56,12 +56,12 @@ DSTATUS disk_status(BYTE pdrv)        /* Physical drive number (0..) */
 {
     (void)usbh_pooling_hubs();
 
-    if (usbh_umas_disk_status(pdrv) == UMAS_ERR_NO_DEVICE)
+    if (usbh_umas_disk_status((int)pdrv) == UMAS_ERR_NO_DEVICE)
     {
         return STA_NODISK;
     }
 
-    return RES_OK;
+    return (DSTATUS)RES_OK;
 }
 
 
@@ -80,12 +80,12 @@ DRESULT disk_read(
 
     //printf("disk_read - drv:%d, sec:%d, cnt:%d, buff:0x%x\n", pdrv, sector, count, (uint32_t)buff);
 
-    ret = usbh_umas_read(pdrv, sector, count, buff);
+    ret = usbh_umas_read((int)pdrv, (uint32_t)sector, (uint16_t)count, buff);
 
     if (ret != UMAS_OK)
     {
-        (void)usbh_umas_reset_disk(pdrv);
-        ret = usbh_umas_read(pdrv, sector, count, buff);
+        (void)usbh_umas_reset_disk((int)pdrv);
+        ret = usbh_umas_read((int)pdrv, (uint32_t)sector, (uint16_t)count, buff);
     }
 
     if (ret == UMAS_OK)
@@ -124,12 +124,12 @@ DRESULT disk_write(
 
     //printf("disk_write - drv:%d, sec:%d, cnt:%d, buff:0x%x\n", pdrv, sector, count, (uint32_t)buff);
 
-    ret = usbh_umas_write(pdrv, sector, count, (uint8_t *)buff);
+    ret = usbh_umas_write((int)pdrv, (uint32_t)sector, (uint16_t)count, (uint8_t *)buff);
 
     if (ret != UMAS_OK)
     {
-        (void)usbh_umas_reset_disk(pdrv);
-        ret = usbh_umas_write(pdrv, sector, count, (uint8_t *)buff);
+        (void)usbh_umas_reset_disk((int)pdrv);
+        ret = usbh_umas_write((int)pdrv, (uint32_t)sector, (uint16_t)count, (uint8_t *)buff);
     }
 
     if (ret == UMAS_OK)
@@ -163,7 +163,7 @@ DRESULT disk_ioctl(
 {
     int  ret;
 
-    ret = usbh_umas_ioctl(pdrv, cmd, buff);
+    ret = usbh_umas_ioctl((int)pdrv, (int)cmd, buff);
 
     if (ret == UMAS_OK)
     {

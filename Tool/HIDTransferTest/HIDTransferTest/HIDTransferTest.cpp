@@ -20,7 +20,7 @@
 #define HID_CMD_WRITE    0xC3
 #define HID_CMD_TEST     0xB4
 
-#define SECTOR_SIZE     g_PAGE_SIZE
+#define SECTOR_SIZE     g_SECTOR_SIZE
 #if (HID_MAX_PACKET_SIZE_EP == 1024)
 #define PAGE_SIZE_DEFAULT       1024
 #define HID_PACKET_SIZE 1024
@@ -37,6 +37,7 @@ using namespace std;
 /* Global variables for configurable parameters */
 unsigned int g_USB_PID = USB_PID_DEFAULT;
 unsigned int g_PAGE_SIZE = PAGE_SIZE_DEFAULT;
+unsigned int g_SECTOR_SIZE = g_PAGE_SIZE;
 int g_ENABLE_VERIFY = 0;  /* Enable blank check & data verify (default: disabled) */
 int g_USE_CONTROL_TRANSFER = 0;  /* Use HID control transfer instead of interrupt transfer (default: disabled) */
 
@@ -458,8 +459,24 @@ int main(int argc, char* argv[])
                 return -1;
             }
         }
-        else if(strcmp(argv[i], "-pages") == 0 || strcmp(argv[i], "--pages") == 0)
+        else if(strcmp(argv[i], "-sectorsize") == 0 || strcmp(argv[i], "--sectorsize") == 0)
         {
+            if((int)i + 1 < argc)
+            {
+                i++;
+                if(strncmp(argv[i], "0x", 2) == 0 || strncmp(argv[i], "0X", 2) == 0)
+                    g_SECTOR_SIZE = strtoul(argv[i], NULL, 16);
+                else
+                    g_SECTOR_SIZE = strtoul(argv[i], NULL, 10);
+                printf("Sector size set to: %d bytes\n", g_SECTOR_SIZE);
+            }
+            else
+            {
+                printf("ERROR: -sectorsize requires a value\n");
+                return -1;
+            }
+        }
+        else if(strcmp(argv[i], "-pages") == 0 || strcmp(argv[i], "--pages") == 0)        {
             if((int)i + 1 < argc)
             {
                 i++;
@@ -526,6 +543,8 @@ int main(int argc, char* argv[])
             printf("                      Default: 0x%04X\n", USB_PID_DEFAULT);
             printf("  -pagesize <size>  : Page size in bytes (512 or 1024)\n");
             printf("                      Default: %d bytes\n", PAGE_SIZE_DEFAULT);
+            printf("  -sectorsize <size>: Flash sector erase size in bytes\n");
+            printf("                      Default: %d bytes\n", PAGE_SIZE_DEFAULT);
             printf("  -pages <count>    : Number of pages to test (decimal or hex)\n");
             printf("                      Default: %d pages\n", TEST_PAGES_DEFAULT);
             printf("  -base <address>   : Test base address (hex or decimal)\n");
@@ -554,6 +573,7 @@ int main(int argc, char* argv[])
     printf("  USB PID: 0x%04X\n", g_USB_PID);
     printf("  Transfer Mode: %s\n", g_USE_CONTROL_TRANSFER ? "Control Transfer" : "Interrupt Transfer");
     printf("  Page Size: %d bytes\n", g_PAGE_SIZE);
+    printf("  Sector Size: %d bytes\n", g_SECTOR_SIZE);
     printf("  Test Pages: %d\n", g_TEST_PAGES);
     printf("  Test Base: 0x%08X\n", g_TEST_BASE);
     printf("  Test Size: %d bytes (0x%X)\n", g_TEST_PAGES * g_PAGE_SIZE, g_TEST_PAGES * g_PAGE_SIZE);
@@ -640,6 +660,65 @@ int main(int argc, char* argv[])
 
     if(g_ENABLE_VERIFY)
     {
+        /* Single sector erase test */
+        /* Erase the 2nd sector only and verify: sector0 & sector2 keep data, sector1 becomes 0xFF */
+        if(g_TEST_PAGES * g_PAGE_SIZE >= g_SECTOR_SIZE * 3)
+        {
+            printf("Performing single-sector erase test...\n");
+            EraseSectors(g_TEST_BASE / g_SECTOR_SIZE + 1, 1);
+
+            /* Clean the buffer and read back all test region */
+            memset(buf, 0xCC, g_TEST_PAGES * g_PAGE_SIZE);
+            ReadPages(buf, g_TEST_BASE / g_PAGE_SIZE, g_TEST_PAGES);
+
+            isErr = 0;
+            /* sector 0: original data (idx & 0xFF) */
+            for(idx = 0; idx < g_SECTOR_SIZE; idx++)
+            {
+                if(buf[idx] != (idx & 0xFF))
+                {
+                    printf("ERROR: Sector0 data mismatch at %d, expected 0x%02X, got 0x%02X\n",
+                           idx, (idx & 0xFF), buf[idx]);
+                    isErr = 1;
+                    break;
+                }
+            }
+            /* sector 1: erased -> 0xFF */
+            for(idx = g_SECTOR_SIZE; idx < g_SECTOR_SIZE * 2; idx++)
+            {
+                if(buf[idx] != (unsigned char)0xFF)
+                {
+                    printf("ERROR: Sector1 not erased at %d, got 0x%02X\n", idx, buf[idx]);
+                    isErr = 1;
+                    break;
+                }
+            }
+            /* sector 2: original data */
+            for(idx = g_SECTOR_SIZE * 2; idx < g_SECTOR_SIZE * 3; idx++)
+            {
+                if(buf[idx] != (idx & 0xFF))
+                {
+                    printf("ERROR: Sector2 data mismatch at %d, expected 0x%02X, got 0x%02X\n",
+                           idx, (idx & 0xFF), buf[idx]);
+                    isErr = 1;
+                    break;
+                }
+            }
+
+            if(isErr)
+            {
+                printf("ERROR: Single sector erase test fail!\n");
+                free(buf);
+                return -1;
+            }
+            printf("Single-sector erase test passed.\n");
+        }
+        else
+        {
+            printf("Skip single-sector erase test (test size %u < 3 sectors of %u).\n",
+                   g_TEST_PAGES * g_PAGE_SIZE, g_SECTOR_SIZE);
+        }
+
         printf("\nHID Transfer test ok! (All tests passed)\n");
     }
     else
@@ -647,5 +726,6 @@ int main(int argc, char* argv[])
         printf("\nHID Transfer Tool execute completed!\n");
     }
 
+    free(buf);
     return 0;
 }

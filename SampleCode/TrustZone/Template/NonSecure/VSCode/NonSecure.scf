@@ -1,29 +1,27 @@
 #! armclang -E --target=arm-arm-none-eabi -mcpu=cortex-m33 -xc
 ; command above MUST be in first line (no comment above!)
 
-#include "../../partition_M3351.h"
-
 /*
 ;-------- <<< Use Configuration Wizard in Context Menu >>> -------------------
 */
 
 /*--------------------- Flash Configuration ----------------------------------
 ; <h> Flash Configuration
-;   <o0> Flash Base Address     <0x0-0xFFFFFFFF:8>
-;   <o1> Flash Size (in Bytes)  <0x0-0xFFFFFFFF:8>
+;   <o> Non-Secure Flash Base Offset    <0x0-0xFFFFFFFF:8>
 ; </h>
  *----------------------------------------------------------------------------*/
-#define FLASH_START         ( 0x10000000 + FMC_SECURE_REGION_SIZE )
-#define FLASH_SIZE          ( 0x00100000 - FMC_SECURE_REGION_SIZE )
+#define NS_FLASH_OFFSET     0x00010000      /* FMC_SECURE_REGION_SIZE */
+#define FLASH_START         ( 0x10000000 + NS_FLASH_OFFSET )
+#define FLASH_SIZE          ( 0x00040000 - NS_FLASH_OFFSET )
 
 /*--------------------- Embedded SRAM Configuration --------------------------
 ; <h> SRAM Configuration
-;   <o0> SRAM Base Address      <0x0-0xFFFFFFFF:8>
-;   <o1> SRAM Size (in Bytes)   <0x0-0xFFFFFFFF:8>
+;   <o> Non-Secure SRAM Base Offset     <0x0-0xFFFFFFFF:8>
 ; </h>
  *----------------------------------------------------------------------------*/
-#define SRAM_START          ( 0x30000000 + SCU_SECURE_SRAM_SIZE )
-#define SRAM_SIZE           ( 0x00020000 - SCU_SECURE_SRAM_SIZE )
+#define NS_SRAM_OFFSET      0x00008000      /* SCU_SECURE_SRAM_SIZE */
+#define SRAM_START          ( 0x30000000 + NS_SRAM_OFFSET )
+#define SRAM_SIZE           ( 0x0000C000 - NS_SRAM_OFFSET )
 
 /*--------------------- Stack / Heap Configuration ---------------------------
 ; <h> Stack / Heap Configuration
@@ -43,8 +41,9 @@
 ;-------- <<< End of Use Configuration Section >>> -------------------
 */
 
-#define DFMC_DF1_START      ( 0x1F210000 + DFMC_SECURE_REGION_SIZE )
-#define DFMC_DF1_SIZE       ( 0x00010000 - DFMC_SECURE_REGION_SIZE )
+#define NS_DFMC_DF1_OFFSET  0x00004000      /* DFMC_SECURE_REGION_SIZE */
+#define DFMC_DF1_START      ( 0x1F210000 + NS_DFMC_DF1_OFFSET )
+#define DFMC_DF1_SIZE       ( 0x00010000 - NS_DFMC_DF1_OFFSET )
 
 /* ----------------------------------------------------------------------------
   Stack seal size definition

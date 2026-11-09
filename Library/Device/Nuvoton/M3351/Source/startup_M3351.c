@@ -9,8 +9,8 @@
 
 
 #include <inttypes.h>
-#include <stdio.h>
 #include "NuMicro.h"
+#include "debug_printf.h"
 
 /*----------------------------------------------------------------------------
   External References
@@ -28,12 +28,14 @@ extern __NO_RETURN void __PROGRAM_START(void);
   Internal References
  *----------------------------------------------------------------------------*/
 __NO_RETURN void Reset_Handler(void);
+void Reset_Handler_PreInit(void);
 void Default_Handler(void);
 void SCU_IRQHandler(void);
 
 /*----------------------------------------------------------------------------
   Exception / Interrupt Handler
  *----------------------------------------------------------------------------*/
+/* Note: DAC, DFMC, EBI, I3C, TRNG, UART6, UART7, I2C2, EADC1, and EQEI1 are not supported on M3351xG. */
 /* Exceptions */
 void NMI_Handler(void) __attribute__((weak, alias("Default_Handler")));
 void HardFault_Handler(void) __attribute__((weak));
@@ -172,8 +174,15 @@ void ELLSI1_IRQHandler(void) __attribute__((weak, alias("Default_Handler")));
     #pragma GCC diagnostic ignored "-Wpedantic"
 #endif
 
+/* Add dummy definitions to suppress MISRA-C config error.
+ * (Copied from Library/CMSIS/Core/Include/m-profile/cmsis_armclang_m.h)
+ */
+#ifndef __VECTOR_TABLE_ATTRIBUTE
+    #define __VECTOR_TABLE_ATTRIBUTE  __attribute__((used, section("RESET")))
+#endif
+
 /* Static vector table */
-const VECTOR_TABLE_Type __VECTOR_TABLE[FMC_VECMAP_SIZE / 4] __VECTOR_TABLE_ATTRIBUTE =
+const VECTOR_TABLE_Type __VECTOR_TABLE[FMC_VECMAP_SIZE / 4U] __VECTOR_TABLE_ATTRIBUTE =
 {
     (VECTOR_TABLE_Type)(&__INITIAL_SP),       /*!<      Initial Stack Pointer                            */
     Reset_Handler,                            /*!<      Reset Handler                                    */
@@ -374,7 +383,7 @@ __WEAK void Reset_Handler_PreInit(void)
     /* Set PCLK1 to HCLK/2 */
     CLK_SET_PCLK1DIV(CLK_PCLKDIV_APB1DIV_DIV2);
     /* Set core clock */
-    CLK_SetCoreClock(FREQ_144MHZ);
+    (void)CLK_SetCoreClock(FREQ_144MHZ);
     /* Update System Core Clock */
     SystemCoreClockUpdate();
     /* Lock protected registers */
@@ -401,8 +410,8 @@ void Reset_Handler(void)
 #endif
 
 #if (defined (__FPU_USED) && (__FPU_USED == 1U))
-    SCB->CPACR |= ((3UL << 10 * 2) |               /* set CP10 Full Access */
-                   (3UL << 11 * 2));               /* set CP11 Full Access */
+    SCB->CPACR |= ((3UL << (10UL * 2UL)) |               /* set CP10 Full Access */
+                   (3UL << (11UL * 2UL)));               /* set CP11 Full Access */
 #endif
 
 #if defined (__ARM_FEATURE_CMSE) && (__ARM_FEATURE_CMSE == 3U)
@@ -410,7 +419,7 @@ void Reset_Handler(void)
 #endif
 
     /* Enable CACHE only in secure mode because CACHE is secure by default. */
-    if (SCU_IS_CPU_NS(SCU_NS) == 0)
+    if (SCU_IS_CPU_NS(SCU_NS) == 0U)
     {
         Reset_Handler_PreInit();
         /* When CACHE is enabled, data coherence must be care about when updaing flash. */
@@ -433,34 +442,34 @@ void Reset_Handler(void)
  *----------------------------------------------------------------------------*/
 extern void ProcessHardFault(uint32_t *pu32StackFrame);
 
-struct StackFrame
-{
-    uint32_t r0;
-    uint32_t r1;
-    uint32_t r2;
-    uint32_t r3;
-    uint32_t r12;
-    uint32_t lr;
-    uint32_t pc;
-    uint32_t xPsr;
-};
-
 __WEAK void HardFault_Handler(void)
 {
     uint32_t u32IRQ = 0;
-    struct StackFrame *psStackFrame = NULL;
+    uint32_t *pu32StackFrame = (uint32_t *)NULL;
+
+    /*
+        r0  = pu32StackFrame[0]
+        r1  = pu32StackFrame[1]
+        r2  = pu32StackFrame[2]
+        r3  = pu32StackFrame[3]
+        r12 = pu32StackFrame[4]
+        lr  = pu32StackFrame[5]
+        pc  = pu32StackFrame[6]
+        psr = pu32StackFrame[7]
+    */
 
     (void)u32IRQ;
+
     __ASM volatile("mrs %0, ipsr            \n" // Read IPSR (Exception number)
                    "sub %0, #16             \n" // Get it into IRQn_Type range
                    "tst lr, #4              \n" // Select the stack which was in use
                    "ite eq                  \n"
                    "mrseq %1, msp           \n"
                    "mrsne %1, psp           \n"
-                   : "=r"(u32IRQ), "=r"(psStackFrame));
+                   : "=r"(u32IRQ), "=r"(pu32StackFrame));
 
     // Get the instruction caused the hardfault
-    ProcessHardFault((uint32_t *)psStackFrame);
+    ProcessHardFault(pu32StackFrame);
 }
 
 #ifdef _RTE_
@@ -480,7 +489,7 @@ __WEAK void MemManage_Handler(void)
     {
         // Data Access Violation (e.g., accessing privileged memory in unprivileged mode)
         // Log or handle the error
-        printf("* Please set Default Processor mode for Thread execution to Privileged mode in RTX_Config.h !");
+        debug_printf("* Please set Default Processor mode for Thread execution to Privileged mode in RTX_Config.h !");
     }
 
     if (u32MMFSR & SCB_CFSR_MUNSTKERR_Msk)
@@ -492,7 +501,7 @@ __WEAK void MemManage_Handler(void)
 
             if (control & CONTROL_nPRIV_Msk)
             {
-                printf(" * Please set Default Processor mode for Thread execution to Privileged mode in RTX_Config.h !");
+                debug_printf(" * Please set Default Processor mode for Thread execution to Privileged mode in RTX_Config.h !");
             }
         }
     }
@@ -509,7 +518,7 @@ __WEAK void MemManage_Handler(void)
         // Use this address for debugging
     }
 
-    while (1); // Fallback infinite loop (for debugging)
+    for (;;) {} // Fallback infinite loop (for debugging)
 }
 #endif  // _RTE_
 
@@ -522,10 +531,10 @@ void Default_Handler(void)
     uint32_t u32IPSR;
 
     u32IPSR = __get_IPSR();
-    printf("\nUnexpected IRQ: %d\n", u32IPSR - 16);
+    debug_printf("\nUnexpected IRQ: %d\n", u32IPSR - 16);
 #endif
 
-    while (1);
+    for (;;) {}
 }
 
 #if defined(__ARMCC_VERSION) && (__ARMCC_VERSION >= 6010050)

@@ -1,14 +1,14 @@
-/**************************************************************************//**
- * @file     spi.h
- * @version  V1.00
- * @brief    SPI driver header file
+/***************************************************************************//**
+ * @file    spi.h
+ * @version V1.00
+ * @brief   SPI driver header file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright (C) 2022 Nuvoton Technology Corp. All rights reserved.
-*****************************************************************************/
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ ******************************************************************************/
 
-#ifndef __SPI_I2S_H__
-#define __SPI_I2S_H__
+#ifndef __SPI_H__
+#define __SPI_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -141,7 +141,7 @@ extern "C"
   * @details    Write 1 to UNITIF bit of SPI_STATUS register to clear the unit transfer interrupt flag.
   * \hideinitializer
   */
-#define SPI_CLR_UNIT_TRANS_INT_FLAG(spi)    ((spi)->STATUS |= SPI_STATUS_UNITIF_Msk)
+#define SPI_CLR_UNIT_TRANS_INT_FLAG(spi)    ((spi)->STATUS = SPI_STATUS_UNITIF_Msk)
 
 /**
   * @brief      Disable Slave 3-wire mode.
@@ -150,7 +150,7 @@ extern "C"
   * @details    Clear SLV3WIRE bit of SPI_SSCTL register to disable Slave 3-wire mode.
   * \hideinitializer
   */
-#define SPI_DISABLE_3WIRE_MODE(spi)   ( (spi)->SSCTL &= ~SPI_SSCTL_SLV3WIRE_Msk )
+#define SPI_DISABLE_3WIRE_MODE(spi)   ((spi)->SSCTL &= ~SPI_SSCTL_SLV3WIRE_Msk)
 
 /**
   * @brief      Enable Slave 3-wire mode.
@@ -197,6 +197,7 @@ extern "C"
   * \hideinitializer
   */
 #define SPI_DISABLE_RX_PDMA(spi)    ((spi)->PDMACTL &= ~(SPI_PDMACTL_RXPDMAEN_Msk))
+
 /**
   * @brief      Disable TX PDMA transfer.
   * @param[in]  spi The pointer of the specified SPI module.
@@ -223,7 +224,7 @@ extern "C"
   * @details    Read RXCNT (SPI_STATUS[27:24]) to get the count of available data in RX FIFO.
   * \hideinitializer
   */
-#define SPI_GET_RX_FIFO_COUNT(spi)  \
+#define SPI_GET_RX_FIFO_COUNT(spi) \
     (((spi)->STATUS & SPI_STATUS_RXCNT_Msk) >> SPI_STATUS_RXCNT_Pos)
 
 /**
@@ -234,7 +235,7 @@ extern "C"
   * @details    Read RXEMPTY bit of SPI_STATUS register to get the RX FIFO empty flag.
   * \hideinitializer
   */
-#define SPI_GET_RX_FIFO_EMPTY_FLAG(spi)   \
+#define SPI_GET_RX_FIFO_EMPTY_FLAG(spi) \
     (((spi)->STATUS & SPI_STATUS_RXEMPTY_Msk) >> SPI_STATUS_RXEMPTY_Pos)
 
 /**
@@ -256,7 +257,7 @@ extern "C"
   * @details    Read TXFULL bit of SPI_STATUS register to get the TX FIFO full flag.
   * \hideinitializer
   */
-#define SPI_GET_TX_FIFO_FULL_FLAG(spi)  \
+#define SPI_GET_TX_FIFO_FULL_FLAG(spi) \
     (((spi)->STATUS & SPI_STATUS_TXFULL_Msk) >> SPI_STATUS_TXFULL_Pos)
 
 /**
@@ -285,20 +286,19 @@ extern "C"
   * @details    Disable automatic slave selection function and set SPIx_SS pin to high state.
   * \hideinitializer
   */
-__STATIC_INLINE void SPI_SET_SS_HIGH(SPI_T *spi)
-{
-    uint32_t u32SSCtl = spi->SSCTL & ~SPI_SSCTL_AUTOSS_Msk;
-    uint32_t u32ActivePol = u32SSCtl & SPI_SSCTL_SSACTPOL_Msk;
-
-    if (u32ActivePol != 0UL)
-    {
-        spi->SSCTL = u32SSCtl | SPI_SSCTL_SS_Msk;
-    }
-    else
-    {
-        spi->SSCTL = u32SSCtl & ~SPI_SSCTL_SS_Msk;
-    }
-}
+#define SPI_SET_SS_HIGH(spi)                                       \
+    do {                                                           \
+        uint32_t u32SSCtl = (spi)->SSCTL & ~SPI_SSCTL_AUTOSS_Msk;  \
+        uint32_t u32ActivePol = u32SSCtl & SPI_SSCTL_SSACTPOL_Msk; \
+        if (u32ActivePol != 0UL)                                   \
+        {                                                          \
+            (spi)->SSCTL = u32SSCtl | SPI_SSCTL_SS_Msk;            \
+        }                                                          \
+        else                                                       \
+        {                                                          \
+            (spi)->SSCTL = u32SSCtl & ~SPI_SSCTL_SS_Msk;           \
+        }                                                          \
+    } while (0)
 
 /**
   * @brief      Set SPIx_SS pin to low state.
@@ -307,20 +307,19 @@ __STATIC_INLINE void SPI_SET_SS_HIGH(SPI_T *spi)
   * @details    Disable automatic slave selection function and set SPIx_SS pin to low state.
   * \hideinitializer
   */
-__STATIC_INLINE void SPI_SET_SS_LOW(SPI_T *spi)
-{
-    uint32_t u32SSCtl = spi->SSCTL & ~SPI_SSCTL_AUTOSS_Msk;
-    uint32_t u32ActivePol = u32SSCtl & SPI_SSCTL_SSACTPOL_Msk;
-
-    if (u32ActivePol != 0UL)
-    {
-        spi->SSCTL = u32SSCtl & ~SPI_SSCTL_SS_Msk;
-    }
-    else
-    {
-        spi->SSCTL = u32SSCtl | SPI_SSCTL_SS_Msk;
-    }
-}
+#define SPI_SET_SS_LOW(spi)                                        \
+    do {                                                           \
+        uint32_t u32SSCtl = (spi)->SSCTL & ~SPI_SSCTL_AUTOSS_Msk;  \
+        uint32_t u32ActivePol = u32SSCtl & SPI_SSCTL_SSACTPOL_Msk; \
+        if (u32ActivePol != 0UL)                                   \
+        {                                                          \
+            (spi)->SSCTL = u32SSCtl & ~SPI_SSCTL_SS_Msk;           \
+        }                                                          \
+        else                                                       \
+        {                                                          \
+            (spi)->SSCTL = u32SSCtl | SPI_SSCTL_SS_Msk;            \
+        }                                                          \
+    } while (0)
 
 /**
   * @brief      Enable Byte Reorder function.
@@ -349,11 +348,9 @@ __STATIC_INLINE void SPI_SET_SS_LOW(SPI_T *spi)
   *             The length of suspend interval is ((u32SuspCycle + 0.5) * the length of one SPI bus clock cycle).
   * \hideinitializer
   */
-__STATIC_INLINE void SPI_SET_SUSPEND_CYCLE(SPI_T *spi, uint32_t u32SuspCycle)
-{
-    spi->CTL = (spi->CTL & ~SPI_CTL_SUSPITV_Msk) |
-               ((u32SuspCycle & 0xFUL) << SPI_CTL_SUSPITV_Pos);
-}
+#define SPI_SET_SUSPEND_CYCLE(spi, u32SuspCycle)         \
+    (spi)->CTL = ((spi)->CTL & ~(SPI_CTL_SUSPITV_Msk)) | \
+                 (((uint32_t)(u32SuspCycle) << SPI_CTL_SUSPITV_Pos) & SPI_CTL_SUSPITV_Msk)
 
 /**
   * @brief      Set the SPI transfer sequence with LSB first.
@@ -378,29 +375,11 @@ __STATIC_INLINE void SPI_SET_SUSPEND_CYCLE(SPI_T *spi, uint32_t u32SuspCycle)
   * @param[in]  spi The pointer of the specified SPI module.
   * @param[in]  u32Width The bit width of one transaction.
   * @return     None.
-  * @details    The data width can be 8 ~ 32 bits.
+  * @details    The data width can be 4 ~ 32 bits.
   * \hideinitializer
   */
-__STATIC_INLINE void SPI_SET_DATA_WIDTH(SPI_T *spi, uint32_t u32Width)
-{
-    uint32_t u32WidthTmp = u32Width;
-
-    if ((u32WidthTmp > 0UL) && (u32WidthTmp < 4UL))
-    {
-        u32WidthTmp = 4UL;
-    }
-    else if (u32WidthTmp >= 32UL)
-    {
-        u32WidthTmp = 0UL;
-    }
-    else
-    {
-        u32WidthTmp &= 0x1FUL;
-    }
-
-    spi->CTL = (spi->CTL & ~SPI_CTL_DWIDTH_Msk) |
-               (u32WidthTmp << SPI_CTL_DWIDTH_Pos);
-}
+#define SPI_SET_DATA_WIDTH(spi, u32Width) \
+    SPI_SetDataWidth((spi), (u32Width))
 
 /**
   * @brief      Get the SPI busy state.
@@ -410,7 +389,8 @@ __STATIC_INLINE void SPI_SET_DATA_WIDTH(SPI_T *spi, uint32_t u32Width)
   * @details    This macro will return the busy state of SPI controller.
   * \hideinitializer
   */
-#define SPI_IS_BUSY(spi)    (((spi)->STATUS & SPI_STATUS_BUSY_Msk) >> SPI_STATUS_BUSY_Pos)
+#define SPI_IS_BUSY(spi) \
+    (((spi)->STATUS & SPI_STATUS_BUSY_Msk) >> SPI_STATUS_BUSY_Pos)
 
 /**
   * @brief      Enable SPI controller.
@@ -430,11 +410,6 @@ __STATIC_INLINE void SPI_SET_DATA_WIDTH(SPI_T *spi, uint32_t u32Width)
   */
 #define SPI_DISABLE(spi)    ((spi)->CTL &= ~(SPI_CTL_SPIEN_Msk))
 
-/* Declare these inline functions here to avoid MISRA C 2004 rule 8.1 error */
-__STATIC_INLINE void SPII2S_ENABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask);
-__STATIC_INLINE void SPII2S_DISABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask);
-__STATIC_INLINE void SPII2S_SET_MONO_RX_CHANNEL(SPI_T *i2s, uint32_t u32Ch);
-
 /**
   * @brief  Enable zero cross detection function.
   * @param[in] i2s The pointer of the specified I2S module.
@@ -443,17 +418,17 @@ __STATIC_INLINE void SPII2S_SET_MONO_RX_CHANNEL(SPI_T *i2s, uint32_t u32Ch);
   *                    - \ref SPII2S_LEFT
   * @details This function will set RZCEN or LZCEN bit of SPI_I2SCTL register to enable zero cross detection function.
   */
-__STATIC_INLINE void SPII2S_ENABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask)
-{
-    if (u32ChMask == SPII2S_RIGHT)
-    {
-        (i2s)->I2SCTL |= SPI_I2SCTL_RZCEN_Msk;
-    }
-    else
-    {
-        (i2s)->I2SCTL |= SPI_I2SCTL_LZCEN_Msk;
-    }
-}
+#define SPII2S_ENABLE_TX_ZCD(i2s, u32ChMask)       \
+    do {                                           \
+        if ((u32ChMask) == SPII2S_RIGHT)           \
+        {                                          \
+            (i2s)->I2SCTL |= SPI_I2SCTL_RZCEN_Msk; \
+        }                                          \
+        else                                       \
+        {                                          \
+            (i2s)->I2SCTL |= SPI_I2SCTL_LZCEN_Msk; \
+        }                                          \
+    } while (0)
 
 /**
   * @brief  Disable zero cross detection function.
@@ -463,17 +438,17 @@ __STATIC_INLINE void SPII2S_ENABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask)
   *                    - \ref SPII2S_LEFT
   * @details This function will clear RZCEN or LZCEN bit of SPI_I2SCTL register to disable zero cross detection function.
   */
-__STATIC_INLINE void SPII2S_DISABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask)
-{
-    if (u32ChMask == SPII2S_RIGHT)
-    {
-        (i2s)->I2SCTL &= ~SPI_I2SCTL_RZCEN_Msk;
-    }
-    else
-    {
-        (i2s)->I2SCTL &= ~SPI_I2SCTL_LZCEN_Msk;
-    }
-}
+#define SPII2S_DISABLE_TX_ZCD(i2s, u32ChMask)       \
+    do {                                            \
+        if ((u32ChMask) == SPII2S_RIGHT)            \
+        {                                           \
+            (i2s)->I2SCTL &= ~SPI_I2SCTL_RZCEN_Msk; \
+        }                                           \
+        else                                        \
+        {                                           \
+            (i2s)->I2SCTL &= ~SPI_I2SCTL_LZCEN_Msk; \
+        }                                           \
+    } while (0)
 
 /**
   * @brief  Enable I2S TX DMA function.
@@ -482,6 +457,7 @@ __STATIC_INLINE void SPII2S_DISABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask)
   * \hideinitializer
   */
 #define SPII2S_ENABLE_TXDMA(i2s)    ((i2s)->PDMACTL |= SPI_PDMACTL_TXPDMAEN_Msk)
+
 /**
   * @brief  Disable I2S TX DMA function.
   * @param[in] i2s The pointer of the specified I2S module.
@@ -529,6 +505,7 @@ __STATIC_INLINE void SPII2S_DISABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask)
   * \hideinitializer
   */
 #define SPII2S_ENABLE_RX(i2s)   ((i2s)->I2SCTL |= SPI_I2SCTL_RXEN_Msk)
+
 /**
   * @brief  Disable I2S RX function.
   * @param[in] i2s The pointer of the specified I2S module.
@@ -572,23 +549,23 @@ __STATIC_INLINE void SPII2S_DISABLE_TX_ZCD(SPI_T *i2s, uint32_t u32ChMask)
 /**
   * @brief  This function sets the recording source channel when mono mode is used.
   * @param[in] i2s The pointer of the specified I2S module.
-  * @param[in] u32Ch left or right channel. Valid values are:
-  *                - \ref SPII2S_MONO_LEFT
+  * @param[in] u32Ch right or left channel. Valid values are:
   *                - \ref SPII2S_MONO_RIGHT
+  *                - \ref SPII2S_MONO_LEFT
   * @details This function selects the recording source channel of monaural mode.
   * \hideinitializer
   */
-__STATIC_INLINE void SPII2S_SET_MONO_RX_CHANNEL(SPI_T *i2s, uint32_t u32Ch)
-{
-    if (u32Ch == SPII2S_MONO_LEFT)
-    {
-        i2s->I2SCTL |= SPI_I2SCTL_RXLCH_Msk;
-    }
-    else
-    {
-        i2s->I2SCTL &= ~SPI_I2SCTL_RXLCH_Msk;
-    }
-}
+#define SPII2S_SET_MONO_RX_CHANNEL(i2s, u32Ch)        \
+    do {                                              \
+        if ((u32Ch) == SPII2S_MONO_LEFT)              \
+        {                                             \
+            ((i2s)->I2SCTL |= SPI_I2SCTL_RXLCH_Msk);  \
+        }                                             \
+        else                                          \
+        {                                             \
+            ((i2s)->I2SCTL &= ~SPI_I2SCTL_RXLCH_Msk); \
+        }                                             \
+    } while (0)
 
 /**
   * @brief  Write data to I2S TX FIFO.
@@ -635,7 +612,7 @@ __STATIC_INLINE void SPII2S_SET_MONO_RX_CHANNEL(SPI_T *i2s, uint32_t u32Ch)
   * @details This macro will return the number of available words in TX FIFO.
   * \hideinitializer
   */
-#define SPII2S_GET_TX_FIFO_LEVEL(i2s)   \
+#define SPII2S_GET_TX_FIFO_LEVEL(i2s) \
     (((i2s)->I2SSTS & SPI_I2SSTS_TXCNT_Msk) >> SPI_I2SSTS_TXCNT_Pos)
 
 /**
@@ -645,11 +622,10 @@ __STATIC_INLINE void SPII2S_SET_MONO_RX_CHANNEL(SPI_T *i2s, uint32_t u32Ch)
   * @details This macro will return the number of available words in RX FIFO.
   * \hideinitializer
   */
-#define SPII2S_GET_RX_FIFO_LEVEL(i2s)   \
+#define SPII2S_GET_RX_FIFO_LEVEL(i2s) \
     (((i2s)->I2SSTS & SPI_I2SSTS_RXCNT_Msk) >> SPI_I2SSTS_RXCNT_Pos)
 
-
-/* SPI Function prototype declaration */
+/* Function prototype declaration */
 uint32_t SPI_Open(SPI_T *spi, uint32_t u32MasterSlave, uint32_t u32SPIMode, uint32_t u32DataWidth, uint32_t u32BusClock);
 void SPI_Close(const SPI_T *spi);
 void SPI_ClearRxFIFO(SPI_T *spi);
@@ -657,6 +633,7 @@ void SPI_ClearTxFIFO(SPI_T *spi);
 void SPI_DisableAutoSS(SPI_T *spi);
 void SPI_EnableAutoSS(SPI_T *spi, uint32_t u32SSPinMask, uint32_t u32ActiveLevel);
 uint32_t SPI_SetBusClock(SPI_T *spi, uint32_t u32BusClock);
+void SPI_SetDataWidth(SPI_T *spi, uint32_t u32Width);
 void SPI_SetFIFO(SPI_T *spi, uint32_t u32TxThreshold, uint32_t u32RxThreshold);
 uint32_t SPI_GetBusClock(const SPI_T *spi);
 void SPI_EnableInt(SPI_T *spi, uint32_t u32Mask);
@@ -683,4 +660,4 @@ void SPII2S_SetFIFO(SPI_T *i2s, uint32_t u32TxThreshold, uint32_t u32RxThreshold
 }
 #endif
 
-#endif  /* __SPI_I2S_H__ */
+#endif  /* __SPI_H__ */

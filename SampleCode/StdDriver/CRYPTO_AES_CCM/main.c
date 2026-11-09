@@ -2,6 +2,7 @@
  * @file    main.c
  * @version V1.00
  * @brief   CRYPTO_AES_CCM code for NuMicro M3351
+ * @note    This sample does not work on M3351xG because AES is not available.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

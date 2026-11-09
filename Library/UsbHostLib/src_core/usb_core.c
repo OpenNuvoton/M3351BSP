@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library core driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdio.h>
@@ -319,7 +319,7 @@ int usbh_iso_xfer(UTR_T *utr)
   */
 int usbh_quit_utr(UTR_T *utr)
 {
-    if (!utr || !utr->udev)
+    if ((utr == USBNULL) || (utr->udev == USBNULL))
     {
         return USBH_ERR_NOT_FOUND;
     }
@@ -445,6 +445,7 @@ static int usbh_set_address(UDEV_T *udev)
 {
     uint32_t  read_len;
     int       dev_num;
+    uint8_t   dev_addr;
     int       ret;
 
     if (udev->dev_num != 0U)
@@ -453,12 +454,13 @@ static int usbh_set_address(UDEV_T *udev)
     }
 
     dev_num = alloc_dev_address();
+    dev_addr = (uint8_t)dev_num;
 
     /*------------------------------------------------------------------------------------*/
     /* Issue SET ADDRESS command to set device address                                    */
     /*------------------------------------------------------------------------------------*/
     ret = usbh_ctrl_xfer(udev, REQ_TYPE_OUT | REQ_TYPE_STD_DEV | REQ_TYPE_TO_DEV,
-                         USB_REQ_SET_ADDRESS, dev_num, 0, 0,
+                         USB_REQ_SET_ADDRESS, (uint16_t)dev_addr, 0, 0,
                          USBNULL, &read_len, 100);
 
     if (ret < 0)
@@ -467,7 +469,7 @@ static int usbh_set_address(UDEV_T *udev)
         return ret;
     }
 
-    udev->dev_num = dev_num;
+    udev->dev_num = dev_addr;
 
     return 0;
 }
@@ -581,7 +583,7 @@ int usbh_get_device_descriptor(UDEV_T *udev, DESC_DEV_T *desc_buff)
     {
         ret = usbh_ctrl_xfer(udev, REQ_TYPE_IN | REQ_TYPE_STD_DEV | REQ_TYPE_TO_DEV,
                              USB_REQ_GET_DESCRIPTOR,
-                             (uint16_t)(((uint32_t)USB_DT_STANDARD | (uint32_t)USB_DT_DEVICE) << 8U), 0, sizeof(DESC_DEV_T),
+                             (uint16_t)(((uint32_t)USB_DT_STANDARD | (uint32_t)USB_DT_DEVICE) << 8U), 0, (uint16_t)sizeof(DESC_DEV_T),
                              (uint8_t *)desc_buff, &read_len, timeout);
 
         if (ret == 0)
@@ -616,7 +618,7 @@ int usbh_get_config_descripotr_total_length(UDEV_T *udev, DESC_CONF_T *conf_head
     ret = usbh_ctrl_xfer(udev, REQ_TYPE_IN | REQ_TYPE_STD_DEV | REQ_TYPE_TO_DEV,
                          USB_REQ_GET_DESCRIPTOR,
                          (uint16_t)(((uint32_t)USB_DT_STANDARD | (uint32_t)USB_DT_CONFIGURATION) << 8U), 0,
-                         sizeof(DESC_CONF_T), // read 9 bytes only.
+                         (uint16_t)sizeof(DESC_CONF_T), // read 9 bytes only.
                          (uint8_t *)conf_header, &read_len, 200);
 
     if (ret < 0)
@@ -635,11 +637,19 @@ int usbh_get_config_descripotr_total_length(UDEV_T *udev, DESC_CONF_T *conf_head
  *  @return   Success or not.
  *  @retval   0  Success
  *  @retval   Otherwise  Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+ * <b>Justification:</b> The source data is a USB descriptor byte stream; mapping it onto a
+ *                       DESC_CONF_T descriptor struct avoids repetitive byte-by-byte field
+ *                       assembly and mirrors the USB specification's descriptor layout.
  */
 int usbh_get_config_descriptor(UDEV_T *udev, uint8_t *desc_buff, int buff_len)
 {
     uint32_t  read_len;
+    /* cppcheck-suppress misra-c2012-11.3 */
     DESC_CONF_T  *conf = (DESC_CONF_T *)desc_buff;
+    uint16_t  request_len;
     int       ret;
 
     /*------------------------------------------------------------------------------------*/
@@ -655,17 +665,18 @@ int usbh_get_config_descriptor(UDEV_T *udev, uint8_t *desc_buff, int buff_len)
         return ret;
     }
 
-    if (conf->wTotalLength > buff_len)
+    if ((int)conf->wTotalLength > buff_len)
     {
         USB_error("Device configuration %d length > %d!\n", conf->wTotalLength, buff_len);
         return USBH_ERR_DATA_OVERRUN;
     }
 
-    read_len = conf->wTotalLength;
+    request_len = conf->wTotalLength;
+    read_len = (uint32_t)request_len;
 
     ret = usbh_ctrl_xfer(udev, REQ_TYPE_IN | REQ_TYPE_STD_DEV | REQ_TYPE_TO_DEV,
                          USB_REQ_GET_DESCRIPTOR,
-                         (uint16_t)(((uint32_t)USB_DT_STANDARD | (uint32_t)USB_DT_CONFIGURATION) << 8U), 0, read_len,
+                         (uint16_t)(((uint32_t)USB_DT_STANDARD | (uint32_t)USB_DT_CONFIGURATION) << 8U), 0, request_len,
                          desc_buff, &read_len, 200);
 
     if (ret < 0)
@@ -718,18 +729,30 @@ int usbh_clear_halt(UDEV_T *udev, uint16_t ep_addr)
                           USBNULL, &read_len, 100);
 }
 
+/**
+ * @brief  Parse a single endpoint descriptor.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+ * <b>Justification:</b> The source data is a USB descriptor byte stream; mapping it onto a
+ *                       DESC_EP_T descriptor struct avoids repetitive byte-by-byte field
+ *                       assembly and mirrors the USB specification's descriptor layout.
+ *                       bLength and remaining-buffer-length are checked before each access.
+ */
 static int  usbh_parse_endpoint(ALT_IFACE_T *alt, int ep_idx, uint8_t *desc_buff, int len)
 {
     DESC_EP_T    *ep_desc = USBNULL;
     int          parsed_len = 0;
-    unsigned int pksz;
+    uint32_t     pksz;
+    uint32_t     transaction_count;
     int          len_tmp = len;
 
     while (len_tmp > 0)
     {
+        /* cppcheck-suppress misra-c2012-11.3 */
         ep_desc = (DESC_EP_T *)&desc_buff[parsed_len];
 
-        if ((len_tmp < ep_desc->bLength) || (ep_desc->bLength < 2))
+        if ((len_tmp < (int)ep_desc->bLength) || (ep_desc->bLength < 2U))
         {
             USB_error("ERR DESCRIPTOR EP LEN [0x%X %d]\n", ep_desc->bDescriptorType, ep_desc->bLength);
             return USBH_ERR_DESCRIPTOR;
@@ -742,8 +765,8 @@ static int  usbh_parse_endpoint(ALT_IFACE_T *alt, int ep_idx, uint8_t *desc_buff
 
         /* unrecognized descriptor */
         USB_vdebug("ignore descriptor 0x%X %d\n", ep_desc->bDescriptorType, ep_desc->bLength);
-        parsed_len += ep_desc->bLength;
-        len_tmp -= ep_desc->bLength;
+        parsed_len += (int)ep_desc->bLength;
+        len_tmp -= (int)ep_desc->bLength;
     }
 
     if (ep_desc == USBNULL)
@@ -757,12 +780,14 @@ static int  usbh_parse_endpoint(ALT_IFACE_T *alt, int ep_idx, uint8_t *desc_buff
     alt->ep[ep_idx].bEndpointAddress = ep_desc->bEndpointAddress;
     alt->ep[ep_idx].bmAttributes     = ep_desc->bmAttributes;
     alt->ep[ep_idx].bInterval        = ep_desc->bInterval;
-    pksz = ep_desc->wMaxPacketSize & 0x07ffU;
-    pksz = pksz * (1U + ((pksz >> 11U) & 3U));
-    alt->ep[ep_idx].wMaxPacketSize   = pksz;
+    pksz = ((uint32_t)ep_desc->wMaxPacketSize & 0x07ffU);
+    transaction_count = 1U + (((uint32_t)ep_desc->wMaxPacketSize >> 11U) & 3U);
+    pksz = pksz * transaction_count;
+
+    alt->ep[ep_idx].wMaxPacketSize   = (uint16_t)pksz;
     alt->ep[ep_idx].hw_pipe          = USBNULL;
 
-    return parsed_len + ep_desc->bLength;
+    return parsed_len + (int)ep_desc->bLength;
 }
 
 /**
@@ -773,6 +798,20 @@ static int  usbh_parse_endpoint(ALT_IFACE_T *alt, int ep_idx, uint8_t *desc_buff
   * @return   Driver registration success or not.
   * @retval   0  Success
   * @retval   USBH_ERR_MEMORY_OUT   Registered drivers have reached MAX_UDEV_DRIVER limitation.
+  *
+  * @static_deviation
+  * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+  * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+  *                       it returns void* by design so it can back any object type. Assigning
+  *                       its return value to IFACE_T* here is the established, project-wide
+  *                       allocator usage pattern.
+  *
+  * @static_deviation
+  * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+  * <b>Justification:</b> The source data is a USB descriptor byte stream; mapping it onto
+  *                       DESC_IF_T / DESC_HDR_T descriptor structs avoids repetitive byte-by-byte
+  *                       field assembly and mirrors the USB specification's descriptor layout.
+  *                       bLength and remaining-buffer-length are checked before each cast/access.
   */
 static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
 {
@@ -787,6 +826,7 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
     int8_t      bDone = 0;
     int8_t      bError = 0;
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     iface = usbh_alloc_mem(sizeof(*iface)); /* create an interface                        */
 
     if (iface == USBNULL)
@@ -797,6 +837,7 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
     iface->udev = udev;
     iface->aif = &iface->alt[0];            /* Default active interface should be the
                                                first found alternative interface          */
+    /* cppcheck-suppress misra-c2012-11.3 */
     iface->if_num = ((DESC_IF_T *)desc_buff)->bInterfaceNumber;
 
     while ((len_tmp > 0) && (bDone == 0))
@@ -804,12 +845,13 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
         /*--------------------------------------------------------------------------------*/
         /* Find the first/next interface descriptor                                       */
         /*--------------------------------------------------------------------------------*/
+        /* cppcheck-suppress misra-c2012-11.3 */
         if_desc = (DESC_IF_T *)&desc_buff[parsed_len];
 
         if (if_desc->bDescriptorType != USB_DT_INTERFACE)
         {
-            parsed_len += if_desc->bLength;
-            len_tmp -= if_desc->bLength;
+            parsed_len += (int)if_desc->bLength;
+            len_tmp -= (int)if_desc->bLength;
             continue;
         }
 
@@ -819,7 +861,7 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
             continue;
         }
 
-        if (if_desc->bNumEndpoints > MAX_EP_PER_IFACE)
+        if (if_desc->bNumEndpoints > (uint8_t)MAX_EP_PER_IFACE)
         {
             USB_error("IF EP LIMITE %d\n", if_desc->bNumEndpoints);
             ret = USBH_ERR_IF_EP_LIMIT;
@@ -829,8 +871,8 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
         }
 
         /* Step over the interface descriptor */
-        parsed_len += if_desc->bLength;
-        len_tmp -= if_desc->bLength;
+        parsed_len += (int)if_desc->bLength;
+        len_tmp -= (int)if_desc->bLength;
         USB_vdebug("Descriptor Found - Interface %d, Alt: %d, num_alt:%d, remaining len: %d\n", if_desc->bInterfaceNumber, if_desc->bAlternateSetting, iface->num_alt, len_tmp);
 
         /*--------------------------------------------------------------------------------*/
@@ -849,9 +891,10 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
         /*--------------------------------------------------------------------------------*/
         while ((len_tmp > 0) && (bDone == 0))
         {
+            /* cppcheck-suppress misra-c2012-11.3 */
             hdr = (DESC_HDR_T *)&desc_buff[parsed_len];
 
-            if ((len_tmp < hdr->bLength) || (hdr->bLength < 2))
+            if ((len_tmp < (int)hdr->bLength) || (hdr->bLength < 2U))
             {
                 USB_error("ERR DESCRIPTOR IF LEN [0x%X %d]\n", hdr->bDescriptorType, hdr->bLength);
                 ret = USBH_ERR_DESCRIPTOR;
@@ -870,8 +913,8 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
             {
                 /* unrecognized descriptor */
                 USB_vdebug("ignore descriptor 0x%X %d\n", hdr->bDescriptorType, hdr->bLength);
-                parsed_len += hdr->bLength;
-                len_tmp -= hdr->bLength;
+                parsed_len += (int)hdr->bLength;
+                len_tmp -= (int)hdr->bLength;
             }
         }
 
@@ -897,7 +940,7 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
         USB_vdebug("Finding %d endpoints of interface %d, alt %d...\n", if_desc->bNumEndpoints, if_desc->bInterfaceNumber, if_desc->bAlternateSetting);
 
         /* parsing all endpoint descriptors */
-        for (i = 0; (i < if_desc->bNumEndpoints) && (bDone == 0); i++)
+        for (i = 0; (i < (int)if_desc->bNumEndpoints) && (bDone == 0); i++)
         {
             ret = usbh_parse_endpoint(&iface->alt[iface->num_alt - 1U], i, &desc_buff[parsed_len], len_tmp);
 
@@ -936,7 +979,7 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
         }
     }
 
-    if ((matched) && (i < MAX_UDEV_DRIVER))
+    if ((matched != 0) && (i < MAX_UDEV_DRIVER))
     {
         iface->driver = _drivers[i];        /* have a driver now */
         iface->next = USBNULL;
@@ -961,21 +1004,33 @@ static int  usbh_parse_interface(UDEV_T *udev, uint8_t *desc_buff, int len)
     return parsed_len;
 }
 
+/**
+ * @brief  Parse a full configuration descriptor and its nested interface descriptors.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+ * <b>Justification:</b> The source data is a USB descriptor byte stream; mapping it onto
+ *                       DESC_CONF_T / DESC_HDR_T descriptor structs avoids repetitive
+ *                       byte-by-byte field assembly and mirrors the USB specification's
+ *                       descriptor layout. bLength and remaining-buffer-length are checked
+ *                       before each cast/access.
+ */
 static int  usbh_parse_configuration(UDEV_T *udev, uint8_t *desc_buff)
 {
+    /* cppcheck-suppress misra-c2012-11.3 */
     const DESC_CONF_T  *config = (const DESC_CONF_T *)desc_buff;
     int    i;
     int    len;
     int    parsed_len;
 
-    len = config->wTotalLength;
+    len = (int)config->wTotalLength;
 
-    parsed_len = config->bLength;
-    len -= config->bLength;
+    parsed_len = (int)config->bLength;
+    len -= (int)config->bLength;
 
     USB_vdebug("Parsing CONFIG =>\n");
 
-    for (i = 0; i < config->bNumInterfaces; i++)
+    for (i = 0; i < (int)config->bNumInterfaces; i++)
     {
         /*
          *  find the next interface descriptor
@@ -983,9 +1038,10 @@ static int  usbh_parse_configuration(UDEV_T *udev, uint8_t *desc_buff)
         while (len >= (int)sizeof(DESC_HDR_T))
         {
             DESC_HDR_T   *hdr;
+            /* cppcheck-suppress misra-c2012-11.3 */
             hdr = (DESC_HDR_T *)&desc_buff[parsed_len];
 
-            if ((hdr->bLength > len) || (hdr->bLength < 2))
+            if (((int)hdr->bLength > len) || (hdr->bLength < 2U))
             {
                 USB_error("ERR DESCRIPTOR CONFIG [%d]\n", hdr->bLength);
                 return USBH_ERR_DESCRIPTOR;
@@ -998,8 +1054,8 @@ static int  usbh_parse_configuration(UDEV_T *udev, uint8_t *desc_buff)
 
             USB_debug("ignore descriptor 0x%X %d\n", hdr->bDescriptorType, hdr->bLength);
 
-            parsed_len += hdr->bLength;
-            len -= hdr->bLength;
+            parsed_len += (int)hdr->bLength;
+            len -= (int)hdr->bLength;
         }
 
         int    ret;
@@ -1041,13 +1097,23 @@ static void print_usb_string(char *lead, uint8_t *str)
     USB_debug("\n");
 }
 #endif
+/**
+ * @brief  Enumerate and connect a newly attached USB device.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to DESC_CONF_T* here is the established, project-wide
+ *                       allocator usage pattern.
+ */
 int  connect_device(UDEV_T *udev)
 {
     DESC_CONF_T  *conf;
     DESC_CONF_T  conf_header; // configer Header
     uint32_t     read_len;
     int          ret;
-    uint16_t     conf_total_len;
+    uint16_t     conf_total_len = 0U;
 
     USB_debug("Connect device =>\n");
 
@@ -1078,7 +1144,7 @@ int  connect_device(UDEV_T *udev)
 
     if (ret < 0)
     {
-        free_dev_address(udev->dev_num);
+        free_dev_address((int)udev->dev_num);
         return ret;
     }
 
@@ -1086,7 +1152,7 @@ int  connect_device(UDEV_T *udev)
     dump_device_descriptor(&udev->descriptor);
 #endif
 
-    if (udev->descriptor.bNumConfigurations != 1)
+    if (udev->descriptor.bNumConfigurations != 1U)
     {
         USB_debug("Warning! This device has multiple configurations [%d]. \n", udev->descriptor.bNumConfigurations);
     }
@@ -1099,29 +1165,30 @@ int  connect_device(UDEV_T *udev)
     if (ret < 0)
     {
         USB_debug("Get config descriptor header failed!\n");
-        free_dev_address(udev->dev_num);
+        free_dev_address((int)udev->dev_num);
         return ret;
     }
 
     conf_total_len = conf_header.wTotalLength;
     USB_debug("Config Descriptor Total Length: %d\n", conf_total_len);
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     conf = (DESC_CONF_T *)usbh_alloc_mem(conf_total_len);
 
     if (conf == USBNULL)
     {
-        free_dev_address(udev->dev_num);
+        free_dev_address((int)udev->dev_num);
         return USBH_ERR_MEMORY_OUT;
     }
 
     udev->cfd_buff = (uint8_t *)conf;
 
     /* Get configuration descriptor again with new device address */
-    ret = usbh_get_config_descriptor(udev, (uint8_t *)conf, conf_total_len);
+    ret = usbh_get_config_descriptor(udev, (uint8_t *)conf, (int)conf_total_len);
 
     if (ret < 0)
     {
-        free_dev_address(udev->dev_num);
+        free_dev_address((int)udev->dev_num);
         return ret;
     }
 
@@ -1159,7 +1226,7 @@ int  connect_device(UDEV_T *udev)
     if (ret < 0)
     {
         USB_debug("Set configuration %d failed!\n", conf->bConfigurationValue);
-        free_dev_address(udev->dev_num);
+        free_dev_address((int)udev->dev_num);
         return ret;
     }
 
@@ -1169,7 +1236,7 @@ int  connect_device(UDEV_T *udev)
     if (ret < 0)
     {
         USB_debug("Parse configuration %d failed!\n", conf->bConfigurationValue);
-        free_dev_address(udev->dev_num);
+        free_dev_address((int)udev->dev_num);
         return ret;
     }
 
@@ -1192,6 +1259,16 @@ int  connect_device(UDEV_T *udev)
     return ret;
 }
 
+/**
+ * @brief  Reset and re-enumerate a USB device already attached to the bus.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+ * <b>Justification:</b> udev->cfd_buff is a raw byte buffer holding the device's previously
+ *                       fetched configuration descriptor; mapping it onto a DESC_CONF_T struct
+ *                       avoids repetitive byte-by-byte field assembly and mirrors the USB
+ *                       specification's descriptor layout.
+ */
 int  usbh_reset_device(UDEV_T *udev)
 {
     IFACE_T      *iface;
@@ -1241,13 +1318,13 @@ int  usbh_reset_device(UDEV_T *udev)
     /*  Set address (use current address)                                                 */
     /*------------------------------------------------------------------------------------*/
     USB_debug("Set Address =>\n");
-    dev_num = udev->dev_num;
+    dev_num = (int)udev->dev_num;
     udev->dev_num = 0;
     /* Issue SET ADDRESS command to set the same device address                           */
     ret = usbh_ctrl_xfer(udev, REQ_TYPE_OUT | REQ_TYPE_STD_DEV | REQ_TYPE_TO_DEV,
-                         USB_REQ_SET_ADDRESS, dev_num, 0, 0,
+                         USB_REQ_SET_ADDRESS, (uint16_t)dev_num, 0, 0,
                          USBNULL, &read_len, 100);
-    udev->dev_num = dev_num;
+    udev->dev_num = (uint8_t)dev_num;
 
     if (ret < 0)
     {
@@ -1272,11 +1349,12 @@ int  usbh_reset_device(UDEV_T *udev)
     /*  Get configuration descriptor                                                      */
     /*------------------------------------------------------------------------------------*/
 
+    /* cppcheck-suppress misra-c2012-11.3 */
     conf = (DESC_CONF_T *)udev->cfd_buff;   /* using the previously allocated buffer      */
     conf_total_len = conf->wTotalLength;
 
     /* Get configuration descriptor again with new device address */
-    ret = usbh_get_config_descriptor(udev, (uint8_t *)conf, conf_total_len);
+    ret = usbh_get_config_descriptor(udev, (uint8_t *)conf, (int)conf_total_len);
 
     if (ret < 0)
     {
@@ -1284,7 +1362,7 @@ int  usbh_reset_device(UDEV_T *udev)
     }
 
     /* Always select the first configuration */
-    ret = usbh_set_configuration(udev, udev->cur_conf);
+    ret = usbh_set_configuration(udev, (uint8_t)udev->cur_conf);
 
     if (ret < 0)
     {
@@ -1317,6 +1395,16 @@ int  usbh_reset_device(UDEV_T *udev)
     return ret;
 }
 
+/**
+ * @brief  Handle removal of a USB device: notify class drivers and release resources.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.3<br>
+ * <b>Justification:</b> udev->cfd_buff is a raw byte buffer holding the device's previously
+ *                       fetched configuration descriptor; mapping it onto a DESC_CONF_T struct
+ *                       avoids repetitive byte-by-byte field assembly and mirrors the USB
+ *                       specification's descriptor layout.
+ */
 void disconnect_device(UDEV_T *udev)
 {
     IFACE_T      *iface;
@@ -1339,7 +1427,7 @@ void disconnect_device(UDEV_T *udev)
     {
         IFACE_T *iface_next = iface->next;
 
-        if (iface->driver && iface->driver->disconnect)
+        if ((iface->driver != USBNULL) && (iface->driver->disconnect != USBNULL))
         {
             iface->driver->disconnect(iface);  // stop application layer first (set flag_streaming = 0)
         }
@@ -1361,6 +1449,7 @@ void disconnect_device(UDEV_T *udev)
 
     if (udev->cfd_buff != USBNULL)
     {
+        /* cppcheck-suppress misra-c2012-11.3 */
         const DESC_CONF_T *conf = (const DESC_CONF_T *)udev->cfd_buff;
         uint16_t total_len = conf->wTotalLength;
         (void)usbh_free_mem(udev->cfd_buff, total_len);
@@ -1368,7 +1457,7 @@ void disconnect_device(UDEV_T *udev)
     }
 
     /* remove device from global device list */
-    free_dev_address(udev->dev_num);
+    free_dev_address((int)udev->dev_num);
     free_device(udev);
 
     (void)usbh_memory_used();
@@ -1410,7 +1499,7 @@ EP_INFO_T *usbh_iface_find_ep(IFACE_T *iface, uint8_t ep_addr, uint8_t dir_type)
 
     if (ep_addr == 0U)      /* find the first EP matched with specified direction and type */
     {
-        for (i = 0; i < aif->ifd->bNumEndpoints; i++)
+        for (i = 0; i < (int)aif->ifd->bNumEndpoints; i++)
         {
             if (((aif->ep[i].bEndpointAddress & EP_ADDR_DIR_MASK) == (dir_type & EP_ADDR_DIR_MASK)) &&
                     ((aif->ep[i].bmAttributes & EP_ATTR_TT_MASK) == (dir_type & EP_ATTR_TT_MASK)))
@@ -1421,7 +1510,7 @@ EP_INFO_T *usbh_iface_find_ep(IFACE_T *iface, uint8_t ep_addr, uint8_t dir_type)
     }
     else                   /* find the EP with specified endpoint address                 */
     {
-        for (i = 0; i < aif->ifd->bNumEndpoints; i++)
+        for (i = 0; i < (int)aif->ifd->bNumEndpoints; i++)
         {
             if (aif->ep[i].bEndpointAddress == ep_addr)
             {
@@ -1492,29 +1581,46 @@ void usbh_dump_ep_info(EP_INFO_T *ep)
     USB_debug("  bmAttributes        = 0x%02x\n", ep->bmAttributes);
     USB_debug("  bInterval           = %d\n",     ep->bInterval);
     USB_debug("  wMaxPacketSize      = %d\n",     ep->wMaxPacketSize);
-    USB_debug("  hw_pipe             = 0x%x\n", (int)ep->hw_pipe);
+    USB_debug("  hw_pipe             = %p\n", ep->hw_pipe);
 }
 
+/// @endcond HIDDEN_SYMBOLS
 /**
  * @brief  Default debug output function for USB Host Library.
  *         Routes output through standard printf (retargeted to UART by application).
  *         This wrapper isolates the library from direct stdio dependency (MISRA C:2012 Rule 21.6).
  * @param[in] fmt  Format string (printf-compatible)
  * @return  Number of characters printed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 17.1<br>
+ * <b>Justification:</b> This wrapper is the single, centralized debug-output entry point used by
+ *                       USB_debug()/USB_DBGMSG() across the whole USB Host stack, so that
+ *                       &lt;stdarg.h&gt; usage stays confined to one function instead of being
+ *                       scattered across every driver/parser file. It is used only for
+ *                       debug/diagnostic output and never participates in USB enumeration,
+ *                       transfer scheduling, descriptor parsing, or class-driver data paths.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 21.6<br>
+ * <b>Justification:</b> vprintf() is required to forward the variadic format string; this usage
+ *                       is confined to this single debug wrapper function in usb_core.c and does
+ *                       not affect USB Host core functional correctness.
  */
-
-// cppcheck-suppress misra-c2012-21.6 ; required for debug output, isolated in single function
 int usbh_printf(const char *fmt, ...)
 {
+    /* cppcheck-suppress misra-c2012-17.1 */
     va_list args;
     int     ret;
 
+    /* cppcheck-suppress misra-c2012-17.1 */
     va_start(args, fmt);
+    /* cppcheck-suppress misra-c2012-21.6 */
     ret = vprintf(fmt, args);
+    /* cppcheck-suppress misra-c2012-17.1 */
     va_end(args);
 
     return ret;
 }
 
 
-/// @endcond HIDDEN_SYMBOLS

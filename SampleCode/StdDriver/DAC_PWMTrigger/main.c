@@ -2,6 +2,7 @@
  * @file     main.c
  * @version  V1.00
  * @brief    Demonstrate how to trigger DAC by PWM.
+ *           This sample code cannot be demonstrated on the M3351xG because it does not have DAC0.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

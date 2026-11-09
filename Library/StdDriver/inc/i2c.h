@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    I2C driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #ifndef __I2C_H__
@@ -105,7 +105,7 @@ extern int32_t g_I2C_i32ErrCode;
  *    @details      When a new status is presented of I2C bus, the SI flag will be set in I2C_CTL register.
  *    \hideinitializer
  */
-#define I2C_WAIT_READY(i2c)     while(!((i2c)->CTL0 & I2C_CTL0_SI_Msk))
+#define I2C_WAIT_READY(i2c)     while(((i2c)->CTL0 & I2C_CTL0_SI_Msk) == 0UL)
 
 /**
  *    @brief        The macro is used to Read I2C Bus Data Register
@@ -443,12 +443,14 @@ __STATIC_INLINE void I2C_STOP(I2C_T *i2c);
 __STATIC_INLINE void I2C_STOP(I2C_T *i2c)
 {
     uint32_t u32TimeOutCount = I2C_TIMEOUT;
-
     (i2c)->CTL0 |= (I2C_CTL0_SI_Msk | I2C_CTL0_STO_Msk);
 
-    while (i2c->CTL0 & I2C_CTL0_STO_Msk)
+    while ((i2c->CTL0 & I2C_CTL0_STO_Msk) != 0UL)
     {
-        if (--u32TimeOutCount == 0) break;
+        if (--u32TimeOutCount == 0UL)
+        {
+            break;
+        }
     }
 }
 

@@ -4,11 +4,13 @@
  * @brief    USBD driver source file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
 #include "NuMicro.h"
+
+#define USBNULL                ((void*)0)                 ///< For USB Library Usage: USBNULL pointer
 
 #ifdef __cplusplus
 extern "C"
@@ -35,8 +37,8 @@ volatile uint8_t g_usbd_RemoteWakeupEn = 0U;  /*!< Remote wake up function enabl
 /**
  * @cond HIDDEN_SYMBOLS
  */
-static uint8_t *g_usbd_CtrlInPointer = ((void *)0);
-static uint8_t *g_usbd_CtrlOutPointer = ((void *)0);
+static uint8_t *g_usbd_CtrlInPointer = USBNULL;
+static uint8_t *g_usbd_CtrlOutPointer = USBNULL;
 static volatile uint32_t g_usbd_CtrlInSize = 0UL;
 static volatile uint32_t g_usbd_CtrlOutSize = 0UL;
 static volatile uint32_t g_usbd_CtrlOutSizeLimit = 0UL;
@@ -49,10 +51,10 @@ static volatile uint8_t g_usbd_CtrlInZeroFlag = 0U;
 
 static const S_USBD_INFO_T *g_usbd_sInfo;                         /*!< A pointer for USB information structure */
 
-VENDOR_REQ g_usbd_pfnVendorRequest       = ((void *)0);    /*!< USB Vendor Request Functional Pointer */
-CLASS_REQ g_usbd_pfnClassRequest         = ((void *)0);    /*!< USB Class Request Functional Pointer */
-SET_INTERFACE_REQ g_usbd_pfnSetInterface = ((void *)0);    /*!< USB Set Interface Functional Pointer */
-SET_CONFIG_CB g_usbd_pfnSetConfigCallback = ((void *)0);   /*!< USB Set configuration callback function pointer */
+VENDOR_REQ g_usbd_pfnVendorRequest       = USBNULL;        /*!< USB Vendor Request Functional Pointer */
+CLASS_REQ g_usbd_pfnClassRequest         = USBNULL;        /*!< USB Class Request Functional Pointer */
+SET_INTERFACE_REQ g_usbd_pfnSetInterface = USBNULL;        /*!< USB Set Interface Functional Pointer */
+SET_CONFIG_CB g_usbd_pfnSetConfigCallback = USBNULL;       /*!< USB Set configuration callback function pointer */
 uint32_t g_u32EpStallLock                = 0UL;            /*!< Bit map flag to lock specified EP when SET_FEATURE */
 
 /**
@@ -148,7 +150,7 @@ void USBD_ProcessSetupPacket(void)
 
         case REQ_CLASS:
         {
-            if (g_usbd_pfnClassRequest != ((void *)0))
+            if (g_usbd_pfnClassRequest != USBNULL)
             {
                 g_usbd_pfnClassRequest();
             }
@@ -158,7 +160,7 @@ void USBD_ProcessSetupPacket(void)
 
         case REQ_VENDOR:
         {
-            if (g_usbd_pfnVendorRequest != ((void *)0))
+            if (g_usbd_pfnVendorRequest != USBNULL)
             {
                 g_usbd_pfnVendorRequest();
             }
@@ -191,10 +193,14 @@ void USBD_GetDescriptor(void)
     uint32_t u32Len;
 
     g_usbd_CtrlInZeroFlag = (uint8_t)0UL;
-    u32Len = 0UL;
     u32Len = g_usbd_SetupPacket[7];
     u32Len <<= 8UL;
     u32Len += g_usbd_SetupPacket[6];
+
+    if (g_usbd_CtrlMaxPktSize == 0UL)
+    {
+        g_usbd_CtrlMaxPktSize = 8UL;
+    }
 
     switch (g_usbd_SetupPacket[3])
     {
@@ -231,7 +237,7 @@ void USBD_GetDescriptor(void)
         /* Get BOS Descriptor */
         case DESC_BOS:
         {
-            if (g_usbd_sInfo->gu8BosDesc == ((void *)0))
+            if (g_usbd_sInfo->gu8BosDesc == USBNULL)
             {
                 USBD_SET_EP_STALL(EP0);
                 USBD_SET_EP_STALL(EP1);
@@ -328,7 +334,7 @@ void USBD_StandardRequest(void)
     static uint32_t s_usbd_UsbConfig = 0UL;
     static uint32_t s_usbd_UsbAltInterface = 0UL;
     /* clear global variables for new request */
-    g_usbd_CtrlInPointer = ((void *)0);
+    g_usbd_CtrlInPointer = USBNULL;
     g_usbd_CtrlInSize = 0UL;
 
     if ((g_usbd_SetupPacket[0] & 0x80UL) == 0x80UL)   /* request data transfer direction */
@@ -347,14 +353,14 @@ void USBD_StandardRequest(void)
                 USBD_SET_DATA1(EP0);
                 USBD_SET_PAYLOAD_LEN(EP0, 1UL);
                 /* Status stage */
-                USBD_PrepareCtrlOut(0, 0UL);
+                USBD_PrepareCtrlOut(USBNULL, 0UL);
                 break;
             }
 
             case GET_DESCRIPTOR:
             {
                 USBD_GetDescriptor();
-                USBD_PrepareCtrlOut(0, 0UL); /* For status stage */
+                USBD_PrepareCtrlOut(USBNULL, 0UL); /* For status stage */
                 break;
             }
 
@@ -367,7 +373,7 @@ void USBD_StandardRequest(void)
                 USBD_SET_DATA1(EP0);
                 USBD_SET_PAYLOAD_LEN(EP0, 1UL);
                 /* Status stage */
-                USBD_PrepareCtrlOut(0, 0UL);
+                USBD_PrepareCtrlOut(USBNULL, 0UL);
                 break;
             }
 
@@ -405,7 +411,7 @@ void USBD_StandardRequest(void)
                     uint8_t ep = (uint8_t)(g_usbd_SetupPacket[4] & 0xFUL);
 
                     addr = USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0);
-                    M8(addr) = (uint8_t)(USBD_GetStall(ep) ? 1UL : 0UL);
+                    M8(addr) = (uint8_t)((USBD_GetStall(ep) != 0UL) ? 1UL : 0UL);
                 }
                 else
                 {
@@ -418,7 +424,7 @@ void USBD_StandardRequest(void)
                 USBD_SET_DATA1(EP0);
                 USBD_SET_PAYLOAD_LEN(EP0, 2UL);
                 /* Status stage */
-                USBD_PrepareCtrlOut(0, 0UL);
+                USBD_PrepareCtrlOut(USBNULL, 0UL);
                 break;
             }
 
@@ -484,7 +490,7 @@ void USBD_StandardRequest(void)
             {
                 s_usbd_UsbConfig = g_usbd_SetupPacket[2];
 
-                if (g_usbd_pfnSetConfigCallback)
+                if (g_usbd_pfnSetConfigCallback != USBNULL)
                 {
                     g_usbd_pfnSetConfigCallback();
                 }
@@ -521,7 +527,7 @@ void USBD_StandardRequest(void)
             {
                 s_usbd_UsbAltInterface = g_usbd_SetupPacket[2];
 
-                if (g_usbd_pfnSetInterface != ((void *)0))
+                if (g_usbd_pfnSetInterface != USBNULL)
                 {
                     g_usbd_pfnSetInterface(s_usbd_UsbAltInterface);
                 }
@@ -562,7 +568,7 @@ void USBD_PrepareCtrlIn(uint8_t pu8Buf[], uint32_t u32Size)
     if (u32Size > u32CtrlMaxPktSize)
     {
         /* Data size > MXPLD */
-        g_usbd_CtrlInPointer = (uint8_t *)((uintptr_t)pu8Buf + u32CtrlMaxPktSize);
+        g_usbd_CtrlInPointer = &pu8Buf[u32CtrlMaxPktSize];
         g_usbd_CtrlInSize = u32Size - u32CtrlMaxPktSize;
         USBD_SET_DATA1(EP0);
         addr = USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0);
@@ -572,7 +578,7 @@ void USBD_PrepareCtrlIn(uint8_t pu8Buf[], uint32_t u32Size)
     else
     {
         /* Data size <= MXPLD */
-        g_usbd_CtrlInPointer = ((void *)0);
+        g_usbd_CtrlInPointer = USBNULL;
         g_usbd_CtrlInSize = 0UL;
         USBD_SET_DATA1(EP0);
         addr = USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0);
@@ -595,7 +601,7 @@ void USBD_CtrlIn(void)
 {
     uint32_t addr;
 
-    if (g_usbd_CtrlInSize)
+    if (g_usbd_CtrlInSize != 0UL)
     {
         uint32_t u32CtrlMaxPktSize = g_usbd_CtrlMaxPktSize;
 
@@ -606,7 +612,7 @@ void USBD_CtrlIn(void)
             addr = USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0);
             USBD_MemCopy((uint8_t *)addr, (uint8_t *)g_usbd_CtrlInPointer, u32CtrlMaxPktSize);
             USBD_SET_PAYLOAD_LEN(EP0, u32CtrlMaxPktSize);
-            g_usbd_CtrlInPointer = (uint8_t *)((uintptr_t)g_usbd_CtrlInPointer + u32CtrlMaxPktSize);
+            g_usbd_CtrlInPointer = &g_usbd_CtrlInPointer[u32CtrlMaxPktSize];
             g_usbd_CtrlInSize -= u32CtrlMaxPktSize;
         }
         else
@@ -615,7 +621,7 @@ void USBD_CtrlIn(void)
             addr = USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0);
             USBD_MemCopy((uint8_t *)addr, (uint8_t *)g_usbd_CtrlInPointer, g_usbd_CtrlInSize);
             USBD_SET_PAYLOAD_LEN(EP0, g_usbd_CtrlInSize);
-            g_usbd_CtrlInPointer = ((void *)0);
+            g_usbd_CtrlInPointer = USBNULL;
             g_usbd_CtrlInSize = 0UL;
         }
     }
@@ -633,7 +639,7 @@ void USBD_CtrlIn(void)
         }
 
         /* For the case of data size is integral times maximum packet size */
-        if (g_usbd_CtrlInZeroFlag)
+        if (g_usbd_CtrlInZeroFlag != 0U)
         {
             USBD_SET_PAYLOAD_LEN(EP0, 0UL);
             g_usbd_CtrlInZeroFlag = (uint8_t)0UL;
@@ -681,7 +687,7 @@ void USBD_CtrlOut(void)
         u32Size = USBD_GET_PAYLOAD_LEN(EP1);
         addr = USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP1);
         USBD_MemCopy((uint8_t *)g_usbd_CtrlOutPointer, (uint8_t *)addr, u32Size);
-        g_usbd_CtrlOutPointer = (uint8_t *)((uintptr_t)g_usbd_CtrlOutPointer + u32Size);
+        g_usbd_CtrlOutPointer = &g_usbd_CtrlOutPointer[u32Size];
         g_usbd_CtrlOutSize += u32Size;
 
         if (g_usbd_CtrlOutSize < u32CtrlOutSizeLimit)
@@ -706,9 +712,9 @@ void USBD_SwReset(void)
     uint32_t i;
 
     /* Reset all variables for protocol */
-    g_usbd_CtrlInPointer = ((void *)0);
+    g_usbd_CtrlInPointer = USBNULL;
     g_usbd_CtrlInSize = 0UL;
-    g_usbd_CtrlOutPointer = ((void *)0);
+    g_usbd_CtrlOutPointer = USBNULL;
     g_usbd_CtrlOutSize = 0UL;
     g_usbd_CtrlOutSizeLimit = 0UL;
     g_u32EpStallLock = 0UL;
@@ -716,7 +722,7 @@ void USBD_SwReset(void)
 
     for (i = 0UL; i < USBD_MAX_EP; i++)
     {
-        if (!USBD_IS_DB_MODE(i))
+        if (USBD_IS_DB_MODE(i) == 0UL)
         {
             /* Reset PID DATA0 */
             USBD->EP[i].CFG &= ~USBD_CFG_DSQSYNC_Msk;
@@ -776,6 +782,93 @@ void USBD_SetConfigCallback(SET_CONFIG_CB pfnSetConfigCallback)
 void USBD_LockEpStall(uint32_t u32EpBitmap)
 {
     g_u32EpStallLock = u32EpBitmap;
+}
+
+/**
+  * @brief       Set USB endpoint stall state
+  *
+  * @param[in]   epnum  USB endpoint number
+  *
+  * @return      None
+  *
+  * @details     Set USB endpoint stall state. Endpoint will respond STALL token automatically.
+  *
+  */
+void USBD_SetStall(uint8_t epnum)
+{
+    uint32_t i;
+
+    for (i = 0UL; i < USBD_MAX_EP; i++)
+    {
+        uint32_t u32CfgAddr = (uint32_t)(i << 4UL) + (uint32_t)&USBD->EP[0].CFG; /* USBD_CFG0 */
+        uint32_t u32Cfg = *((__IO uint32_t *)(u32CfgAddr));
+
+        if ((u32Cfg & 0xFUL) == (uint32_t)epnum)
+        {
+            u32CfgAddr = (uint32_t)(i << 4UL) + (uint32_t)&USBD->EP[0].CFGP; /* USBD_CFGP0 */
+            u32Cfg = *((__IO uint32_t *)(u32CfgAddr));
+
+            *((__IO uint32_t *)(u32CfgAddr)) = (u32Cfg | USBD_CFGP_SSTALL);
+            break;
+        }
+    }
+}
+
+/**
+  * @brief       Clear USB endpoint stall state
+  *
+  * @param[in]   epnum  USB endpoint number
+  *
+  * @return      None
+  *
+  * @details     Clear USB endpoint stall state. Endpoint will respond ACK/NAK token.
+  *
+  */
+void USBD_ClearStall(uint8_t epnum)
+{
+    uint32_t i;
+
+    for (i = 0UL; i < USBD_MAX_EP; i++)
+    {
+        uint32_t u32CfgAddr = (uint32_t)(i << 4UL) + (uint32_t)&USBD->EP[0].CFG; /* USBD_CFG0 */
+        uint32_t u32Cfg = *((__IO uint32_t *)(u32CfgAddr));
+
+        if ((u32Cfg & 0xFUL) == (uint32_t)epnum)
+        {
+            u32CfgAddr = (uint32_t)(i << 4UL) + (uint32_t)&USBD->EP[0].CFGP; /* USBD_CFGP0 */
+            u32Cfg = *((__IO uint32_t *)(u32CfgAddr));
+
+            *((__IO uint32_t *)(u32CfgAddr)) = (u32Cfg & ~USBD_CFGP_SSTALL);
+            break;
+        }
+    }
+}
+
+/**
+  * @brief       Get USB endpoint stall state
+  *
+  * @param[in]   epnum  USB endpoint number
+  *
+  * @retval      0      USB endpoint is not stalled.
+  * @retval      1      USB endpoint is stalled.
+  * @retval      0xFF   Endpoint number not found.
+  *
+  * @details     Find the configuration for the specified endpoint number and return its stall state.
+  *
+  */
+uint32_t USBD_GetStall(uint8_t epnum)
+{
+    uint32_t i;
+
+    for (i = 0UL; i < USBD_MAX_EP; i++)
+    {
+        if ((USBD->EP[i].CFG & 0xFUL) == (uint32_t)epnum)
+        {
+            return ((USBD->EP[i].CFGP & USBD_CFGP_SSTALL) != 0U) ? 1UL : 0UL;
+        }
+    }
+
+    return 0xFFUL;
 }
 
 /** @} end of group USBD_EXPORTED_FUNCTIONS */

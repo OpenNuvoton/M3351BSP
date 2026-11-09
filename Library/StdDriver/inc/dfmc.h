@@ -2,6 +2,7 @@
  * @file     dfmc.h
  * @version  V1.00
  * @brief    DFMC driver header file
+ * @note     DFMC is not supported on M3351xG.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
@@ -295,25 +296,29 @@ extern int32_t  g_DFMC_i32ErrCode;
   */
 __STATIC_INLINE uint32_t DFMC_ReadCID(void)
 {
-    int32_t i32TimeOutCnt = DFMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = DFMC_TIMEOUT_READ;
 
     g_DFMC_i32ErrCode = DFMC_OK;
     DFMC->ISPCMD  = DFMC_ISPCMD_READ_CID;           /* Set ISP Command Code */
-    DFMC->ISPADDR = 0x0U;                           /* Must keep 0x0 when read CID */
+    DFMC->ISPADDR = 0x0UL;                          /* Must keep 0x0 when read CID */
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;          /* Trigger to start ISP procedure */
 
 #if defined (ISBEN) && (ISBEN == 1)
     __ISB();                                        /* To make sure ISP/CPU be Synchronized */
 #endif
 
-    while (i32TimeOutCnt-- > 0)
+    while (u32TimeOutCnt > 0UL)
     {
-        if ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) == 0U)   /* Waiting for ISP Done */
+        if ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) == 0UL)   /* Waiting for ISP Done */
+        {
             return DFMC->ISPDAT;
+        }
+
+        u32TimeOutCnt--;
     }
 
     g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-    return 0xFFFFFFFFU;
+    return 0xFFFFFFFFUL;
 }
 
 /**
@@ -327,25 +332,29 @@ __STATIC_INLINE uint32_t DFMC_ReadCID(void)
   */
 __STATIC_INLINE uint32_t DFMC_ReadPID(void)
 {
-    int32_t i32TimeOutCnt = DFMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = DFMC_TIMEOUT_READ;
 
     g_DFMC_i32ErrCode = DFMC_OK;
     DFMC->ISPCMD  = DFMC_ISPCMD_READ_DID;           /* Set ISP Command Code */
-    DFMC->ISPADDR = 0x04U;                          /* Must keep 0x4 when read PID */
+    DFMC->ISPADDR = 0x04UL;                         /* Must keep 0x4 when read PID */
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;          /* Trigger to start ISP procedure */
 
 #if defined (ISBEN) && (ISBEN == 1)
     __ISB();                                        /* To make sure ISP/CPU be Synchronized */
 #endif
 
-    while (i32TimeOutCnt-- > 0)
+    while (u32TimeOutCnt > 0UL)
     {
-        if ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) == 0U)   /* Waiting for ISP Done */
+        if ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) == 0UL)   /* Waiting for ISP Done */
+        {
             return DFMC->ISPDAT;
+        }
+
+        u32TimeOutCnt--;
     }
 
     g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-    return 0xFFFFFFFFU;
+    return 0xFFFFFFFFUL;
 }
 
 /*---------------------------------------------------------------------------------------------------------*/

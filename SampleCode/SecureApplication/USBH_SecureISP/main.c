@@ -4,6 +4,8 @@
  * @brief    Demonstrate how to initialize a SecureISP server mode via
  *           USB host connected to SecureISPDemo.
  *           This sample code needs to work with SecureISPDemo sample code.
+ * @note     This sample code cannot execute on M3351xG because the
+ *           CRYPTO AES function is not supported on M3351xG.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

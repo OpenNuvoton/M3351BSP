@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    SYS driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 #ifndef __SYS_H__
@@ -2381,7 +2381,10 @@ __STATIC_INLINE void SYS_UnlockReg(void)
         SYS->REGLCTL = 0x16UL;
         SYS->REGLCTL = 0x88UL;
 
-        if (--u32TimeOutCount == 0) break;
+        if (--u32TimeOutCount == 0UL)
+        {
+            break;
+        }
     } while (SYS->REGLCTL == 0UL);
 }
 

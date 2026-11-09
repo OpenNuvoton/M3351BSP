@@ -110,7 +110,7 @@ void EADC_FunctionTest()
         if (u8Option == '1')
         {
             /* Set input mode as single-end and enable the A/D converter */
-            EADC_Open(EADC0, EADC_CTL_DIFFEN_SINGLE_END);
+            EADC_Open(EADC0, 0);
 
             /* To decrease the effect of electrical random noise */
             EADC_Calibration(EADC0);

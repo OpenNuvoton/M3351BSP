@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    GPIO driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include "NuMicro.h"
@@ -111,7 +111,7 @@ void GPIO_SetSlewCtl(GPIO_T *port, uint32_t u32PinMask, uint32_t u32Mode)
 
     for (i = 0UL; i < GPIO_PIN_MAX; i++)
     {
-        if (u32PinMask & (1UL << i))
+        if ((u32PinMask & (1UL << i)) != 0UL)
         {
             port->SLEWCTL = (port->SLEWCTL & ~(0x3UL << (i << 1))) | (u32Mode << (i << 1));
         }
@@ -141,7 +141,7 @@ void GPIO_SetPullCtl(GPIO_T *port, uint32_t u32PinMask, uint32_t u32Mode)
 
     for (i = 0UL; i < GPIO_PIN_MAX; i++)
     {
-        if (u32PinMask & (1UL << i))
+        if ((u32PinMask & (1UL << i)) != 0UL)
         {
             port->PUSEL = (port->PUSEL & ~(0x3UL << (i << 1))) | (u32Mode << (i << 1));
         }

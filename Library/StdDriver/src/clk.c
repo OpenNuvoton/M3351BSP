@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    CLK driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #include "NuMicro.h"
@@ -35,7 +35,7 @@ static uint32_t GetPLLClockFreq(void)
 
     u32PllReg = CLK->PLLCTL;
 
-    if (u32PllReg & (CLK_PLLCTL_PD_Msk | CLK_PLLCTL_OE_Msk))
+    if ((u32PllReg & (CLK_PLLCTL_PD_Msk | CLK_PLLCTL_OE_Msk)) != 0UL)
     {
         u32PllFreq = 0UL;       /* PLL is in power down mode or fix low */
     }
@@ -44,7 +44,7 @@ static uint32_t GetPLLClockFreq(void)
         uint32_t u32FIN;
 
         /* PLL source clock */
-        if (u32PllReg & CLK_PLLCTL_PLLSRC_Msk)
+        if ((u32PllReg & CLK_PLLCTL_PLLSRC_Msk) != 0UL)
         {
             u32FIN = (__HIRC >> 2);  /* PLL source clock from HIRC/4 */
         }
@@ -54,7 +54,7 @@ static uint32_t GetPLLClockFreq(void)
         }
 
         /* Calculate PLL frequency */
-        if (u32PllReg & CLK_PLLCTL_BP_Msk)
+        if ((u32PllReg & CLK_PLLCTL_BP_Msk) != 0UL)
         {
             u32PllFreq = u32FIN;  /* PLL is in bypass mode */
         }
@@ -63,14 +63,32 @@ static uint32_t GetPLLClockFreq(void)
             uint32_t u32NF;
             uint32_t u32NR;
             uint32_t u32NO;
+            uint32_t u32Div;
+            uint32_t u32Mul;
+            uint32_t u32Q;
+            uint32_t u32R;
+            uint32_t u32PllTmp;
 
             /* PLL is output enabled in normal work mode */
             u32NO = au32NoTbl[((u32PllReg & CLK_PLLCTL_OUTDIV_Msk) >> CLK_PLLCTL_OUTDIV_Pos)];
             u32NF = ((u32PllReg & CLK_PLLCTL_FBDIV_Msk) >> CLK_PLLCTL_FBDIV_Pos) + 2UL;
             u32NR = ((u32PllReg & CLK_PLLCTL_INDIV_Msk) >> CLK_PLLCTL_INDIV_Pos) + 1UL;
 
-            /* u32FIN is shifted 2 bits to avoid overflow */
-            u32PllFreq = (((u32FIN >> 2) * (u32NF << 1)) / (u32NR * u32NO) << 2);
+            /* Avoiding overflow. (a*b)/d is decomposed into a*(b/d) + (a*(b%d))/d. */
+            u32Div = u32NR * u32NO;
+            u32Mul = (u32NF << 1U);
+            u32Q = u32Mul / u32Div;
+            u32R = u32Mul % u32Div;
+            u32PllTmp = ((u32FIN >> 2U) * u32Q) + (((u32FIN >> 2U) * u32R) / u32Div);
+
+            if (u32PllTmp <= (FREQ_320MHZ >> 2U))
+            {
+                u32PllFreq = (u32PllTmp << 2U);
+            }
+            else
+            {
+                u32PllFreq = 0UL;
+            }
         }
     }
 
@@ -150,7 +168,7 @@ void CLK_PowerDown(void)
     __WFI();
 
     /* Restore SysTick interrupt and HIRC auto trim setting */
-    if (u32SysTickTICKINT)
+    if (u32SysTickTICKINT != 0UL)
     {
         SysTick->CTRL |= SysTick_CTRL_TICKINT_Msk;
     }
@@ -188,7 +206,7 @@ uint32_t CLK_GetHXTFreq(void)
 {
     uint32_t u32Freq;
 
-    if (CLK->PWRCTL & CLK_PWRCTL_HXTEN_Msk)
+    if ((CLK->PWRCTL & CLK_PWRCTL_HXTEN_Msk) != 0UL)
     {
         u32Freq = __HXT;
     }
@@ -211,7 +229,7 @@ uint32_t CLK_GetLXTFreq(void)
 {
     uint32_t u32Freq;
 
-    if (CLK->PWRCTL & CLK_PWRCTL_LXTEN_Msk)
+    if ((CLK->PWRCTL & CLK_PWRCTL_LXTEN_Msk) != 0UL)
     {
         u32Freq = __LXT;
     }
@@ -401,7 +419,7 @@ uint32_t CLK_SetCoreClock(uint32_t u32Hclk)
     CLK->CLKDIV0 &= (~CLK_CLKDIV0_HCLKDIV_Msk);
 
     /* Configure PLL setting if HXT clock is stable */
-    if (CLK->STATUS & CLK_STATUS_HXTSTB_Msk)
+    if ((CLK->STATUS & CLK_STATUS_HXTSTB_Msk) != 0UL)
     {
         u32HclkTmp = CLK_EnablePLL(CLK_PLLCTL_PLLSRC_HXT, u32HclkTmp);
     }
@@ -457,10 +475,6 @@ void CLK_SetHCLK(uint32_t u32ClkSrc, uint32_t u32ClkDiv)
 
     FMC->CYCCTL = (FMC->CYCCTL & (~FMC_CYCCTL_CYCLE_Msk)) | (8UL);
     CLK->CLKSEL0 |= CLK_CLKSEL0_HCLKSEL_Msk;
-    FMC->CYCCTL = (FMC->CYCCTL & (~FMC_CYCCTL_CYCLE_Msk)) | (2UL);
-
-    /* Set Flash Access Cycle to 8 for safe */
-    FMC->CYCCTL = (FMC->CYCCTL & (~FMC_CYCCTL_CYCLE_Msk)) | (8UL);
 
     /* Apply new Divider */
     CLK->CLKDIV0 = (CLK->CLKDIV0 & (~CLK_CLKDIV0_HCLKDIV_Msk)) | u32ClkDiv;
@@ -704,7 +718,7 @@ void CLK_SetModuleClock(uint32_t u32ModuleIdx, uint32_t u32ClkSrc, uint32_t u32C
             {
                 if (MODULE_CLKDIV_Msk(u32ModuleIdx) != MODULE_NoMsk)
                 {
-                    const uint32_t au32DivTbl[3] = {0x0UL, 0x4UL, 0x8UL};                /* CLK_CLKDIV0~2 */
+                    const uint32_t au32DivTbl[4] = {0x0UL, 0x4UL, 0x8UL, 0x0UL};                /* CLK_CLKDIV0~2 */
                     uint32_t u32Div = 0UL;
 
                     /* Get clock divider control register address */
@@ -712,8 +726,9 @@ void CLK_SetModuleClock(uint32_t u32ModuleIdx, uint32_t u32ClkSrc, uint32_t u32C
                     /* Apply new divider */
                     M32(u32Div) = (M32(u32Div) & (~(MODULE_CLKDIV_Msk(u32ModuleIdx) << MODULE_CLKDIV_Pos(u32ModuleIdx)))) | u32ClkDiv;
                 }
+
+                break;
             }
-            break;
         }
 
         /* Configure clock source */
@@ -1122,11 +1137,8 @@ uint32_t CLK_EnablePLL(uint32_t u32PllClkSrc, uint32_t u32PllFreq)
         }
     }
 
-    if (u32PllClk != 0UL)
-    {
-        /* Wait for PLL clock stable */
-        (void)CLK_WaitClockReady(CLK_STATUS_PLLSTB_Msk);
-    }
+    /* Wait for PLL clock stable */
+    (void)CLK_WaitClockReady(CLK_STATUS_PLLSTB_Msk);
 
     /* Return actual PLL output clock frequency */
     return u32PllClk;
@@ -1166,7 +1178,7 @@ uint32_t CLK_WaitClockReady(uint32_t u32ClkMask)
 
     while ((CLK->STATUS & u32ClkMask) != u32ClkMask)
     {
-        if (--u32TimeOutCnt == 0)
+        if (--u32TimeOutCnt == 0U)
         {
             u32Ret = 0U;
             break;
@@ -1296,21 +1308,21 @@ void CLK_EnableSPDWKPin(uint32_t u32Port, uint32_t u32Pin, uint32_t u32TriggerTy
     u32tmpAddr = (uint32_t)&CLK->PASWKCTL;
     u32tmpAddr += (0x4UL * u32Port);
 
-    u32tmpVal = inpw((uint32_t *)u32tmpAddr);
+    u32tmpVal = M32(u32tmpAddr);
 
-    if (u32TriggerType & (CLK_SPDWKPIN0_RISING | CLK_SPDWKPIN0_FALLING))
+    if ((u32TriggerType & (CLK_SPDWKPIN0_RISING | CLK_SPDWKPIN0_FALLING)) != 0UL)
     {
         u32tmpVal = (u32tmpVal & ~(CLK_PASWKCTL_WKPSEL0_Msk | CLK_PASWKCTL_PRWKEN0_Msk | CLK_PASWKCTL_PFWKEN0_Msk | CLK_PASWKCTL_DBEN0_Msk | CLK_PASWKCTL_WKEN0_Msk)) |
                     (u32Pin << CLK_PASWKCTL_WKPSEL0_Pos) | u32TriggerType | u32DebounceEn | CLK_SPDWKPIN0_ENABLE;
     }
 
-    if (u32TriggerType & (CLK_SPDWKPIN1_RISING | CLK_SPDWKPIN1_FALLING))
+    if ((u32TriggerType & (CLK_SPDWKPIN1_RISING | CLK_SPDWKPIN1_FALLING)) != 0UL)
     {
         u32tmpVal = (u32tmpVal & ~(CLK_PASWKCTL_WKPSEL1_Msk | CLK_PASWKCTL_PRWKEN1_Msk | CLK_PASWKCTL_PFWKEN1_Msk | CLK_PASWKCTL_DBEN1_Msk | CLK_PASWKCTL_WKEN1_Msk)) |
                     (u32Pin << CLK_PASWKCTL_WKPSEL1_Pos) | u32TriggerType | u32DebounceEn | CLK_SPDWKPIN1_ENABLE;
     }
 
-    outpw((uint32_t *)u32tmpAddr, u32tmpVal);
+    M32(u32tmpAddr) = u32tmpVal;
 }
 
 /**
@@ -1397,7 +1409,7 @@ uint32_t CLK_GetModuleClockSource(uint32_t u32ModuleIdx)
         u32TmpAddr = (uint32_t)&CLK->CLKSEL0 + (au32SelTbl[MODULE_CLKSEL(u32ModuleIdx)]);
 
         /* Get clock source selection setting */
-        u32TmpVal = ((inpw((uint32_t *)u32TmpAddr) & (MODULE_CLKSEL_Msk(u32ModuleIdx) << MODULE_CLKSEL_Pos(u32ModuleIdx))) >> MODULE_CLKSEL_Pos(u32ModuleIdx));
+        u32TmpVal = ((M32(u32TmpAddr) & (MODULE_CLKSEL_Msk(u32ModuleIdx) << MODULE_CLKSEL_Pos(u32ModuleIdx))) >> MODULE_CLKSEL_Pos(u32ModuleIdx));
     }
     else
     {
@@ -1449,15 +1461,15 @@ uint32_t CLK_GetModuleClockDivider(uint32_t u32ModuleIdx)
         /* Others */
         default:
         {
-            const uint32_t au32DivTbl[3] = {0x0UL, 0x4UL, 0x8UL}; /* CLK_CLKDIV0~2 */
+            const uint32_t au32DivTbl[4] = {0x0UL, 0x4UL, 0x8UL, 0x0UL}; /* CLK_CLKDIV0~2 */
             uint32_t u32DivAddr = 0UL;
 
             /* Get clock divider control register address */
             u32DivAddr = (uint32_t)&CLK->CLKDIV0 + (au32DivTbl[MODULE_CLKDIV(u32ModuleIdx)]);
             /* Get clock divider number setting */
-            u32DivVal = ((inpw((uint32_t *)u32DivAddr) & (MODULE_CLKDIV_Msk(u32ModuleIdx) << MODULE_CLKDIV_Pos(u32ModuleIdx))) >> MODULE_CLKDIV_Pos(u32ModuleIdx));
+            u32DivVal = ((M32(u32DivAddr) & (MODULE_CLKDIV_Msk(u32ModuleIdx) << MODULE_CLKDIV_Pos(u32ModuleIdx))) >> MODULE_CLKDIV_Pos(u32ModuleIdx));
+            break;
         }
-        break;
     }
 
     return u32DivVal;

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library exported header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef  _USBH_LIB_H_
 #define  _USBH_LIB_H_
@@ -167,7 +167,7 @@ extern int32_t  usbh_cdc_set_line_coding(struct cdc_dev_t *cdev, struct line_cod
 extern int32_t  usbh_cdc_set_control_line_state(struct cdc_dev_t *cdev, int active_carrier, int DTE_present);
 extern int32_t  usbh_cdc_start_polling_status(struct cdc_dev_t *cdev, CDC_CB_FUNC *func);
 extern int32_t  usbh_cdc_start_to_receive_data(struct cdc_dev_t *cdev, CDC_CB_FUNC *func);
-extern int32_t  usbh_cdc_send_data(struct cdc_dev_t *cdev, uint8_t *buff, int buff_len);
+extern int32_t  usbh_cdc_send_data(struct cdc_dev_t *cdev, uint8_t *buff, uint32_t buff_len);
 
 /*------------------------------------------------------------------*/
 /*                                                                  */
@@ -176,9 +176,9 @@ extern int32_t  usbh_cdc_send_data(struct cdc_dev_t *cdev, uint8_t *buff, int bu
 /*------------------------------------------------------------------*/
 extern void     usbh_hid_init(void);
 extern struct usbhid_dev *usbh_hid_get_device_list(void);
-extern int32_t  usbh_hid_get_report_descriptor(struct usbhid_dev *hdev, uint8_t *desc_buf, int buf_max_len);
-extern int32_t  usbh_hid_get_report(struct usbhid_dev *hdev, int rtp_typ, int rtp_id, uint8_t *data, int len);
-extern int32_t  usbh_hid_set_report(struct usbhid_dev *hdev, int rtp_typ, int rtp_id, uint8_t *data, int len);
+extern int32_t  usbh_hid_get_report_descriptor(struct usbhid_dev *hdev, uint8_t *desc_buf, uint16_t buf_max_len);
+extern int32_t  usbh_hid_get_report(struct usbhid_dev *hdev, int rtp_typ, int rtp_id, uint8_t *data, uint16_t len);
+extern int32_t  usbh_hid_set_report(struct usbhid_dev *hdev, int rtp_typ, int rtp_id, uint8_t *data, uint16_t len);
 extern int32_t  usbh_hid_get_idle(struct usbhid_dev *hdev, int rtp_id, uint8_t *idle_rate);
 extern int32_t  usbh_hid_set_idle(struct usbhid_dev *hdev, int rtp_id, uint8_t idle_rate);
 extern int32_t  usbh_hid_get_protocol(struct usbhid_dev *hdev, uint8_t *protocol);
@@ -195,8 +195,8 @@ extern int32_t  usbh_hid_stop_int_write(struct usbhid_dev *hdev, uint8_t ep_addr
 /*------------------------------------------------------------------*/
 extern int  usbh_umas_init(void);
 extern int  usbh_umas_disk_status(int drv_no);
-extern int  usbh_umas_read(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff);
-extern int  usbh_umas_write(int drv_no, uint32_t sec_no, int sec_cnt, uint8_t *buff);
+extern int  usbh_umas_read(int drv_no, uint32_t sec_no, uint16_t sec_cnt, uint8_t *buff);
+extern int  usbh_umas_write(int drv_no, uint32_t sec_no, uint16_t sec_cnt, uint8_t *buff);
 extern int  usbh_umas_ioctl(int drv_no, int cmd, void *buff);
 
 /// @cond HIDDEN_SYMBOLS

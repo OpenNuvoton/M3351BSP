@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    PDMA driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #ifndef __PDMA_H__
@@ -245,7 +245,7 @@ extern "C"
 
 /**
  * @brief       Check Channel Status
-  *
+ *
  * @param[in]   pdma      The pointer of the specified PDMA module
  * @param[in]   u32Ch     The selected channel
  *
@@ -259,7 +259,7 @@ extern "C"
 
 /**
  * @brief       Set Source Address
-  *
+ *
  * @param[in]   pdma      The pointer of the specified PDMA module
  * @param[in]   u32Ch     The selected channel
  * @param[in]   u32Addr   The selected address
@@ -283,7 +283,7 @@ extern "C"
 
 /**
  * @brief       Set Transfer Count
-  *
+ *
  * @param[in]   pdma           The pointer of the specified PDMA module
  * @param[in]   u32Ch          The selected channel
  * @param[in]   u32TransCount  Transfer Count

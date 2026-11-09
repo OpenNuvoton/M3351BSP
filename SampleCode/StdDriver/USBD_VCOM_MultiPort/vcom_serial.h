@@ -160,6 +160,7 @@ typedef struct
 } STR_VCOM_LINE_CODING;
 #pragma pack(pop)
 
+/* Set VCOM_CNT to the supported count. M3351xG devices do not support UART6. */
 #define VCOM_CNT    7
 
 

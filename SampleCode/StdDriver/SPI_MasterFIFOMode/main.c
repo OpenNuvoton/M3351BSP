@@ -1,4 +1,4 @@
-/**************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.0
  * @brief   Configure SPI as master mode and demonstrate how to communicate
@@ -6,7 +6,7 @@
  *          This sample code could work with SPI_SlaveFIFOMode sample code.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"

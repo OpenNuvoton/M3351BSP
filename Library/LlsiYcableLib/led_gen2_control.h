@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    Control AP6112Y by using LLSI interface header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef __LED_GEN2_CONTROL_H__
 #define __LED_GEN2_CONTROL_H__
@@ -54,9 +54,9 @@ typedef struct
     volatile uint8_t  Current_Port;
     volatile uint8_t  PDMA_Number;
 } LED_Gen2_Ctrl_T;
-extern __attribute__((aligned(4))) volatile LED_Gen2_Ctrl_T Gen2_Ctrl;
+extern volatile LED_Gen2_Ctrl_T Gen2_Ctrl;
 
-extern void *const Gen2Mode_Function[LED_MODE_COUNT];
+extern LED_FUNC Gen2Mode_Function[LED_MODE_COUNT];
 
 /* The store structure of LED Gen2 setting */
 typedef struct

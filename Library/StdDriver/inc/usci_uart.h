@@ -496,7 +496,7 @@ extern "C"
  *    @details    Set DEG bit of UUART_PROTCTL register to Enable Deglitch function.
  *    \hideinitializer
  */
-#define UUART_DEGLITCH_ENABLE(psUUART) ( (psUUART)->PROTCTL |= UUART_PROTCTL_DEG_Msk )
+#define UUART_DEGLITCH_ENABLE(psUUART) ( (psUUART)->PROTCTL |= UUART_PROTCTL_DGE_Msk )
 
 /**
  *    @brief      Disable UUART Deglitch function.
@@ -508,7 +508,7 @@ extern "C"
  *    @details    Clear DEG bit of UUART_PROTCTL register to disable Deglitch function.
  *    \hideinitializer
  */
-#define UUART_DEGLITCH_DISABLE(psUUART) ( (psUUART)->PROTCTL &= ~UUART_PROTCTL_DEG_Msk )
+#define UUART_DEGLITCH_DISABLE(psUUART) ( (psUUART)->PROTCTL &= ~UUART_PROTCTL_DGE_Msk )
 
 void UUART_ClearIntFlag(UUART_T *uuart, uint32_t u32Mask);
 uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask);

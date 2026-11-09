@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    WDT driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #ifndef __WDT_H__
@@ -172,9 +172,12 @@ __STATIC_INLINE void WDT_Close(WDT_T *wdt)
 
     wdt->CTL = 0UL;
 
-    while (wdt->CTL & WDT_CTL_SYNC_Msk) /* Wait disable WDTEN bit completed, it needs 4 * WDT_CLK. */
+    while ((wdt->CTL & WDT_CTL_SYNC_Msk) != 0UL) /* Wait disable WDTEN bit completed, it needs 4 * WDT_CLK. */
     {
-        if (--u32TimeOutCnt == 0) break;
+        if ((--u32TimeOutCnt) == 0UL)
+        {
+            break;
+        }
     }
 
 }

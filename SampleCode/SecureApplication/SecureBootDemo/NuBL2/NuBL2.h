@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    NuBL2 header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2020 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2020 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -12,11 +12,11 @@
 #include "../image.h"
 
 #define NUBL2_FW_IMG_BASE           (FMC_APROM_BASE)                        // NuBL2 base bddress
-#define NUBL2_FW_IMG_SIZE           (0x00040000)                            // NuBL2 size (256 KB)
+#define NUBL2_FW_IMG_SIZE           (0x00018000)                            // NuBL2 size (96 KB)
 #define NUBL32_FW_IMG_BASE          (FMC_APROM_BASE + NUBL2_FW_IMG_SIZE)    // NuBL32 base bddress
-#define NUBL32_FW_IMG_SIZE          (0x00040000)                            // NuBL32 size (256 KB)
+#define NUBL32_FW_IMG_SIZE          (0x00010000)                            // NuBL32 size (64 KB)
 #define NUBL33_FW_IMG_BASE          FMC_NON_SECURE_BASE                     // NuBL33 base bddress (Non-secure flash base address)
-#define NUBL33_FW_IMG_SIZE          (0x00040000)                            // NuBL33 size (256 KB)
+#define NUBL33_FW_IMG_SIZE          (0x00018000)                            // NuBL33 size (96 KB)
 
 #ifdef __cplusplus
 extern "C"

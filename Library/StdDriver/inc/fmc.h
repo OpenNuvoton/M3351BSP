@@ -30,7 +30,10 @@ extern "C"
 /* Define Base Address                                                                                     */
 /*---------------------------------------------------------------------------------------------------------*/
 #define FMC_APROM_BASE          0x00000000UL                            /*!< APROM base address                 \hideinitializer */
-#define FMC_APROM_BANK_SIZE     0x00080000UL                            /*!< APROM Bank Size                    \hideinitializer */
+#define FMC_APROM_BANK_SIZE_xG  0x00020000UL                            /*!< APROM bank size. M3351xG: 0x20000  \hideinitializer */
+#define FMC_APROM_BANK_SIZE_xI  0x00040000UL                            /*!< APROM bank size. M3351xI: 0x40000  \hideinitializer */
+#define FMC_APROM_BANK_SIZE_xJ  0x00080000UL                            /*!< APROM bank size. M3351xJ: 0x80000  \hideinitializer */
+#define FMC_APROM_BANK_SIZE     FMC_APROM_BANK_SIZE_xJ                  /*!< APROM bank size.                   \hideinitializer */
 #define FMC_APROM_BANK0_END     (FMC_APROM_BASE + FMC_APROM_BANK_SIZE)  /*!< APROM bank0 end address            \hideinitializer */
 #define FMC_APROM_BANK0_BASE    FMC_APROM_BASE                          /*!< APROM bank0 base address           \hideinitializer */
 #define FMC_APROM_BANK1_BASE    FMC_APROM_BANK0_END                     /*!< APROM bank1 base address           \hideinitializer */
@@ -87,7 +90,13 @@ extern "C"
 #define FMC_FLASH_PAGE_SIZE     0x2000UL                                /*!< Flash Page Size (8K bytes)         \hideinitializer */
 #define FMC_VECMAP_SIZE         0x400UL                                 /*!< VECMAP Size (1024 bytes)           \hideinitializer */
 #define FMC_PAGE_ADDR_MASK      ((uint32_t)(~((uint32_t)FMC_FLASH_PAGE_SIZE - 1UL)))              /*!< Flash page address mask            \hideinitializer */
-#define FMC_APWPROT_BLOCK_SIZE  0x8000UL                                /*!< APWPROT block size (32K bytes)     \hideinitializer */
+#define FMC_APWPROT_BLOCK_SIZE_xG     0x2000UL                          /*!< APWPROT block size. M3351xG: 8K bytes              \hideinitializer */
+#define FMC_APWPROT_BLOCK_SIZE_xI_xJ  0x8000UL                          /*!< APWPROT block size. M3351xJ/M3351xI: 32K bytes     \hideinitializer */
+#if (FMC_APROM_BANK_SIZE == FMC_APROM_BANK_SIZE_xG)
+#define FMC_APWPROT_BLOCK_SIZE  FMC_APWPROT_BLOCK_SIZE_xG               /*!< APWPROT block size.                \hideinitializer */
+#else
+#define FMC_APWPROT_BLOCK_SIZE  FMC_APWPROT_BLOCK_SIZE_xI_xJ            /*!< APWPROT block size.                \hideinitializer */
+#endif
 #define FMC_LDWPROT_BLK_SIZE    0x2000UL                                /*!< LDWPROT block size (8K bytes)      \hideinitializer */
 #define FMC_DFWPROT_BLK_SIZE    0x2000UL                                /*!< DFWPROT block size (8K bytes)      \hideinitializer */
 
@@ -544,21 +553,23 @@ __STATIC_INLINE void FMC_DisableINT(void)
   */
 __STATIC_INLINE uint32_t FMC_ReadCID(void)
 {
-    int32_t i32TimeOutCnt = FMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = FMC_TIMEOUT_READ;
 
     g_FMC_i32ErrCode = FMC_OK;
 
     FMC->ISPCMD  = FMC_ISPCMD_READ_CID;         /* Set ISP Command Code */
-    FMC->ISPADDR = 0x0U;                        /* Must keep 0x0 when read CID */
+    FMC->ISPADDR = 0x0UL;                       /* Must keep 0x0 when read CID */
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;        /* Trigger to start ISP procedure */
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)  /* Waiting for ISP Done */
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL) /* Waiting for ISP Done */
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
     return FMC->ISPDAT;
@@ -575,21 +586,23 @@ __STATIC_INLINE uint32_t FMC_ReadCID(void)
   */
 __STATIC_INLINE uint32_t FMC_ReadPID(void)
 {
-    int32_t i32TimeOutCnt = FMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = FMC_TIMEOUT_READ;
 
     g_FMC_i32ErrCode = FMC_OK;
 
     FMC->ISPCMD  = FMC_ISPCMD_READ_DID;         /* Set ISP Command Code */
-    FMC->ISPADDR = 0x04U;                       /* Must keep 0x4 when read PID */
+    FMC->ISPADDR = 0x04UL;                      /* Must keep 0x4 when read PID */
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;        /* Trigger to start ISP procedure */
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)  /* Waiting for ISP Done */
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL) /* Waiting for ISP Done */
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
     return FMC->ISPDAT;
@@ -597,31 +610,33 @@ __STATIC_INLINE uint32_t FMC_ReadPID(void)
 
 /**
  * @brief       Read Unique ID
- * @param[in]   u8Index  UID index. 0 = UID[31:0], 1 = UID[63:32], 2 = UID[95:64]
+ * @param[in]   u32Index  UID index. 0 = UID[31:0], 1 = UID[63:32], 2 = UID[95:64]
  * @return      The 32-bit unique ID data of specified UID index. 0xFFFFFFFF means read failed.
  * @details     To read out 96-bit Unique ID.
  *
  * @note        Global error code g_FMC_i32ErrCode
  *              FMC_ERR_TIMEOUT: Read timed out
  */
-__STATIC_INLINE uint32_t FMC_ReadUID(uint8_t u8Index)
+__STATIC_INLINE uint32_t FMC_ReadUID(uint32_t u32Index)
 {
-    int32_t i32TimeOutCnt = FMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = FMC_TIMEOUT_READ;
 
     g_FMC_i32ErrCode = FMC_OK;
 
     FMC->ISPCMD  = FMC_ISPCMD_READ_UID;
-    FMC->ISPADDR = ((uint32_t)u8Index << 2U);
-    FMC->ISPDAT  = 0U;
+    FMC->ISPADDR = u32Index << 2UL;  /* The UID is at offset 0x00, 0x04, and 0x08 with word alignment. */
+    FMC->ISPDAT  = 0UL;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)  /* Waiting for ISP Done */
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL) /* Waiting for ISP Done */
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
     return FMC->ISPDAT;
@@ -638,21 +653,23 @@ __STATIC_INLINE uint32_t FMC_ReadUID(uint8_t u8Index)
   */
 __STATIC_INLINE uint32_t FMC_ReadUCID(uint32_t u32Index)
 {
-    int32_t i32TimeOutCnt = FMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = FMC_TIMEOUT_READ;
 
     g_FMC_i32ErrCode = FMC_OK;
 
-    FMC->ISPCMD  = FMC_ISPCMD_READ_UID;         /* Set ISP Command Code */
-    FMC->ISPADDR = (0x04U * u32Index) + 0x10U;  /* The UCID is at offset 0x10 with word alignment. */
-    FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;        /* Trigger to start ISP procedure */
+    FMC->ISPCMD  = FMC_ISPCMD_READ_UID;             /* Set ISP Command Code */
+    FMC->ISPADDR = (0x04UL * u32Index) + 0x10UL;    /* The UCID is at offset 0x10 with word alignment. */
+    FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;            /* Trigger to start ISP procedure */
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)  /* Waiting for ISP Done */
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL) /* Waiting for ISP Done */
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
     return FMC->ISPDAT;
@@ -669,21 +686,23 @@ __STATIC_INLINE uint32_t FMC_ReadUCID(uint32_t u32Index)
   */
 __STATIC_INLINE uint32_t FMC_ReadDID(void)
 {
-    int32_t i32TimeOutCnt = FMC_TIMEOUT_READ;
+    uint32_t u32TimeOutCnt = FMC_TIMEOUT_READ;
 
     g_FMC_i32ErrCode = FMC_OK;
 
     FMC->ISPCMD  = FMC_ISPCMD_READ_DID;         /* Set ISP Command Code */
-    FMC->ISPADDR = 0x00U;                       /* Must keep 0x0 when read DID */
+    FMC->ISPADDR = 0x0UL;                       /* Must keep 0x0 when read DID */
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;        /* Trigger to start ISP procedure */
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)  /* Waiting for ISP Done */
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL) /* Waiting for ISP Done */
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
     return FMC->ISPDAT;
@@ -701,7 +720,7 @@ __STATIC_INLINE uint32_t FMC_ReadDID(void)
  */
 __STATIC_INLINE int32_t FMC_SetVectorPageAddr(uint32_t u32PageAddr)
 {
-    int32_t i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+    uint32_t u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
     g_FMC_i32ErrCode = FMC_OK;
 
@@ -709,13 +728,15 @@ __STATIC_INLINE int32_t FMC_SetVectorPageAddr(uint32_t u32PageAddr)
     FMC->ISPADDR = u32PageAddr;                 /* The address of specified page which will be map to address 0x0. It must be page alignment. */
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;        /* Trigger to start ISP procedure */
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)  /* Waiting for ISP Done */
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL) /* Waiting for ISP Done */
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
             return FMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
     return FMC_OK;

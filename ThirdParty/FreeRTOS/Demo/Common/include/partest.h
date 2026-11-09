@@ -1,6 +1,6 @@
 /*
- * FreeRTOS V202212.01
- * Copyright (C) 2020 Amazon.com, Inc. or its affiliates.  All Rights Reserved.
+ * FreeRTOS V202212.00
+ * Copyright (C) 2020 Amazon.com, Inc. or its affiliates. All Rights Reserved.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy of
  * this software and associated documentation files (the "Software"), to deal in
@@ -30,6 +30,8 @@
 #define partstDEFAULT_PORT_ADDRESS    ( ( uint16_t ) 0x378 )
 
 void vParTestInitialise( void );
+void vParTestSetLED( UBaseType_t uxLED,
+                     BaseType_t xValue );
 void vParTestToggleLED( UBaseType_t uxLED );
 
 #endif

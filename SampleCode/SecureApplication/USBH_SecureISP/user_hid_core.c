@@ -48,7 +48,7 @@ static int get_free_utr_slot(HID_DEV_T *hdev)
  *  @retval   <0        Failed
  *  @retval   Otherwise  Length of report descriptor read.
  */
-int32_t  usbh_hid_get_report_descriptor(HID_DEV_T *hdev, uint8_t *desc_buf, int buf_max_len)
+int32_t  usbh_hid_get_report_descriptor(HID_DEV_T *hdev, uint8_t *desc_buf, uint16_t buf_max_len)
 {
     IFACE_T    *iface;
     uint32_t   xfer_len;
@@ -95,7 +95,7 @@ int32_t  usbh_hid_get_report_descriptor(HID_DEV_T *hdev, uint8_t *desc_buf, int 
  * @retval   Otherwise   Failed
  */
 int32_t  usbh_hid_get_report(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
-                             uint8_t *data, int len)
+                             uint8_t *data, uint16_t len)
 {
     IFACE_T    *iface;
     uint32_t   xfer_len;
@@ -141,7 +141,7 @@ int32_t  usbh_hid_get_report(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
  * @retval   Otherwise   Failed
  */
 int32_t  usbh_hid_set_report(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
-                             uint8_t *data, int len)
+                             uint8_t *data, uint16_t len)
 {
     IFACE_T    *iface;
     uint32_t   xfer_len;
@@ -178,7 +178,7 @@ static void  led_ctrl_irq(UTR_T *utr)
 }
 
 int32_t  usbh_hid_set_report_non_blocking(HID_DEV_T *hdev, int rtp_typ, int rtp_id,
-                                          uint8_t *data, int len)
+                                          uint8_t *data, uint16_t len)
 {
     IFACE_T    *iface;
     UTR_T      *utr;

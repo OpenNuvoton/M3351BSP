@@ -4,7 +4,7 @@
  * @brief    FMC register definition header file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #ifndef __FMC_REG_H__

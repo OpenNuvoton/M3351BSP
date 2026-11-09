@@ -10,7 +10,7 @@
 #ifndef __ISP_USER_H__
 #define __ISP_USER_H__
 
-#define FW_VERSION                          0x32
+#define FW_VERSION                  0x33
 
 #include "fmc_user.h"
 
@@ -33,6 +33,8 @@
 #define CMD_GET_FLASHMODE           0x000000CA
 
 #define CMD_RESEND_PACKET           0x000000FF
+#define CMD_RESP_PACKET_BYTES       64
+#define CMD_RESP_DATA_BYTES         56
 
 #define V6M_AIRCR_VECTKEY_DATA      0x05FA0000UL
 #define V6M_AIRCR_SYSRESETREQ       0x00000004UL
@@ -46,8 +48,8 @@ extern uint8_t  g_au8ResponseBuff[];
 
 void GetDataFlashInfo(uint32_t *pu32Addr, uint32_t *pu32Size);
 uint32_t GetApromSize(void);
-int ParseCmd(uint8_t *pu8Buffer, uint8_t u8len);
-uint16_t CalCheckSum(uint32_t u32start, uint32_t u32len);
+int ParseCmd(uint8_t *pu8Buffer, uint8_t u8BufBytes);
+uint16_t CalCheckSum(uint32_t u32Start, uint32_t u32Bytes);
 
 #ifdef __cplusplus
 }

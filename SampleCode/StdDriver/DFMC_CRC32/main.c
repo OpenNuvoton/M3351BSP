@@ -3,6 +3,7 @@
  * @version  V1.00
  * @brief    Demonstrate how to use DFMC CRC32 ISP command to calculate
  *           the CRC32 checksum of DFMC data flash.
+ * @note     This sample does not work on M3351xG because DFMC is not available.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

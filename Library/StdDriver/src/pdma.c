@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    PDMA driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include "NuMicro.h"
@@ -37,7 +37,7 @@ void PDMA_Open(PDMA_T *pdma, uint32_t u32Mask)
 
     for (i = 0UL; i < PDMA_CH_MAX; i++)
     {
-        if ((1UL << i) & u32Mask)
+        if (((1UL << i) & u32Mask) != 0UL)
         {
             pdma->DSCT[i].CTL = 0UL;
             u32ChSelect[i] = PDMA_MEM;
@@ -80,7 +80,7 @@ void PDMA_SetTransferCnt(PDMA_T *pdma, uint32_t u32Ch, uint32_t u32Width, uint32
 
 /**
  * @brief       Set PDMA Transfer Address
-  *
+ *
  * @param[in]   pdma            The pointer of the specified PDMA module
  * @param[in]   u32Ch           The selected channel
  * @param[in]   u32SrcAddr      Source address
@@ -104,7 +104,7 @@ void PDMA_SetTransferAddr(PDMA_T *pdma, uint32_t u32Ch, uint32_t u32SrcAddr, uin
 
 /**
  * @brief       Set PDMA Transfer Mode
-  *
+ *
  * @param[in]   pdma            The pointer of the specified PDMA module
  * @param[in]   u32Ch           The selected channel
  * @param[in]   u32Peripheral   The selected peripheral. Valid values are
@@ -251,7 +251,7 @@ void PDMA_SetTransferMode(PDMA_T *pdma, uint32_t u32Ch, uint32_t u32Peripheral, 
             break;
     }
 
-    if (u32ScatterEn)
+    if (u32ScatterEn != 0UL)
     {
         pdma->DSCT[u32Ch].NEXT = u32DescAddr;
         pdma->DSCT[u32Ch].CTL = (pdma->DSCT[u32Ch].CTL & ~PDMA_DSCT_CTL_OPMODE_Msk) | PDMA_OP_SCATTER;
@@ -320,12 +320,12 @@ void PDMA_Trigger(PDMA_T *pdma, uint32_t u32Ch)
  */
 void PDMA_EnableInt(PDMA_T *pdma, uint32_t u32Ch, uint32_t u32Mask)
 {
-    if (u32Mask & PDMA_INT_TRANS_DONE)
+    if ((u32Mask & PDMA_INT_TRANS_DONE) != 0UL)
     {
         (pdma)->INTEN |= (1UL << u32Ch);
     }
 
-    if (u32Mask & PDMA_INT_TEMPTY)
+    if ((u32Mask & PDMA_INT_TEMPTY) != 0UL)
     {
         (pdma)->DSCT[u32Ch].CTL &= ~PDMA_DSCT_CTL_TBINTDIS_Msk;
     }
@@ -344,12 +344,12 @@ void PDMA_EnableInt(PDMA_T *pdma, uint32_t u32Ch, uint32_t u32Mask)
  */
 void PDMA_DisableInt(PDMA_T *pdma, uint32_t u32Ch, uint32_t u32Mask)
 {
-    if (u32Mask & PDMA_INT_TRANS_DONE)
+    if ((u32Mask & PDMA_INT_TRANS_DONE) != 0UL)
     {
         (pdma)->INTEN &= ~(1UL << u32Ch);
     }
 
-    if (u32Mask & PDMA_INT_TEMPTY)
+    if ((u32Mask & PDMA_INT_TEMPTY) != 0UL)
     {
         (pdma)->DSCT[u32Ch].CTL |= PDMA_DSCT_CTL_TBINTDIS_Msk;
     }

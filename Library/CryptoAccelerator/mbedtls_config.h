@@ -24,6 +24,9 @@
  *  limitations under the License.
  */
 
+#ifndef MBEDTLS_CONFIG_H
+#define MBEDTLS_CONFIG_H
+
 /**
  * This is an optional version symbol that enables comatibility handling of
  * config files.
@@ -3320,3 +3323,4 @@
 
 /* \} name SECTION: Customisation configuration options */
 
+#endif /* MBEDTLS_CONFIG_H */

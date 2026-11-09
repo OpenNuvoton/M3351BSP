@@ -2,6 +2,7 @@
  * @file     main.c
  * @version  V1.00
  * @brief    Show DFMC erase, read, and write functions in non-blocking mode.
+ * @note     This sample does not work on M3351xG because DFMC is not available.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
@@ -230,13 +231,14 @@ int32_t DFMC_WriteTest(uint32_t u32WriteAddr, uint32_t *pu32Data, uint32_t u32Wo
         return i32TotalCount;
 }
 
+uint32_t g_au32DataBuf[100];
+
 int32_t  flash_test(uint32_t u32TestAddr)
 {
     uint32_t    u32TimerCnt, i, u32CpuCounter;
-    uint32_t    au32DataBuf[100];
 
-    for (i = 0; i < (sizeof(au32DataBuf) / sizeof(au32DataBuf[0])); i++)
-        au32DataBuf[i] = i;
+    for (i = 0; i < (sizeof(g_au32DataBuf) / sizeof(g_au32DataBuf[0])); i++)
+        g_au32DataBuf[i] = i;
 
     printf("    DataFlash test address: 0x%x    \n", u32TestAddr);
 
@@ -254,7 +256,7 @@ int32_t  flash_test(uint32_t u32TestAddr)
     printf("    DataFlash 100 Words Write Test    \n");
     TIMER_ResetCounter(TIMER0);
     u32TimerCnt   = TIMER_GetCounter(TIMER0);
-    u32CpuCounter = DFMC_WriteTest(u32TestAddr, au32DataBuf, 100);
+    u32CpuCounter = DFMC_WriteTest(u32TestAddr, g_au32DataBuf, 100);
     u32TimerCnt   = TIMER_GetCounter(TIMER0) - u32TimerCnt;
     printf("    Timer counter is %7d, period is %f Sec , CPU Count = %6d   \n\n", u32TimerCnt, ((double)u32TimerCnt / DEF_TIMER_FREQ), u32CpuCounter);
 

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USCI_I2C driver source file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include "NuMicro.h"
@@ -105,22 +105,22 @@ void UI2C_Trigger(UI2C_T *ui2c, uint8_t u8Start, uint8_t u8Stop, uint8_t u8Ptrg,
     uint32_t u32Reg = 0U;
     uint32_t u32Val = ui2c->PROTCTL & ~(UI2C_PROTCTL_STA_Msk | UI2C_PROTCTL_STO_Msk | UI2C_PROTCTL_AA_Msk);
 
-    if (u8Start)
+    if (u8Start != 0U)
     {
         u32Reg |= UI2C_PROTCTL_STA_Msk;
     }
 
-    if (u8Stop)
+    if (u8Stop != 0U)
     {
         u32Reg |= UI2C_PROTCTL_STO_Msk;
     }
 
-    if (u8Ptrg)
+    if (u8Ptrg != 0U)
     {
         u32Reg |= UI2C_PROTCTL_PTRG_Msk;
     }
 
-    if (u8Ack)
+    if (u8Ack != 0U)
     {
         u32Reg |= UI2C_PROTCTL_AA_Msk;
     }
@@ -330,64 +330,50 @@ uint32_t UI2C_SetBusClockFreq(UI2C_T *ui2c, uint32_t u32BusClock)
 uint32_t UI2C_GetIntFlag(const UI2C_T *ui2c, uint32_t u32Mask)
 {
     uint32_t u32IntFlag = 0U;
-    uint32_t u32TmpValue;
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_TOIF_Msk;
 
     /* Check Time-out Interrupt Flag */
-    if ((u32Mask & UI2C_TO_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_TOIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_TO_INT_MASK;
     }
 
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_STARIF_Msk;
-
     /* Check Start Condition Received Interrupt Flag */
-    if ((u32Mask & UI2C_STAR_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_STARIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_STAR_INT_MASK;
     }
 
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_STORIF_Msk;
-
     /* Check Stop Condition Received Interrupt Flag */
-    if ((u32Mask & UI2C_STOR_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_STORIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_STOR_INT_MASK;
     }
 
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_NACKIF_Msk;
-
     /* Check Non-Acknowledge Interrupt Flag */
-    if ((u32Mask & UI2C_NACK_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_NACKIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_NACK_INT_MASK;
     }
 
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_ARBLOIF_Msk;
-
     /* Check Arbitration Lost Interrupt Flag */
-    if ((u32Mask & UI2C_ARBLO_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_ARBLOIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_ARBLO_INT_MASK;
     }
 
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_ERRIF_Msk;
-
     /* Check Error Interrupt Flag */
-    if ((u32Mask & UI2C_ERR_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_ERRIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_ERR_INT_MASK;
     }
 
-    u32TmpValue = ui2c->PROTSTS & UI2C_PROTSTS_ACKIF_Msk;
-
     /* Check Acknowledge Interrupt Flag */
-    if ((u32Mask & UI2C_ACK_INT_MASK) && (u32TmpValue))
+    if ((ui2c->PROTSTS & UI2C_PROTSTS_ACKIF_Msk) != 0UL)
     {
         u32IntFlag |= UI2C_ACK_INT_MASK;
     }
 
-    return u32IntFlag;
+    return (u32IntFlag & u32Mask);
 }
 
 /**
@@ -409,43 +395,43 @@ uint32_t UI2C_GetIntFlag(const UI2C_T *ui2c, uint32_t u32Mask)
 void UI2C_ClearIntFlag(UI2C_T *ui2c, uint32_t u32Mask)
 {
     /* Clear Time-out Interrupt Flag */
-    if (u32Mask & UI2C_TO_INT_MASK)
+    if ((u32Mask & UI2C_TO_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_TOIF_Msk;
     }
 
     /* Clear Start Condition Received Interrupt Flag */
-    if (u32Mask & UI2C_STAR_INT_MASK)
+    if ((u32Mask & UI2C_STAR_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_STARIF_Msk;
     }
 
     /* Clear Stop Condition Received Interrupt Flag */
-    if (u32Mask & UI2C_STOR_INT_MASK)
+    if ((u32Mask & UI2C_STOR_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_STORIF_Msk;
     }
 
     /* Clear Non-Acknowledge Interrupt Flag */
-    if (u32Mask & UI2C_NACK_INT_MASK)
+    if ((u32Mask & UI2C_NACK_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_NACKIF_Msk;
     }
 
     /* Clear Arbitration Lost Interrupt Flag */
-    if (u32Mask & UI2C_ARBLO_INT_MASK)
+    if ((u32Mask & UI2C_ARBLO_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_ARBLOIF_Msk;
     }
 
     /* Clear Error Interrupt Flag */
-    if (u32Mask & UI2C_ERR_INT_MASK)
+    if ((u32Mask & UI2C_ERR_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_ERRIF_Msk;
     }
 
     /* Clear Acknowledge Interrupt Flag */
-    if (u32Mask & UI2C_ACK_INT_MASK)
+    if ((u32Mask & UI2C_ACK_INT_MASK) != 0UL)
     {
         ui2c->PROTSTS = UI2C_PROTSTS_ACKIF_Msk;
     }
@@ -492,7 +478,7 @@ void UI2C_SetData(UI2C_T *ui2c, uint8_t u8Data)
  */
 void UI2C_SetSlaveAddr(UI2C_T *ui2c, uint8_t u8SlaveNo, uint16_t u16SlaveAddr, uint8_t u8GCMode)
 {
-    if (u8SlaveNo)
+    if (u8SlaveNo != 0U)
     {
         ui2c->DEVADDR1  = u16SlaveAddr;
     }
@@ -517,7 +503,7 @@ void UI2C_SetSlaveAddr(UI2C_T *ui2c, uint8_t u8SlaveNo, uint16_t u16SlaveAddr, u
  */
 void UI2C_SetSlaveAddrMask(UI2C_T *ui2c, uint8_t u8SlaveNo, uint16_t u16SlaveAddrMask)
 {
-    if (u8SlaveNo)
+    if (u8SlaveNo != 0U)
     {
         ui2c->ADDRMSK1  = u16SlaveAddrMask;
     }
@@ -635,13 +621,13 @@ uint32_t UI2C_WriteMultiBytes(UI2C_T *ui2c, uint8_t u8SlaveAddr, const uint8_t *
     g_UI2C_i32ErrCode = 0;
     UI2C_START(ui2c);                                                       /* Send START */
 
-    while (u8Xfering)
+    while (u8Xfering != 0U)
     {
         uint32_t u32TimeOutCount = UI2C_TIMEOUT;
 
-        while (!(UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U))                     /* Wait UI2C new status occur */
+        while ((UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U) == 0UL)                     /* Wait UI2C new status occur */
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_UI2C_i32ErrCode = UI2C_ERR_TIMEOUT;
                 break;
@@ -752,13 +738,13 @@ uint32_t UI2C_WriteMultiBytesOneReg(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint8_t u
     g_UI2C_i32ErrCode = 0;
     UI2C_START(ui2c);                                                       /* Send START */
 
-    while (u8Xfering)
+    while (u8Xfering != 0U)
     {
         uint32_t u32TimeOutCount = UI2C_TIMEOUT;
 
-        while (!(UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U))                     /* Wait UI2C new status occur */
+        while ((UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U) == 0UL)               /* Wait UI2C new status occur */
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_UI2C_i32ErrCode = UI2C_ERR_TIMEOUT;
                 break;
@@ -769,7 +755,7 @@ uint32_t UI2C_WriteMultiBytesOneReg(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint8_t u
         {
             case UI2C_PROTSTS_STARIF_Msk:
                 UI2C_CLR_PROT_INT_FLAG(ui2c, UI2C_PROTSTS_STARIF_Msk);     /* Clear START INT Flag */
-                UI2C_SET_DATA(ui2c, (u8SlaveAddr << 1UL));             /* Write SLA+W to Register UI2C_TXDAT */
+                UI2C_SET_DATA(ui2c, (u8SlaveAddr << 1UL));        /* Write SLA+W to Register UI2C_TXDAT */
                 eEvent = MASTER_SEND_ADDRESS;
                 u32Ctrl = UI2C_CTL_PTRG;                                     /* Clear SI */
                 break;
@@ -879,13 +865,13 @@ uint32_t UI2C_WriteMultiBytesTwoRegs(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint16_t
     g_UI2C_i32ErrCode = 0;
     UI2C_START(ui2c);                                                           /* Send START */
 
-    while (u8Xfering)
+    while (u8Xfering != 0U)
     {
         uint32_t u32TimeOutCount = UI2C_TIMEOUT;
 
-        while (!(UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U))                     /* Wait UI2C new status occur */
+        while ((UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U) == 0UL)                     /* Wait UI2C new status occur */
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_UI2C_i32ErrCode = UI2C_ERR_TIMEOUT;
                 break;
@@ -906,9 +892,9 @@ uint32_t UI2C_WriteMultiBytesTwoRegs(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint16_t
 
                 if (eEvent == MASTER_SEND_DATA)
                 {
-                    if (u8Addr)
+                    if (u8Addr != 0U)
                     {
-                        UI2C_SET_DATA(ui2c, (uint8_t)(u16DataAddr & 0xFFU));         /* Write Lo byte data address to UI2C_TXDAT */
+                        UI2C_SET_DATA(ui2c, (u16DataAddr & 0xFFU));         /* Write Lo byte data address to UI2C_TXDAT */
                         u8Addr = 0;
                     }
                     else
@@ -928,7 +914,7 @@ uint32_t UI2C_WriteMultiBytesTwoRegs(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint16_t
                 {
                     if (eEvent == MASTER_SEND_ADDRESS)
                     {
-                        UI2C_SET_DATA(ui2c, (uint8_t)((u16DataAddr & 0xFF00U) >> 8U));  /* Write Hi byte data address to UI2C_TXDAT */
+                        UI2C_SET_DATA(ui2c, ((u16DataAddr & 0xFF00U) >> 8U));  /* Write Hi byte data address to UI2C_TXDAT */
                         eEvent = MASTER_SEND_DATA;
                     }
                 }
@@ -1011,13 +997,13 @@ uint32_t UI2C_ReadMultiBytes(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint8_t *rdata, 
     g_UI2C_i32ErrCode = 0;
     UI2C_START(ui2c);                                                       /* Send START */
 
-    while (u8Xfering)
+    while (u8Xfering != 0U)
     {
         uint32_t u32TimeOutCount = UI2C_TIMEOUT;
 
-        while (!(UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U))                     /* Wait UI2C new status occur */
+        while ((UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U) == 0UL)                     /* Wait UI2C new status occur */
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_UI2C_i32ErrCode = UI2C_ERR_TIMEOUT;
                 break;
@@ -1150,13 +1136,13 @@ uint32_t UI2C_ReadMultiBytesOneReg(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint8_t u8
     g_UI2C_i32ErrCode = 0;
     UI2C_START(ui2c);                                                       /* Send START */
 
-    while (u8Xfering)
+    while (u8Xfering != 0U)
     {
         uint32_t u32TimeOutCount = UI2C_TIMEOUT;
 
-        while (!(UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U))                     /* Wait UI2C new status occur */
+        while ((UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U) == 0UL)                     /* Wait UI2C new status occur */
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_UI2C_i32ErrCode = UI2C_ERR_TIMEOUT;
                 break;
@@ -1315,13 +1301,13 @@ uint32_t UI2C_ReadMultiBytesTwoRegs(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint16_t 
     g_UI2C_i32ErrCode = 0;
     UI2C_START(ui2c);                                                       /* Send START */
 
-    while (u8Xfering)
+    while (u8Xfering != 0U)
     {
         uint32_t u32TimeOutCount = UI2C_TIMEOUT;
 
-        while (!(UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U))                     /* Wait UI2C new status occur */
+        while ((UI2C_GET_PROT_STATUS(ui2c) & 0x3F00U) == 0UL)                     /* Wait UI2C new status occur */
         {
-            if (--u32TimeOutCount == 0)
+            if (--u32TimeOutCount == 0UL)
             {
                 g_UI2C_i32ErrCode = UI2C_ERR_TIMEOUT;
                 break;
@@ -1355,14 +1341,14 @@ uint32_t UI2C_ReadMultiBytesTwoRegs(UI2C_T *ui2c, uint8_t u8SlaveAddr, uint16_t 
 
                 if (eEvent == MASTER_SEND_ADDRESS)
                 {
-                    UI2C_SET_DATA(ui2c, (uint8_t)((u16DataAddr & 0xFF00U) >> 8U));  /* Write Hi byte address of register */
+                    UI2C_SET_DATA(ui2c, ((u16DataAddr & 0xFF00U) >> 8U));  /* Write Hi byte address of register */
                     eEvent = MASTER_SEND_DATA;
                 }
                 else if (eEvent == MASTER_SEND_DATA)
                 {
-                    if (u8Addr)
+                    if (u8Addr != 0U)
                     {
-                        UI2C_SET_DATA(ui2c, (uint8_t)(u16DataAddr & 0xFFU));       /* Write Lo byte address of register */
+                        UI2C_SET_DATA(ui2c, (u16DataAddr & 0xFFU));       /* Write Lo byte address of register */
                         u8Addr = 0;
                     }
                     else

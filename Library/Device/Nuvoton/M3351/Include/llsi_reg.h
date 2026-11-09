@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    LLSI register definition header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __LLSI_REG_H__
 #define __LLSI_REG_H__

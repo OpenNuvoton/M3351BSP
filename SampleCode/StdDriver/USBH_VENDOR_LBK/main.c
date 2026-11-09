@@ -5,8 +5,8 @@
  *           a vendor driver. This sample requires a USB device running
  *           sample USBD_VENDOR_LBK to be connected.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -400,7 +400,9 @@ void demo_interrupt_xfer(void)
 
         if (get_ticks() - msg_tick >= 100)
         {
-            printf("Interrupt transfer loop %d RX: %d, TX: %d    \r", loop, s_i8IntInCnt, s_i8IntOutCnt);
+            int read_IntInCnt = s_i8IntInCnt;
+            int read_IntOutCnt = s_i8IntOutCnt;
+            printf("Interrupt transfer loop %d RX: %d, TX: %d    \r", loop, read_IntInCnt, read_IntOutCnt);
             msg_tick = get_ticks();
         }
     }
@@ -467,7 +469,9 @@ void demo_isochronous_xfer(void)
 
         if (get_ticks() - msg_tick >= 100)
         {
-            printf("Isochronous transfer loop %d RX: %d, TX: %d    \r", loop, s_i8IsoInCnt, s_i8IsoOutCnt);
+            int read_IsoInCnt = s_i8IsoInCnt;
+            int read_IsoOutCnt = s_i8IsoOutCnt;
+            printf("Isochronous transfer loop %d RX: %d, TX: %d    \r", loop, read_IsoInCnt, read_IsoOutCnt);
             msg_tick = get_ticks();
         }
     }

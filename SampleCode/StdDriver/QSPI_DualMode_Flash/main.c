@@ -1,11 +1,13 @@
-/******************************************************************************
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   Access SPI flash using QSPI dual mode.
+ *          Demo-only sample for W25Q-compatible flashes. This code performs
+ *          a full-chip erase.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
-*****************************************************************************/
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
 
@@ -509,6 +511,8 @@ int main(void)
     printf("+-------------------------------------------------------------------------+\n");
     printf("|                  QSPI Dual Mode with Flash Sample Code                  |\n");
     printf("+-------------------------------------------------------------------------+\n");
+    printf("Demo warning: this sample erases the full flash and assumes a W25Q-compatible device.\n");
+    printf("Verify the target flash opcode set, status-register layout, and pin mapping before use.\n");
 
     /* Wait ready */
     SpiFlash_WaitReady();
@@ -584,7 +588,7 @@ int main(void)
         for (u32ByteCount = 0; u32ByteCount < TEST_LENGTH; u32ByteCount++)
         {
             if (g_au8DestArray[u32ByteCount] != g_au8SrcArray[u32ByteCount])
-                u32Error ++;
+                u32Error++;
         }
     }
 

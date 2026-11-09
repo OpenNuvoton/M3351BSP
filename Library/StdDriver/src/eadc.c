@@ -24,9 +24,8 @@
 /**
   * @brief This function make EADC_module be ready to convert.
   * @param[in] eadc The pointer of the specified EADC module.
-  * @param[in] u32InputMode Decides the input mode.
-  *                       - \ref EADC_CTL_DIFFEN_SINGLE_END      :Single end input mode.
-  *                       - \ref EADC_CTL_DIFFEN_DIFFERENTIAL    :Differential input type.
+  * @param[in] u32InputMode Decides the input mode. M3351 don't support this feature.
+  *                       - \ref NULL      :Always NULL.
   * @return None
   * @details This function is used to set analog input mode and enable A/D Converter.
   *         Before starting A/D conversion function, ADCEN bit (EADC_CTL[0]) should be set to 1.
@@ -34,15 +33,9 @@
   */
 void EADC_Open(EADC_T *eadc, uint32_t u32InputMode)
 {
-    /* Enable EADC Boost mode(debug mode) */
-    outpw((uint32_t)eadc + 0xFF4UL, inpw((uint32_t)eadc + 0xFF4UL) | BIT1);
+    (void)u32InputMode;
 
-    /* Add one cycle in the decode trigger event is used to improve EADC accuracy.*/
-    //outpw((uint32_t)eadc + 0xFF0UL, inpw((uint32_t)eadc + 0xFF0UL) | BIT8);
-
-    eadc->CTL &= (~EADC_CTL_DIFFEN_Msk);
-
-    eadc->CTL |= (u32InputMode | EADC_CTL_ADCEN_Msk);
+    eadc->CTL |= EADC_CTL_ADCEN_Msk;
 }
 
 /**
@@ -109,7 +102,7 @@ int32_t EADC_Calibration(EADC_T *eadc)
 
         while ((eadc->CTL & EADC_CTL_ADCRST_Msk) == EADC_CTL_ADCRST_Msk)
         {
-            if (--u32Delay == 0)
+            if (--u32Delay == 0UL)
             {
                 return EADC_TIMEOUT_ERR;
             }
@@ -122,7 +115,7 @@ int32_t EADC_Calibration(EADC_T *eadc)
 
         while ((eadc->CALSR & EADC_CALSR_CALIF_Msk) != EADC_CALSR_CALIF_Msk) /* Wait calibration finish */
         {
-            if (--u32Delay == 0)
+            if (--u32Delay == 0UL)
             {
                 return EADC_CAL_ERR;
             }
@@ -145,7 +138,7 @@ int32_t EADC_Calibration(EADC_T *eadc)
         return EADC_ARG_ERR;
     }
 
-    if (u32RegLockBackup)
+    if (u32RegLockBackup != 0UL)
     {
         /* Lock protected registers */
         SYS_LockReg();
@@ -267,6 +260,231 @@ void EADC_SetExtendSampleTime(EADC_T *eadc, uint32_t u32ModuleNum, uint32_t u32E
         eadc->SCTL19[u32ModuleNum - 19UL] &= ~EADC_SCTL_EXTSMPT_Msk;
         eadc->SCTL19[u32ModuleNum - 19UL] |= (u32ExtendSampleTime << EADC_SCTL_EXTSMPT_Pos);
     }
+}
+
+/**
+  * @brief        Get the data valid flag of the user-specified sample module.
+  * @param[in]    eadc            The pointer of the specified EADC module.
+  * @param[in]    u32ModuleMask   The combination of data valid status bits. Each bit corresponds to a data valid status (valid range: EADC0 = 1~0x3FFFFFF, EADC1 = 1~0xFFFF).
+  * @return       Return the data valid flag of the user-specified sample module.
+  * @details      This function is used to read VALID bit field to get data valid status.
+  */
+uint32_t EADC_GET_DATA_VALID_FLAG(const EADC_T *eadc, uint32_t u32ModuleMask)
+{
+    uint32_t u32VALID;
+
+    u32VALID = (eadc->STATUS0 & EADC_STATUS0_VALID_Msk);
+    u32VALID |= ((eadc->STATUS1 & EADC_STATUS1_VALID_Msk) << 16UL);
+
+    return (u32VALID & u32ModuleMask);
+}
+
+/**
+  * @brief        Get the data overrun flag of the user-specified sample module.
+  * @param[in]    eadc            The pointer of the specified EADC module.
+  * @param[in]    u32ModuleMask   The combination of data overrun status bits. Each bit corresponds to a data valid status (valid range: EADC0 = 1~0x3FFFFFF, EADC1 = 1~0xFFFF).
+  * @return       Return the data overrun flag of the user-specified sample module.
+  * @details      This function is used to read OV bit field to get data overrun status.
+  */
+uint32_t EADC_GET_DATA_OVERRUN_FLAG(const EADC_T *eadc, uint32_t u32ModuleMask)
+{
+    uint32_t u32OVFlag;
+
+    u32OVFlag = ((eadc->STATUS0 & EADC_STATUS0_OV_Msk) >> EADC_STATUS0_OV_Pos);
+    u32OVFlag |= (eadc->STATUS1 & EADC_STATUS1_OV_Msk);
+
+    return (u32OVFlag & u32ModuleMask);
+}
+
+/**
+  * @brief      Get the conversion data of the user-specified sample module.
+  * @param[in]  eadc            The pointer of the specified EADC module.
+  * @param[in]  u32ModuleNum    Decides the sample module number (valid values: EADC0 = 0~26, EADC1 = 0~15).
+  * @return     Return the conversion data of the user-specified sample module.
+  * @details    This function is used to read RESULT bit field to get conversion data.
+  */
+uint32_t EADC_GET_CONV_DATA(EADC_T *eadc, uint32_t u32ModuleNum)
+{
+    uint32_t adc_result_mask;
+
+    if (eadc == EADC0)
+    {
+        adc_result_mask = EADC_DAT_RESULT_Msk;
+    }
+    else if (eadc == EADC1)
+    {
+        adc_result_mask = EADC1_DAT_RESULT_Msk;
+    }
+    else
+    {
+        adc_result_mask = 0xfffUL;
+    }
+
+    return ((u32ModuleNum < 19UL) ? (eadc->DAT[u32ModuleNum] & adc_result_mask)
+            : (eadc->DAT19[u32ModuleNum - 19UL] & adc_result_mask));
+}
+
+/**
+  * @brief      Get the double data of the user-specified sample module.
+  * @param[in]  eadc            The pointer of the specified EADC module.
+  * @param[in]  u32ModuleNum    Decides the sample module number, valid value are from 0 to 3.
+  * @return     Return the double data of the user-specified sample module.
+  * @details    This function is used to read RESULT bit (EADC_DDATn[15:0], n=0~3) field to get conversion data.
+  */
+uint32_t EADC_GET_DOUBLE_DATA(EADC_T *eadc, uint32_t u32ModuleNum)
+{
+    uint32_t adc_result_mask;
+
+    if (eadc == EADC0)
+    {
+        adc_result_mask = EADC_DDAT_RESULT_Msk;
+    }
+    else if (eadc == EADC1)
+    {
+        adc_result_mask = EADC1_DDAT_RESULT_Msk;
+    }
+    else
+    {
+        adc_result_mask = 0xfffUL;
+    }
+
+    return (eadc->DDAT[u32ModuleNum] & adc_result_mask);
+}
+
+/**
+  * @brief      Configure the comparator 0 and enable it.
+  * @param[in]  eadc            The pointer of the specified EADC module.
+  * @param[in]  u32ModuleNum    Specifies the compare sample module (valid values: EADC0 = 0~26, EADC1 = 0~15).
+  * @param[in]  u32Condition    Specifies the compare condition.
+  * @param[in]  u16CMPData      Specifies the compare value.
+  * @param[in]  u32MatchCount   Specifies the match count setting, valid range are between 0~0xF.
+  * @return     None
+  */
+void EADC_ENABLE_CMP0(EADC_T *eadc, uint32_t u32ModuleNum, uint32_t u32Condition, uint32_t u16CMPData, uint32_t u32MatchCount)
+{
+    uint32_t adc_cmpdat_msk;
+
+    if (eadc == EADC0)
+    {
+        adc_cmpdat_msk = EADC_CMP_CMPDAT_Msk;
+    }
+    else if (eadc == EADC1)
+    {
+        adc_cmpdat_msk = EADC1_CMP_CMPDAT_Msk;
+    }
+    else
+    {
+        adc_cmpdat_msk = 0xfffUL;
+    }
+
+    eadc->CMP[0] = ((eadc->CMP[0] & ~(EADC_CMP_CMPSPL_Msk | EADC_CMP_CMPCOND_Msk | adc_cmpdat_msk | EADC_CMP_CMPMCNT_Msk)) |
+                    ((u32ModuleNum << EADC_CMP_CMPSPL_Pos) |
+                     u32Condition |
+                     (u16CMPData << EADC_CMP_CMPDAT_Pos) |
+                     ((u32MatchCount - 1UL) << EADC_CMP_CMPMCNT_Pos) |
+                     EADC_CMP_ADCMPEN_Msk));
+}
+
+/**
+  * @brief      Configure the comparator 1 and enable it.
+  * @param[in]  eadc            The pointer of the specified EADC module.
+  * @param[in]  u32ModuleNum    Specifies the compare sample module.
+  * @param[in]  u32Condition    Specifies the compare condition.
+  * @param[in]  u16CMPData      Specifies the compare value.
+  * @param[in]  u32MatchCount   Specifies the match count setting, valid range are between 0~0xF.
+  * @return     None
+  */
+void EADC_ENABLE_CMP1(EADC_T *eadc, uint32_t u32ModuleNum, uint32_t u32Condition, uint32_t u16CMPData, uint32_t u32MatchCount)
+{
+    uint32_t adc_cmpdat_msk;
+
+    if (eadc == EADC0)
+    {
+        adc_cmpdat_msk = EADC_CMP_CMPDAT_Msk;
+    }
+    else if (eadc == EADC1)
+    {
+        adc_cmpdat_msk = EADC1_CMP_CMPDAT_Msk;
+    }
+    else
+    {
+        adc_cmpdat_msk = 0xfffUL;
+    }
+
+    eadc->CMP[1] = ((eadc->CMP[1] & ~(EADC_CMP_CMPSPL_Msk | EADC_CMP_CMPCOND_Msk | adc_cmpdat_msk | EADC_CMP_CMPMCNT_Msk)) |
+                    ((u32ModuleNum << EADC_CMP_CMPSPL_Pos) |
+                     u32Condition |
+                     (u16CMPData << EADC_CMP_CMPDAT_Pos) |
+                     ((u32MatchCount - 1UL) << EADC_CMP_CMPMCNT_Pos) |
+                     EADC_CMP_ADCMPEN_Msk));
+}
+
+/**
+  * @brief      Configure the comparator 2 and enable it.
+  * @param[in]  eadc            The pointer of the specified EADC module.
+  * @param[in]  u32ModuleNum    Specifies the compare sample module.
+  * @param[in]  u32Condition    Specifies the compare condition.
+  * @param[in]  u16CMPData      Specifies the compare value.
+  * @param[in]  u32MatchCount   Specifies the match count setting, valid range are between 0~0xF.
+  * @return     None
+  */
+void EADC_ENABLE_CMP2(EADC_T *eadc, uint32_t u32ModuleNum, uint32_t u32Condition, uint32_t u16CMPData, uint32_t u32MatchCount)
+{
+    uint32_t adc_cmpdat_msk;
+
+    if (eadc == EADC0)
+    {
+        adc_cmpdat_msk = EADC_CMP_CMPDAT_Msk;
+    }
+    else if (eadc == EADC1)
+    {
+        adc_cmpdat_msk = EADC1_CMP_CMPDAT_Msk;
+    }
+    else
+    {
+        adc_cmpdat_msk = 0xfffUL;
+    }
+
+    eadc->CMP[2] = ((eadc->CMP[2] & ~(EADC_CMP_CMPSPL_Msk | EADC_CMP_CMPCOND_Msk | adc_cmpdat_msk | EADC_CMP_CMPMCNT_Msk)) |
+                    ((u32ModuleNum << EADC_CMP_CMPSPL_Pos) |
+                     u32Condition |
+                     (u16CMPData << EADC_CMP_CMPDAT_Pos) |
+                     ((u32MatchCount - 1UL) << EADC_CMP_CMPMCNT_Pos) |
+                     EADC_CMP_ADCMPEN_Msk));
+}
+
+/**
+  * @brief      Configure the comparator 3 and enable it.
+  * @param[in]  eadc            The pointer of the specified EADC module.
+  * @param[in]  u32ModuleNum    Specifies the compare sample module.
+  * @param[in]  u32Condition    Specifies the compare condition.
+  * @param[in]  u16CMPData      Specifies the compare value.
+  * @param[in]  u32MatchCount   Specifies the match count setting, valid range are between 0~0xF.
+  * @return     None
+  */
+void EADC_ENABLE_CMP3(EADC_T *eadc, uint32_t u32ModuleNum, uint32_t u32Condition, uint32_t u16CMPData, uint32_t u32MatchCount)
+{
+    uint32_t adc_cmpdat_msk;
+
+    if (eadc == EADC0)
+    {
+        adc_cmpdat_msk = EADC_CMP_CMPDAT_Msk;
+    }
+    else if (eadc == EADC1)
+    {
+        adc_cmpdat_msk = EADC1_CMP_CMPDAT_Msk;
+    }
+    else
+    {
+        adc_cmpdat_msk = 0xfffUL;
+    }
+
+    eadc->CMP[3] = ((eadc->CMP[3] & ~(EADC_CMP_CMPSPL_Msk | EADC_CMP_CMPCOND_Msk | adc_cmpdat_msk | EADC_CMP_CMPMCNT_Msk)) |
+                    ((u32ModuleNum << EADC_CMP_CMPSPL_Pos) |
+                     u32Condition |
+                     (u16CMPData << EADC_CMP_CMPDAT_Pos) |
+                     ((u32MatchCount - 1UL) << EADC_CMP_CMPMCNT_Pos) |
+                     EADC_CMP_ADCMPEN_Msk));
 }
 
 /** @} end of group EADC_EXPORTED_FUNCTIONS */

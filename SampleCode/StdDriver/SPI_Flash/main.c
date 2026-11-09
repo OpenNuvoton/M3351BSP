@@ -1,10 +1,10 @@
-/**************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   Access SPI flash through SPI interface.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -314,7 +314,7 @@ void SpiFlash_NormalRead(uint32_t u32StartAddress, uint8_t *u8DataBuffer)
         /* Check RX EMPTY flag */
         if (SPI_GET_RX_FIFO_EMPTY_FLAG(SPI_FLASH_PORT) == 0)
         {
-            u32RxTmp = QSPI_READ_RX(SPI_FLASH_PORT);
+            u32RxTmp = SPI_READ_RX(SPI_FLASH_PORT);
             memcpy(&u8DataBuffer[u32RxDataCount], &u32RxTmp, 4);
             u32RxDataCount += 4;
         }
@@ -449,6 +449,9 @@ int main(void)
         while (1);
     }
 
+    printf("Warning: this demo erases the whole flash chip and assumes W25Q-compatible opcodes and status-register behavior.\n");
+    printf("Use only on expendable lab media; it is not production-safe guidance.\n");
+
     printf("Erase chip ...");
 
     /* Erase SPI flash */
@@ -501,7 +504,7 @@ int main(void)
         for (u32ByteCount = 0; u32ByteCount < TEST_LENGTH; u32ByteCount++)
         {
             if (s_au8DestArray[u32ByteCount] != s_au8SrcArray[u32ByteCount])
-                u32Error ++;
+                u32Error++;
         }
     }
 

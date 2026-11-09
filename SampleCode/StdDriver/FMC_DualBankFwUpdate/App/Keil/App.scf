@@ -24,28 +24,16 @@
 ; </h>
  *----------------------------------------------------------------------------*/
 #define FLASH_START         0x00010000
-#define FLASH_SIZE          0x000F0000
+#define FLASH_SIZE          0x00030000
 
 /*--------------------- Embedded SRAM Configuration --------------------------
 ; <h> SRAM Configuration
-;   <q>  Enable SRAM2
-;   <i>  Or overridden by adding --pd="-DENABLE_SRAM2=1" in Options -> Linker -> Misc controls
-;   <i>  Must set CONFIG0[29] to 0 to disable SRAM ECC function to access SRAM2 as normal SRAM
 ;   <o1> SRAM Base Address      <0x0-0xFFFFFFFF:8>
 ;   <o2> SRAM Size (in Bytes)   <0x0-0xFFFFFFFF:8>
 ; </h>
  *----------------------------------------------------------------------------*/
-#ifndef ENABLE_SRAM2
-    #define ENABLE_SRAM2    0
-#endif
-
 #define SRAM_START          0x20000000
-#define SRAM_SIZE           ( 0x00020000 + (ENABLE_SRAM2 * 0x8000) )
-
-/* Validate ENABLE_SRAM2 value - must be 0 or 1 */
-#if (ENABLE_SRAM2 != 0) && (ENABLE_SRAM2 != 1)
-    #error "ENABLE_SRAM2 must be 0 or 1"
-#endif
+#define SRAM_SIZE           0x0000C000
 
 /*--------------------- Stack / Heap Configuration ---------------------------
 ; <h> Stack / Heap Configuration

@@ -444,12 +444,18 @@ void UAC_Init(void)
 void UAC_ClassRequest(void)
 {
     uint8_t buf[8];
+    uint32_t u32EpBufAddr;
+    uint32_t u32Val;
+    int16_t i16Val;
 #ifdef __HID__
     static uint8_t u8Protocol = 0;
     static uint8_t u8Idle = 0;
 #endif
 
     USBD_GetSetupPacket(buf);
+
+    /* Cache the volatile EP0 buffer address to avoid multiple volatile accesses in one statement */
+    u32EpBufAddr = USBD_GET_EP_BUF_ADDR(EP0);
 
     if (buf[0] & 0x80)
     {
@@ -462,7 +468,8 @@ void UAC_ClassRequest(void)
                 /* request to endpoint */
                 if ((buf[4] & 0x0F) == ISO_IN_EP_NUM)
                 {
-                    M32(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecSampleRate;
+                    u32Val = g_usbd_RecSampleRate;
+                    M32(USBD_BUF_BASE + u32EpBufAddr) = u32Val;
                     /* Data stage */
                     USBD_SET_DATA1(EP0);
                     USBD_SET_PAYLOAD_LEN(EP0, buf[6]);
@@ -470,7 +477,8 @@ void UAC_ClassRequest(void)
                 }
                 else if ((buf[4] & 0x0F) == ISO_OUT_EP_NUM)
                 {
-                    M32(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlaySampleRate;
+                    u32Val = g_usbd_PlaySampleRate;
+                    M32(USBD_BUF_BASE + u32EpBufAddr) = u32Val;
                     /* Data stage */
                     USBD_SET_DATA1(EP0);
                     USBD_SET_PAYLOAD_LEN(EP0, buf[6]);
@@ -483,9 +491,9 @@ void UAC_ClassRequest(void)
                         case MUTE_CONTROL:
                         {
                             if (REC_FEATURE_UNITID == buf[5])
-                                M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecMute;
+                                M8(USBD_BUF_BASE + u32EpBufAddr) = g_usbd_RecMute;
                             else if (PLAY_FEATURE_UNITID == buf[5])
-                                M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlayMute;
+                                M8(USBD_BUF_BASE + u32EpBufAddr) = g_usbd_PlayMute;
 
                             /* Data stage */
                             USBD_SET_DATA1(EP0);
@@ -500,26 +508,30 @@ void UAC_ClassRequest(void)
                                 /* Left or right channel */
                                 if (buf[2] == 1)
                                 {
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecVolumeL;
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_RecVolumeL >> 8;
+                                    i16Val = g_usbd_RecVolumeL;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                                 }
                                 else
                                 {
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecVolumeR;
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_RecVolumeR >> 8;
+                                    i16Val = g_usbd_RecVolumeR;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                                 }
                             }
                             else if (PLAY_FEATURE_UNITID == buf[5])
                             {
                                 if (buf[2] == 1)
                                 {
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlayVolumeL;
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_PlayVolumeL >> 8;
+                                    i16Val = g_usbd_PlayVolumeL;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                                 }
                                 else
                                 {
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlayVolumeR;
-                                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_PlayVolumeR >> 8;
+                                    i16Val = g_usbd_PlayVolumeR;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                                    M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                                 }
                             }
 
@@ -551,13 +563,15 @@ void UAC_ClassRequest(void)
                     {
                         if (REC_FEATURE_UNITID == buf[5])
                         {
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecMinVolume;
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_RecMinVolume >> 8;
+                            i16Val = g_usbd_RecMinVolume;
+                            M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                            M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                         }
                         else if (PLAY_FEATURE_UNITID == buf[5])
                         {
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlayMinVolume;
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_PlayMinVolume >> 8;
+                            i16Val = g_usbd_PlayMinVolume;
+                            M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                            M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                         }
 
                         /* Data stage */
@@ -585,13 +599,15 @@ void UAC_ClassRequest(void)
                     {
                         if (REC_FEATURE_UNITID == buf[5])
                         {
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecMaxVolume;
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_RecMaxVolume >> 8;
+                            i16Val = g_usbd_RecMaxVolume;
+                            M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                            M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                         }
                         else if (PLAY_FEATURE_UNITID == buf[5])
                         {
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlayMaxVolume;
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_PlayMaxVolume >> 8;
+                            i16Val = g_usbd_PlayMaxVolume;
+                            M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                            M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                         }
 
                         /* Data stage */
@@ -619,13 +635,15 @@ void UAC_ClassRequest(void)
                     {
                         if (REC_FEATURE_UNITID == buf[5])
                         {
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_RecResVolume;
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_RecResVolume >> 8;
+                            i16Val = g_usbd_RecResVolume;
+                            M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                            M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                         }
                         else if (PLAY_FEATURE_UNITID == buf[5])
                         {
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = g_usbd_PlayResVolume;
-                            M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = g_usbd_PlayResVolume >> 8;
+                            i16Val = g_usbd_PlayResVolume;
+                            M8(USBD_BUF_BASE + u32EpBufAddr) = (uint8_t)i16Val;
+                            M8(USBD_BUF_BASE + u32EpBufAddr + 1) = (uint8_t)(i16Val >> 8);
                         }
 
                         /* Data stage */
@@ -933,11 +951,17 @@ void UAC_DeviceDisable(uint32_t bIsPlay)
 void UAC_GetPlayData(uint8_t *psrc, uint32_t u32Samples)
 {
     uint32_t i, u32len;
+    uint32_t u32BuffLen;
+    uint32_t u32BufPlayIdxTmp, u32PlayBufPosTmp;
+    uint8_t u8AudioPlayingTmp, u8TxDataCntInBufferTmp;
     uint32_t *pBuff;
     uint32_t *pSrc;
 
     /* if buffer has enough data, play it!! */
-    if (!u8AudioPlaying && (u8TxDataCntInBuffer >= (PDMA_TXBUFFER_CNT / 2 + 1)))
+    u8AudioPlayingTmp = u8AudioPlaying;
+    u8TxDataCntInBufferTmp = u8TxDataCntInBuffer;
+
+    if (!u8AudioPlayingTmp && (u8TxDataCntInBufferTmp >= (PDMA_TXBUFFER_CNT / 2 + 1)))
     {
         AudioStartPlay(g_usbd_SampleRate);
         u8AudioPlaying = 1;
@@ -946,9 +970,13 @@ void UAC_GetPlayData(uint8_t *psrc, uint32_t u32Samples)
     u32len = u32Samples / 4;
 
     /* Ring buffer check */
-    if ((u32PlayBufPos + u32len) > g_u32BuffLen)
+    u32PlayBufPosTmp = u32PlayBufPos;
+    u32BufPlayIdxTmp = u32BufPlayIdx;
+    u32BuffLen = g_u32BuffLen;
+
+    if ((u32PlayBufPosTmp + u32len) > u32BuffLen)
     {
-        PcmPlayBuffLen[u32BufPlayIdx] = u32PlayBufPos;
+        PcmPlayBuffLen[u32BufPlayIdxTmp] = u32PlayBufPosTmp;
         u32PlayBufPos = 0;
         u32BufPlayIdx ++;
 
@@ -960,7 +988,9 @@ void UAC_GetPlayData(uint8_t *psrc, uint32_t u32Samples)
         u8TxDataCntInBuffer ++;
     }
 
-    pBuff = &PcmPlayBuff[u32BufPlayIdx][u32PlayBufPos];
+    u32BufPlayIdxTmp = u32BufPlayIdx;
+    u32PlayBufPosTmp = u32PlayBufPos;
+    pBuff = &PcmPlayBuff[u32BufPlayIdxTmp][u32PlayBufPosTmp];
     pSrc = (uint32_t *) psrc;
 
     for (i = 0; i < u32len; i++)
@@ -1006,26 +1036,34 @@ void UAC_SendRecData(void)
 {
     short *p16Buf;
     short *p16Src;
+    uint32_t u32EpBufAddr;
+    uint32_t u32BufRecIdxTmp;
+    uint32_t u32ResampleRecIdx;
 
     /* Get the address in USB buffer */
-    p16Buf = (short *)((uint32_t)USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP2));
-    p16Src = (short *)(&PcmRecBuff[u32BufRecIdx][0]);
+    u32EpBufAddr = USBD_GET_EP_BUF_ADDR(EP2);
+    u32BufRecIdxTmp = u32BufRecIdx;
+    p16Buf = (short *)((uint32_t)USBD_BUF_BASE + u32EpBufAddr);
+    p16Src = (short *)(&PcmRecBuff[u32BufRecIdxTmp][0]);
 
     /* when record buffer full, send data to host */
-    if (u8PcmRxBufFull[u32BufRecIdx])
+    if (u8PcmRxBufFull[u32BufRecIdxTmp])
     {
         /* Set empty flag */
-        u8PcmRxBufFull[u32BufRecIdx] = 0;
+        u8PcmRxBufFull[u32BufRecIdxTmp] = 0;
+
+        /* Cache the volatile resample index to avoid multiple volatile accesses in one statement */
+        u32ResampleRecIdx = g_resample_rec_s_idx;
 
         /* Audio data is resampled to 48MHz (Audio Codec is fixed to 48MHz) */
         /* Do Resample operation to data in USB buffer to SRAM buffer */
         if (REC_CHANNELS == 2)
         {
-            Resamples(E_RS_REC_CH0, p16Src, REC_CHANNELS, srt[g_resample_rec_s_idx].count, g_a16AudioTmpBuf0, g_resample_rec_s_idx);
-            Resamples(E_RS_REC_CH1, &p16Src[1], REC_CHANNELS, srt[g_resample_rec_s_idx].count, &g_a16AudioTmpBuf0[1], g_resample_rec_s_idx);
+            Resamples(E_RS_REC_CH0, p16Src, REC_CHANNELS, srt[u32ResampleRecIdx].count, g_a16AudioTmpBuf0, u32ResampleRecIdx);
+            Resamples(E_RS_REC_CH1, &p16Src[1], REC_CHANNELS, srt[u32ResampleRecIdx].count, &g_a16AudioTmpBuf0[1], u32ResampleRecIdx);
         }
         else
-            Resamples(E_RS_REC_CH0, p16Src, REC_CHANNELS, srt[g_resample_rec_s_idx].count, g_a16AudioTmpBuf0, g_resample_rec_s_idx);
+            Resamples(E_RS_REC_CH0, p16Src, REC_CHANNELS, srt[u32ResampleRecIdx].count, g_a16AudioTmpBuf0, u32ResampleRecIdx);
 
         USBD_MemCopy((uint8_t *)p16Buf, (uint8_t *)g_a16AudioTmpBuf0, g_rec_max_packet_size);
         USBD_SET_PAYLOAD_LEN(EP2, g_rec_max_packet_size);

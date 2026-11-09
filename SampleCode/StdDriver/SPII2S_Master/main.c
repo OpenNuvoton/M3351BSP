@@ -1,11 +1,11 @@
-/**************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   Configure SPI as I²S master mode and demonstrate how I²S works in master mode.
  *          This sample code needs to work with SPII2S_Slave sample code.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include <string.h>

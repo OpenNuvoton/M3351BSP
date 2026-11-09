@@ -39,7 +39,7 @@ uint16_t g_u16CtrlSignal6 = 0;     /* BIT0: DTR(Data Terminal Ready) , BIT1: RTS
 /* Global variables                                                                                        */
 /*---------------------------------------------------------------------------------------------------------*/
 #if (VCOM_CNT >= 1)
-/* DEBUG PORT(UART0 or UART6) */
+/* DEBUG PORT(UART0) */
 static volatile uint8_t s_au8ComRbuf0[RXBUFSIZE];
 volatile uint16_t g_u16ComRbytes0 = 0;
 volatile uint16_t g_u16ComRhead0 = 0;
@@ -159,7 +159,7 @@ volatile int8_t g_i8BulkOutReady5 = 0;
 #endif
 
 #if (VCOM_CNT >= 7)
-/* UART6 if the debug port uses UART0, otherwise UART0. */
+/* UART6 */
 static volatile uint8_t s_au8ComRbuf6[RXBUFSIZE];
 volatile uint16_t g_u16ComRbytes6 = 0;
 volatile uint16_t g_u16ComRhead6 = 0;
@@ -294,17 +294,10 @@ void SYS_Init(void)
 #endif
 
 #if (VCOM_CNT >= 7)
-#if(USING_UART0  == 1)
     /* Select UART6 clock source from HIRC */
     CLK_SetModuleClock(UART6_MODULE, CLK_CLKSEL3_UART6SEL_HIRC, CLK_CLKDIV2_UART6(1));
     /* Enable UART clock */
     CLK_EnableModuleClock(UART6_MODULE);
-#else
-    /* Select UART0 clock source from HIRC */
-    CLK_SetModuleClock(UART0_MODULE, CLK_CLKSEL1_UART0SEL_HIRC, CLK_CLKDIV0_UART0(1));
-    /* Enable UART clock */
-    CLK_EnableModuleClock(UART0_MODULE);
-#endif
 #endif
 
     /* Select USBD */
@@ -317,53 +310,39 @@ void SYS_Init(void)
     /*---------------------------------------------------------------------------------------------------------*/
     /* Init I/O Multi-function                                                                                 */
     /*---------------------------------------------------------------------------------------------------------*/
-#if (VCOM_CNT >= 1)
     /* Set multi-function pins for UART RXD and TXD */
+#if (VCOM_CNT >= 1)
     SetDebugUartMFP();
 #endif
 
 #if (VCOM_CNT >= 2)
-    /* Set multi-function pins for UART1 RXD and TXD */
     SET_UART1_RXD_PA2();
     SET_UART1_TXD_PA3();
 #endif
 
 #if (VCOM_CNT >= 3)
-    /* Set multi-function pins for UART2 RXD and TXD */
     SET_UART2_RXD_PC4();
     SET_UART2_TXD_PC5();
 #endif
 
 #if (VCOM_CNT >= 4)
-    /* Set multi-function pins for UART3 RXD and TXD */
     SET_UART3_RXD_PE0();
     SET_UART3_TXD_PE1();
 #endif
 
 #if (VCOM_CNT >= 5)
-    /* Set multi-function pins for UART4 RXD and TXD */
     SET_UART4_RXD_PB10();
     SET_UART4_TXD_PB11();
 #endif
 
 #if (VCOM_CNT >= 6)
-    /* Set multi-function pins for UART5 RXD and TXD */
     SET_UART5_RXD_PE6();
     SET_UART5_TXD_PE7();
 #endif
 
 #if (VCOM_CNT >= 7)
-    /*Using the UART0 as Debug Port*/
-#if(USING_UART0  == 1)
-    /* Set multi-function pins for UART6 RXD and TXD */
     SET_UART6_RXD_PH5();
     SET_UART6_TXD_PH4();
-#else
-    /* Set multi-function pins for UART0 RXD and TXD */
-    SET_UART0_RXD_PA6();
-    SET_UART0_TXD_PA7();
-#endif
-
 #endif
 
 }
@@ -463,7 +442,6 @@ void UART5_Init(void)
 #endif
 
 #if (VCOM_CNT >= 7)
-#if(USING_UART0  == 1)
 void UART6_Init(void)
 {
     /*---------------------------------------------------------------------------------------------------------*/
@@ -478,23 +456,6 @@ void UART6_Init(void)
     /* Enable Interrupt and install the call back function */
     UART_ENABLE_INT(UART6, (UART_INTEN_RDAIEN_Msk | UART_INTEN_THREIEN_Msk | UART_INTEN_RXTOIEN_Msk));
 }
-#else
-void UART0_Init(void)
-{
-    /*---------------------------------------------------------------------------------------------------------*/
-    /* Init UART                                                                                               */
-    /*---------------------------------------------------------------------------------------------------------*/
-    /* Reset UART */
-    SYS_ResetModule(UART0_RST);
-
-    /* Configure UART and set UART Baudrate */
-    UART_Open(UART0, 115200);
-
-    /* Enable Interrupt and install the call back function */
-    UART_ENABLE_INT(UART0, (UART_INTEN_RDAIEN_Msk | UART_INTEN_THREIEN_Msk | UART_INTEN_RXTOIEN_Msk));
-}
-#endif
-
 #endif
 
 
@@ -944,8 +905,6 @@ void UART5_IRQHandler(void)
 #endif
 
 #if (VCOM_CNT >= 7)
-
-#if(USING_UART0  == 1)
 void UART6_IRQHandler(void)
 {
     uint8_t u8InChar;
@@ -1018,80 +977,6 @@ void UART6_IRQHandler(void)
         }
     }
 }
-#else
-void UART0_IRQHandler(void)
-{
-    uint8_t u8InChar;
-    uint32_t u32Size;
-    uint32_t u32IntStatus;
-
-    u32IntStatus = UART0->INTSTS;
-
-    if ((u32IntStatus & UART_INTSTS_RDAIF_Msk) || (u32IntStatus & UART_INTSTS_RXTOIF_Msk))
-    {
-        /* Receiver FIFO threshold level is reached or Rx time out */
-
-        /* Get all the input characters */
-        while (!(UART0->FIFOSTS & UART_FIFOSTS_RXEMPTY_Msk))
-        {
-            /* Get the character from UART Buffer */
-            u8InChar = (uint8_t)UART0->DAT;
-
-            /* Check if buffer full */
-            if (g_u16ComRbytes6 < RXBUFSIZE)
-            {
-                /* Enqueue the character */
-                s_au8ComRbuf6[g_u16ComRtail6++] = u8InChar;
-
-                if (g_u16ComRtail6 >= RXBUFSIZE)
-                {
-                    g_u16ComRtail6 = 0;
-                }
-
-                g_u16ComRbytes6++;
-            }
-            else
-            {
-                /* FIFO over run */
-            }
-        }
-    }
-
-    if (u32IntStatus & UART_INTSTS_THREIF_Msk)
-    {
-
-        if (g_u16ComTbytes6 && (UART0->INTEN & UART_INTEN_THREIEN_Msk))
-        {
-            /* Fill the Tx FIFO */
-            u32Size = g_u16ComTbytes6;
-
-            if (u32Size >= UART0_FIFO_SIZE)
-            {
-                u32Size = UART0_FIFO_SIZE;
-            }
-
-            while (u32Size)
-            {
-                u8InChar = s_au8ComTbuf6[g_u16ComThead6++];
-                UART0->DAT = u8InChar;
-
-                if (g_u16ComThead6 >= TXBUFSIZE)
-                {
-                    g_u16ComThead6 = 0;
-                }
-
-                g_u16ComTbytes6--;
-                u32Size--;
-            }
-        }
-        else
-        {
-            /* No more data, just stop Tx (Stop work) */
-            UART0->INTEN &= ~UART_INTEN_THREIEN_Msk;
-        }
-    }
-}
-#endif
 #endif
 
 
@@ -1734,7 +1619,6 @@ void VCOM_TransferData(void)
 #endif
 
 #if (VCOM_CNT >= 7)
-#if(USING_UART0  == 1)
 
     if (g_u16ComTbytes6)
     {
@@ -1756,29 +1640,6 @@ void VCOM_TransferData(void)
         }
     }
 
-#else
-
-    if (g_u16ComTbytes6)
-    {
-        /* Check if Tx is working */
-        if ((UART0->INTEN & UART_INTEN_THREIEN_Msk) == 0)
-        {
-            /* Send one bytes out */
-            UART0->DAT = s_au8ComTbuf6[g_u16ComThead6++];
-
-            if (g_u16ComThead6 >= TXBUFSIZE)
-            {
-                g_u16ComThead6 = 0;
-            }
-
-            g_u16ComTbytes6--;
-
-            /* Enable Tx Empty Interrupt. (Trigger first one) */
-            UART0->INTEN |= UART_INTEN_THREIEN_Msk;
-        }
-    }
-
-#endif
 #endif
 }
 
@@ -1843,11 +1704,7 @@ int32_t main(void)
 #endif
 
 #if (VCOM_CNT >= 7)
-#if(USING_UART0  == 1)
     UART6_Init();
-#else
-    UART0_Init();
-#endif
 #endif
 
     /* Lock protected registers */
@@ -1888,11 +1745,7 @@ int32_t main(void)
 #endif
 
 #if (VCOM_CNT >= 7)
-#if(USING_UART0  == 1)
     NVIC_EnableIRQ(UART6_IRQn);
-#else
-    NVIC_EnableIRQ(UART0_IRQn);
-#endif
 #endif
 
     NVIC_EnableIRQ(USBD_IRQn);
@@ -1920,7 +1773,7 @@ int32_t main(void)
 
                 /* Re-enable crystal-less */
                 SYS->HIRCTCTL = 0x01;
-                SYS->HIRCTCTL |= SYS_HIRCTCTL_REFCKSEL_Msk | SYS_HIRCTCTL_BOUNDEN_Msk | (8 << SYS_HIRCTCTL_BOUNDARY_Pos);
+                SYS->HIRCTCTL |= SYS_HIRCTCTL_REFCKSEL_Msk | SYS_HIRCTCTL_BOUNDEN_Msk | (0x1F << SYS_HIRCTCTL_BOUNDARY_Pos);
             }
         }
 

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library hub class driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdlib.h>
@@ -81,7 +81,7 @@ static int  clear_hub_feature(HUB_DEV_T *hub, int feature_selector)
     uint32_t   read_len;
 
     return usbh_ctrl_xfer(udev, REQ_TYPE_OUT | REQ_TYPE_CLASS_DEV | REQ_TYPE_TO_DEV,
-                          USB_REQ_CLEAR_FEATURE, feature_selector, 0, 0,
+                          USB_REQ_CLEAR_FEATURE, (uint16_t)feature_selector, 0, 0,
                           USBNULL, &read_len, 200);
 }
 
@@ -91,7 +91,7 @@ static int  clear_hub_feature(HUB_DEV_T *hub, int feature_selector)
 static int  get_hub_status(HUB_DEV_T *hub, uint16_t *wHubStatus, uint16_t *wHubChange)
 {
     UDEV_T     *udev = hub->iface->udev;
-    uint8_t    buff[4];
+    uint8_t    buff[4] = {0, 0, 0, 0};
     uint32_t   read_len;
     int        ret;
 
@@ -109,8 +109,8 @@ static int  get_hub_status(HUB_DEV_T *hub, uint16_t *wHubStatus, uint16_t *wHubC
         return USBH_ERR_DATA_UNDERRUN;
     }
 
-    *wHubStatus = (buff[1] << 8) | buff[0];
-    *wHubChange = (buff[3] << 8) | buff[2];
+    *wHubStatus = (uint16_t)(((uint16_t)buff[1] << 8) | buff[0]);
+    *wHubChange = (uint16_t)(((uint16_t)buff[3] << 8) | buff[2]);
     return 0;
 }
 
@@ -123,7 +123,7 @@ static int  set_port_feature(HUB_DEV_T *hub, int feature_selector, int port)
     uint32_t   read_len;
 
     return usbh_ctrl_xfer(udev, REQ_TYPE_OUT | REQ_TYPE_CLASS_DEV | REQ_TYPE_TO_OTHER,
-                          USB_REQ_SET_FEATURE, feature_selector, port, 0,
+                          USB_REQ_SET_FEATURE, (uint16_t)feature_selector, (uint16_t)port, 0,
                           USBNULL, &read_len, 200);
 }
 
@@ -136,7 +136,7 @@ static int  clear_port_feature(HUB_DEV_T *hub, int feature_selector, int port)
     uint32_t   read_len;
 
     return usbh_ctrl_xfer(udev, REQ_TYPE_OUT | REQ_TYPE_CLASS_DEV | REQ_TYPE_TO_OTHER,
-                          USB_REQ_CLEAR_FEATURE, feature_selector, port, 0,
+                          USB_REQ_CLEAR_FEATURE, (uint16_t)feature_selector, (uint16_t)port, 0,
                           USBNULL, &read_len, 200);
 }
 
@@ -146,12 +146,12 @@ static int  clear_port_feature(HUB_DEV_T *hub, int feature_selector, int port)
 static int  get_port_status(HUB_DEV_T *hub, int port, uint16_t *wPortStatus, uint16_t *wPortChange)
 {
     UDEV_T     *udev = hub->iface->udev;
-    uint8_t    buff[4];
+    uint8_t    buff[4] = {0, 0, 0, 0};
     uint32_t   read_len;
     int        ret;
 
     ret =  usbh_ctrl_xfer(udev, REQ_TYPE_IN | REQ_TYPE_CLASS_DEV | REQ_TYPE_TO_OTHER,
-                          USB_REQ_GET_STATUS, 0, port, 4,
+                          USB_REQ_GET_STATUS, 0, (uint16_t)port, 4,
                           buff, &read_len, 200);
 
     if (ret < 0)
@@ -165,16 +165,30 @@ static int  get_port_status(HUB_DEV_T *hub, int port, uint16_t *wPortStatus, uin
         return USBH_ERR_DATA_UNDERRUN;
     }
 
-    *wPortStatus = (buff[1] << 8) | buff[0];
-    *wPortChange = (buff[3] << 8) | buff[2];
+    *wPortStatus = (uint16_t)(((uint16_t)buff[1] << 8) | buff[0]);
+    *wPortChange = (uint16_t)(((uint16_t)buff[3] << 8) | buff[2]);
     return 0;
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Hub status change interrupt-in transfer complete callback.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T.context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to HUB_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own init flow and
+ *                       remains valid for the callback's lifetime.
+ */
 static void hub_status_irq(UTR_T *utr)
 {
     HUB_DEV_T   *hub;
     // HUB_DBGMSG("hub_read_irq - %d\n", utr->xfer_len);
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     hub = (HUB_DEV_T *)utr->context;
 
     if (utr->status != 0)
@@ -187,12 +201,14 @@ static void hub_status_irq(UTR_T *utr)
     {
         for (uint32_t i = 0; i < (uint32_t)utr->xfer_len; i++)
         {
-            hub->sc_bitmap |= (utr->buff[i] << ((uint32_t)i * 8U));
+            hub->sc_bitmap |= (uint16_t)((uint32_t)utr->buff[i] << ((uint32_t)i * 8U));
         }
 
         // HUB_DBGMSG("hub_status_irq - status bitmap: 0x%x\n", hub->sc_bitmap);
     }
 }
+
+/// @cond HIDDEN_SYMBOLS
 
 static int hub_probe(IFACE_T *iface)
 {
@@ -263,7 +279,7 @@ static int hub_probe(IFACE_T *iface)
     ret = usbh_ctrl_xfer(udev, REQ_TYPE_IN | REQ_TYPE_CLASS_DEV | REQ_TYPE_TO_DEV,
                          USB_REQ_GET_DESCRIPTOR,
                          (uint16_t)(((uint32_t)USB_DT_CLASS | (uint32_t)0x9U) << 8U),  /* Hub descriptor type: 29H   */
-                         0, sizeof(desc_hub),
+                         0, (uint16_t)sizeof(desc_hub),
                          (uint8_t *)&desc_hub, &read_len, 200);
 
     if (ret < 0)
@@ -273,7 +289,7 @@ static int hub_probe(IFACE_T *iface)
     else
     {
         hub->bNbrPorts = desc_hub.bNbrPorts;
-        hub->bPwrOn2PwrGood = desc_hub.bPwrOn2PwrGood * 2;
+        hub->bPwrOn2PwrGood = desc_hub.bPwrOn2PwrGood * 2U;
         HUB_DBGMSG("Hub has %d ports, power-to-power-good time is %d ms.\n", hub->bNbrPorts, hub->bPwrOn2PwrGood);
     }
 
@@ -283,7 +299,7 @@ static int hub_probe(IFACE_T *iface)
     for (i = 1; i <= hub->bNbrPorts; i++)
     {
 #if defined(ENABLE_HUB_DBGMSG)
-        ret = set_port_feature(hub, FS_PORT_POWER, i);
+        ret = set_port_feature(hub, FS_PORT_POWER, (int)i);
 
         if (ret == 0)
         {
@@ -295,11 +311,16 @@ static int hub_probe(IFACE_T *iface)
         }
 
 #else
-        (void)set_port_feature(hub, FS_PORT_POWER, i);  /* ignore error for power enabling failure, just try best to enable it. */
+        (void)set_port_feature(hub, FS_PORT_POWER, (int)i);  /* ignore error for power enabling failure, just try best to enable it. */
 #endif
     }
 
-    delay_us((((uint32_t)hub->bPwrOn2PwrGood * 1000U) + 100000U));   /* delay to wait hub power ready     */
+    {
+        int power_ready_delay;
+
+        power_ready_delay = ((int)hub->bPwrOn2PwrGood * 1000) + 100000;
+        delay_us(power_ready_delay);   /* delay to wait hub power ready     */
+    }
 
     utr = alloc_utr(udev);                  /* allocate an UTR for INT-in transfer        */
 
@@ -363,7 +384,7 @@ static void hub_disconnect(IFACE_T *iface)
         HUB_DBGMSG("[HUB] quit utr\n");
         EP_INFO_T *ep = hub->utr->ep;
 
-        if (ep && ep->hw_pipe)
+        if ((ep != USBNULL) && (ep->hw_pipe != USBNULL))
         {
             (void)usbh_quit_xfer(hub->iface->udev, ep);
         }
@@ -533,7 +554,7 @@ static int  port_connect_change(HUB_DEV_T *hub, int port, uint16_t wPortStatus)
         }
 
         udev->parent = hub;
-        udev->port_num = port;
+        udev->port_num = (uint8_t)port;
 
         if (wPortStatus & PORT_S_HIGH_SPEED)
         {
@@ -663,7 +684,7 @@ static int  hub_polling(void)
 
     for (i = 0; i < MAX_HUB_DEVICE; i++)
     {
-        if ((g_hub_dev[i].iface != USBNULL) && (g_hub_dev[i].sc_bitmap))
+        if ((g_hub_dev[i].iface != USBNULL) && (g_hub_dev[i].sc_bitmap != 0U))
         {
             /*
              *  This hub device has status change
@@ -680,7 +701,7 @@ static int  hub_polling(void)
 
             for (int port = 1; port <= ((int)hub->bNbrPorts); port++)
             {
-                if (hub->sc_bitmap & (1U << (uint32_t)port))
+                if (hub->sc_bitmap & ((uint16_t)1U << (uint32_t)port))
                 {
                     ret = port_status_change(hub, port);
 

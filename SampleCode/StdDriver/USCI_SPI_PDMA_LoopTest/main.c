@@ -1,12 +1,12 @@
-/**************************************************************************//**
- * @file     main.c
- * @version  V3.00
- * @brief    Demonstrate USCI_SPI data transfer with PDMA.
- *           USCI_SPI0 will be configured as Master mode and USCI_SPI1 will be configured as Slave mode.
- *           Both TX PDMA function and RX PDMA function will be enabled.
+/***************************************************************************//**
+ * @file    main.c
+ * @version V3.00
+ * @brief   Demonstrate USCI_SPI data transfer with PDMA.
+ *          USCI_SPI0 will be configured as Master mode and USCI_SPI1 will be configured as Slave mode.
+ *          Both TX PDMA function and RX PDMA function will be enabled.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
@@ -142,7 +142,7 @@ void USCI_SPI_Init(void)
     /* Configure USCI_SPI1 */
     /* Configure USCI_SPI1 as a slave, clock idle low, 16-bit transaction, drive output on falling clock edge and latch input on rising edge. */
     /* Configure USCI_SPI1 as a low level active device. USCI_SPI peripheral clock rate = f_PCLK0 */
-    USPI_Open(USPI1, USPI_SLAVE, USPI_MODE_0, 16, (uint32_t)NULL);
+    USPI_Open(USPI1, USPI_SLAVE, USPI_MODE_0, 16, 0U);
 }
 
 void UsciSpiLoopTest_WithPDMA(void)
@@ -152,7 +152,7 @@ void UsciSpiLoopTest_WithPDMA(void)
     int32_t i32Err;
 
     USPI_T *UspiMaster = USPI0;
-    USPI_T *UspiSlave  = USPI1;
+    USPI_T *UspiSlave = USPI1;
 
 
     printf("\nUSCI_SPI0/1 Loop test with PDMA ");

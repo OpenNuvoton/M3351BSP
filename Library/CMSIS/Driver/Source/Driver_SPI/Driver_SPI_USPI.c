@@ -135,8 +135,8 @@ static inline uint32_t spi_idx_from_port_rt(uint32_t n)
                                               SPI_TO_USPI_PDMA_TX_CH(n),       \
                                               SPI_TO_USPI_PDMA_RX_NUM(n),      \
                                               SPI_TO_USPI_PDMA_TX_NUM(n),      \
-                                              }                                \
-                                             };
+                                             }                                \
+                                           };
 
 // Local driver functions declarations (for instances)
 #if (RTE_SPI_USPI0 == 1)

@@ -1,11 +1,11 @@
-/****************************************************************************//**
- * @file     usci_spi.h
- * @version  V1.00
- * @brief    USCI_SPI driver header file
+/***************************************************************************//**
+ * @file    usci_spi.h
+ * @version V1.00
+ * @brief   USCI_SPI driver header file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
-*****************************************************************************/
+ * @copyright (C) 2026 Nuvoton Technology Corp. All rights reserved.
+ ******************************************************************************/
 
 #ifndef __USCI_SPI_H__
 #define __USCI_SPI_H__
@@ -27,10 +27,10 @@ extern "C"
   @{
 */
 
-#define USPI_MODE_0                   (0x0 << USPI_PROTCTL_SCLKMODE_Pos)  /*!< SCLK idle low; data transmit with falling edge and receive with rising edge \hideinitializer */
-#define USPI_MODE_1                   (0x1 << USPI_PROTCTL_SCLKMODE_Pos)  /*!< SCLK idle low; data transmit with rising edge and receive with falling edge \hideinitializer */
-#define USPI_MODE_2                   (0x2 << USPI_PROTCTL_SCLKMODE_Pos)  /*!< SCLK idle high; data transmit with rising edge and receive with falling edge \hideinitializer */
-#define USPI_MODE_3                   (0x3 << USPI_PROTCTL_SCLKMODE_Pos)  /*!< SCLK idle high; data transmit with falling edge and receive with rising edge \hideinitializer */
+#define USPI_MODE_0                   ((uint32_t)((uint32_t)0x0 << USPI_PROTCTL_SCLKMODE_Pos))  /*!< SCLK idle low; data transmit with falling edge and receive with rising edge \hideinitializer */
+#define USPI_MODE_1                   ((uint32_t)((uint32_t)0x1 << USPI_PROTCTL_SCLKMODE_Pos))  /*!< SCLK idle low; data transmit with rising edge and receive with falling edge \hideinitializer */
+#define USPI_MODE_2                   ((uint32_t)((uint32_t)0x2 << USPI_PROTCTL_SCLKMODE_Pos))  /*!< SCLK idle high; data transmit with rising edge and receive with falling edge \hideinitializer */
+#define USPI_MODE_3                   ((uint32_t)((uint32_t)0x3 << USPI_PROTCTL_SCLKMODE_Pos))  /*!< SCLK idle high; data transmit with falling edge and receive with rising edge \hideinitializer */
 
 #define USPI_SLAVE                    (USPI_PROTCTL_SLAVE_Msk)            /*!< Set as slave \hideinitializer */
 #define USPI_MASTER                   (0x0UL)                             /*!< Set as master \hideinitializer */
@@ -81,7 +81,7 @@ extern "C"
   * @retval 1: Rx buffer is empty
   * \hideinitializer
   */
-#define USPI_GET_RX_EMPTY_FLAG(uspi)    \
+#define USPI_GET_RX_EMPTY_FLAG(uspi) \
     (((uspi)->BUFSTS & USPI_BUFSTS_RXEMPTY_Msk) >> USPI_BUFSTS_RXEMPTY_Pos)
 
 /**
@@ -92,7 +92,7 @@ extern "C"
   * @retval 1: Tx buffer is empty
   * \hideinitializer
   */
-#define USPI_GET_TX_EMPTY_FLAG(uspi)    \
+#define USPI_GET_TX_EMPTY_FLAG(uspi) \
     (((uspi)->BUFSTS & USPI_BUFSTS_TXEMPTY_Msk) >> USPI_BUFSTS_TXEMPTY_Pos)
 
 /**
@@ -129,21 +129,20 @@ extern "C"
   * @details    Disable automatic slave selection function and set USCI_SPI_SS pin to high state. Only available in Master mode.
   * \hideinitializer
   */
-__STATIC_INLINE void USPI_SET_SS_HIGH(USPI_T *uspi)
-{
-    uint32_t u32LineCtl = uspi->LINECTL;
-    uint32_t u32ProtCtl = uspi->PROTCTL & ~USPI_PROTCTL_AUTOSS_Msk;
-    uint32_t u32CtlInvSet = u32LineCtl & USPI_LINECTL_CTLOINV_Msk;
-
-    if (u32CtlInvSet != 0UL)
-    {
-        uspi->PROTCTL = u32ProtCtl & ~USPI_PROTCTL_SS_Msk;
-    }
-    else
-    {
-        uspi->PROTCTL = u32ProtCtl | USPI_PROTCTL_SS_Msk;
-    }
-}
+#define USPI_SET_SS_HIGH(uspi)                                            \
+    do {                                                                  \
+        uint32_t u32LineCtl = (uspi)->LINECTL;                            \
+        uint32_t u32ProtCtl = (uspi)->PROTCTL & ~USPI_PROTCTL_AUTOSS_Msk; \
+        uint32_t u32CtlInvSet = u32LineCtl & USPI_LINECTL_CTLOINV_Msk;    \
+        if (u32CtlInvSet != 0UL)                                          \
+        {                                                                 \
+            (uspi)->PROTCTL = u32ProtCtl & ~USPI_PROTCTL_SS_Msk;          \
+        }                                                                 \
+        else                                                              \
+        {                                                                 \
+            (uspi)->PROTCTL = u32ProtCtl | USPI_PROTCTL_SS_Msk;           \
+        }                                                                 \
+    } while (0)
 
 /**
   * @brief      Set USCI_SPI_SS pin to low state.
@@ -152,21 +151,20 @@ __STATIC_INLINE void USPI_SET_SS_HIGH(USPI_T *uspi)
   * @details    Disable automatic slave selection function and set USCI_SPI_SS pin to low state. Only available in Master mode.
   * \hideinitializer
   */
-__STATIC_INLINE void USPI_SET_SS_LOW(USPI_T *uspi)
-{
-    uint32_t u32LineCtl = uspi->LINECTL;
-    uint32_t u32ProtCtl = uspi->PROTCTL & ~USPI_PROTCTL_AUTOSS_Msk;
-    uint32_t u32CtlInvSet = u32LineCtl & USPI_LINECTL_CTLOINV_Msk;
-
-    if (u32CtlInvSet != 0UL)
-    {
-        uspi->PROTCTL = u32ProtCtl | USPI_PROTCTL_SS_Msk;
-    }
-    else
-    {
-        uspi->PROTCTL = u32ProtCtl & ~USPI_PROTCTL_SS_Msk;
-    }
-}
+#define USPI_SET_SS_LOW(uspi)                                             \
+    do {                                                                  \
+        uint32_t u32LineCtl = (uspi)->LINECTL;                            \
+        uint32_t u32ProtCtl = (uspi)->PROTCTL & ~USPI_PROTCTL_AUTOSS_Msk; \
+        uint32_t u32CtlInvSet = u32LineCtl & USPI_LINECTL_CTLOINV_Msk;    \
+        if (u32CtlInvSet != 0UL)                                          \
+        {                                                                 \
+            (uspi)->PROTCTL = u32ProtCtl | USPI_PROTCTL_SS_Msk;           \
+        }                                                                 \
+        else                                                              \
+        {                                                                 \
+            (uspi)->PROTCTL = u32ProtCtl & ~USPI_PROTCTL_SS_Msk;          \
+        }                                                                 \
+    } while (0)
 
 /**
   * @brief  Set the length of suspend interval.
@@ -174,11 +172,11 @@ __STATIC_INLINE void USPI_SET_SS_LOW(USPI_T *uspi)
   * @param[in]  u32SuspCycle Decide the length of suspend interval.
   * \hideinitializer
   */
-__STATIC_INLINE void USPI_SET_SUSPEND_CYCLE(USPI_T *uspi, uint32_t u32SuspCycle)
-{
-    uspi->PROTCTL = (uspi->PROTCTL & ~USPI_PROTCTL_SUSPITV_Msk) |
-                    ((u32SuspCycle & 0xFUL) << USPI_PROTCTL_SUSPITV_Pos);
-}
+#define USPI_SET_SUSPEND_CYCLE(uspi, u32SuspCycle)                          \
+    do {                                                                    \
+        (uspi)->PROTCTL = ((uspi)->PROTCTL & ~USPI_PROTCTL_SUSPITV_Msk) |   \
+                          (((uint32_t)(u32SuspCycle) << USPI_PROTCTL_SUSPITV_Pos) & USPI_PROTCTL_SUSPITV_Msk); \
+    } while (0)
 
 /**
   * @brief  Set the USCI_SPI transfer sequence with LSB first.
@@ -200,26 +198,8 @@ __STATIC_INLINE void USPI_SET_SUSPEND_CYCLE(USPI_T *uspi, uint32_t u32SuspCycle)
   * @param[in]  u32Width The data width
   * \hideinitializer
   */
-__STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
-{
-    uint32_t u32WidthTmp = u32Width;
-
-    if ((u32WidthTmp > 0UL) && (u32WidthTmp < 4UL))
-    {
-        u32WidthTmp = 4UL;
-    }
-    else if (u32WidthTmp >= 16UL)
-    {
-        u32WidthTmp = 0UL;
-    }
-    else
-    {
-        u32WidthTmp &= 0xFUL;
-    }
-
-    uspi->LINECTL = (uspi->LINECTL & ~USPI_LINECTL_DWIDTH_Msk) |
-                    (u32WidthTmp << USPI_LINECTL_DWIDTH_Pos);
-}
+#define USPI_SET_DATA_WIDTH(uspi, u32Width) \
+    USPI_SetDataWidth((uspi), (u32Width))
 
 /**
   * @brief  Get the USCI_SPI busy state.
@@ -229,7 +209,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * @retval 1: USCI_SPI module is busy
   * \hideinitializer
   */
-#define USPI_IS_BUSY(uspi)  \
+#define USPI_IS_BUSY(uspi) \
     (((uspi)->PROTSTS & USPI_PROTSTS_BUSY_Msk) >> USPI_PROTSTS_BUSY_Pos)
 
 /**
@@ -335,6 +315,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * \hideinitializer
   */
 #define USPI_DISABLE_BUF_INT(uspi, u32IntSel)   ((uspi)->BUFCTL &= ~(u32IntSel))
+
 /**
   * @brief Enable specified transfer interrupt.
   * @param[in] uspi The pointer of the specified USCI_SPI module.
@@ -346,6 +327,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * \hideinitializer
   */
 #define USPI_ENABLE_TRANS_INT(uspi, u32IntSel)  ((uspi)->INTEN |= (u32IntSel))
+
 /**
   * @brief Disable specified transfer interrupt.
   * @param[in] uspi The pointer of the specified USCI_SPI module.
@@ -365,7 +347,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * @details    Set RXPDMAEN bit of USPI_PDMACTL register to enable RX PDMA transfer function.
   * \hideinitializer
   */
-#define USPI_TRIGGER_RX_PDMA(uspi)  \
+#define USPI_TRIGGER_RX_PDMA(uspi) \
     ((uspi)->PDMACTL |= (USPI_PDMACTL_RXPDMAEN_Msk | USPI_PDMACTL_PDMAEN_Msk))
 
 /**
@@ -375,7 +357,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * @details    Set TXPDMAEN bit of USPI_PDMACTL register to enable TX PDMA transfer function.
   * \hideinitializer
   */
-#define USPI_TRIGGER_TX_PDMA(uspi)  \
+#define USPI_TRIGGER_TX_PDMA(uspi) \
     ((uspi)->PDMACTL |= (USPI_PDMACTL_TXPDMAEN_Msk | USPI_PDMACTL_PDMAEN_Msk))
 
 /**
@@ -385,7 +367,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * @details    Set TXPDMAEN bit and RXPDMAEN bit of USPI_PDMACTL register to enable TX and RX PDMA transfer function.
   * \hideinitializer
   */
-#define USPI_TRIGGER_TX_RX_PDMA(uspi)   \
+#define USPI_TRIGGER_TX_RX_PDMA(uspi)                \
     ((uspi)->PDMACTL |= (USPI_PDMACTL_TXPDMAEN_Msk | \
                          USPI_PDMACTL_RXPDMAEN_Msk | \
                          USPI_PDMACTL_PDMAEN_Msk))
@@ -415,7 +397,7 @@ __STATIC_INLINE void USPI_SET_DATA_WIDTH(USPI_T *uspi, uint32_t u32Width)
   * @details    Clear TXPDMAEN bit and RXPDMAEN bit of USPI_PDMACTL register to disable TX and RX PDMA transfer function.
   * \hideinitializer
   */
-#define USPI_DISABLE_TX_RX_PDMA(uspi)   \
+#define USPI_DISABLE_TX_RX_PDMA(uspi) \
     ((uspi)->PDMACTL &= ~(USPI_PDMACTL_TXPDMAEN_Msk | USPI_PDMACTL_RXPDMAEN_Msk))
 
 /** @} end of group USCI_SPI_EXPORTED_CONSTANTS */
@@ -430,6 +412,7 @@ void USPI_ClearRxBuf(USPI_T *uspi);
 void USPI_ClearTxBuf(USPI_T *uspi);
 void USPI_DisableAutoSS(USPI_T *uspi);
 void USPI_EnableAutoSS(USPI_T *uspi, uint32_t u32SSPinMask, uint32_t u32ActiveLevel);
+void USPI_SetDataWidth(USPI_T *uspi, uint32_t u32Width);
 uint32_t USPI_SetBusClock(USPI_T *uspi, uint32_t u32BusClock);
 uint32_t USPI_GetBusClock(const USPI_T *uspi);
 void USPI_EnableInt(USPI_T *uspi, uint32_t u32Mask);

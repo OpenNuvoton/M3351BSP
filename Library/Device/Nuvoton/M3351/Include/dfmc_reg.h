@@ -2,9 +2,10 @@
  * @file     dfmc_reg.h
  * @version  V1.00
  * @brief    DFMC register definition header file
+ * @note     DFMC is not supported on M3351xG.
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #ifndef __DFMC_REG_H__

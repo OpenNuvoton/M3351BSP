@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library audio class core driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
@@ -51,12 +51,12 @@ int  usbh_uac_get_channel_number(UAC_DEV_T *uac, uint8_t target)
         ft = uac->asif_in.ft;
     }
 
-    if (!ft)
+    if (ft == USBNULL)
     {
         return UAC_RET_DEV_NOT_SUPPORTED;
     }
 
-    return ft->bNrChannels;
+    return (int)ft->bNrChannels;
 }
 
 /**
@@ -83,21 +83,21 @@ int  usbh_uac_get_bit_resolution(UAC_DEV_T *uac, uint8_t target, uint8_t *byte_c
         ft = uac->asif_in.ft;
     }
 
-    if (!ft)
+    if (ft == USBNULL)
     {
         return UAC_RET_DEV_NOT_SUPPORTED;
     }
 
     *byte_cnt = ft->bSubframeSize;
 
-    return ft->bBitResolution;
+    return (int)ft->bBitResolution;
 }
 
 /// @cond HIDDEN_SYMBOLS
 
 static uint32_t  srate_to_u32(const uint8_t *srate)
 {
-    return (srate[2] << 16) | (srate[1] << 8) | srate[0];
+    return ((uint32_t)srate[2] << 16) | ((uint32_t)srate[1] << 8) | srate[0];
 }
 
 /// @endcond HIDDEN_SYMBOLS
@@ -133,14 +133,14 @@ int  usbh_uac_get_sampling_rate(UAC_DEV_T *uac, uint8_t target, uint32_t *srate_
         ft = uac->asif_in.ft;
     }
 
-    if (!ft)
+    if (ft == USBNULL)
     {
         return UAC_RET_DEV_NOT_SUPPORTED;
     }
 
     *type = ft->bSamFreqType;
 
-    if (*type == 0)
+    if (*type == 0U)
     {
         if (max_cnt < 2)
         {
@@ -152,7 +152,7 @@ int  usbh_uac_get_sampling_rate(UAC_DEV_T *uac, uint8_t target, uint32_t *srate_
     }
     else
     {
-        for (int i = 0; i < *type; i++)
+        for (int i = 0; i < (int)(*type); i++)
         {
             srate_list[i] = srate_to_u32(&ft->tSamFreq[i][0]);
         }
@@ -203,9 +203,9 @@ int  usbh_uac_sampling_rate_control(UAC_DEV_T *uac, uint8_t target, uint8_t req,
         return UAC_RET_DEV_NOT_SUPPORTED;
     }
 
-    tSampleFreq[0] = *srate & 0xffU;
-    tSampleFreq[1] = (*srate >> 8) & 0xffU;
-    tSampleFreq[2] = (*srate >> 16) & 0xffU;
+    tSampleFreq[0] = (uint8_t)(*srate & 0xffU);
+    tSampleFreq[1] = (uint8_t)((*srate >> 8) & 0xffU);
+    tSampleFreq[2] = (uint8_t)((*srate >> 16) & 0xffU);
 
     if (req & 0x80U)
     {
@@ -220,7 +220,7 @@ int  usbh_uac_sampling_rate_control(UAC_DEV_T *uac, uint8_t target, uint8_t req,
 
     /* Audio Class Request - Endpoint Control Requests (5.2.3.2) */
     ret = usbh_ctrl_xfer(uac->udev, bmRequestType, req,
-                         ((uint32_t)SAMPLING_FREQ_CONTROL << 8),  /* wValue - Control Selector (CS) */
+                         (uint16_t)((uint32_t)SAMPLING_FREQ_CONTROL << 8U),  /* wValue - Control Selector (CS) */
                          ep->bEndpointAddress,         /* wIndex - endpoint              */
                          3,                            /* wLength - parameter block length */
                          tSampleFreq,                  /* parameter block                */
@@ -585,21 +585,36 @@ int  usbh_uac_find_best_alt(IFACE_T *iface, uint8_t dir, uint8_t attr, int pkt_s
     return 0;
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Isochronous-in transfer completion callback: dispatch received audio data.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T::context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object to a transfer request; the framework's callback signature is
+ *                       fixed, so casting it back to UAC_DEV_T here is an architectural
+ *                       requirement. The object registered to context is created and owned by
+ *                       this driver's own start-audio flow and remains valid for the callback's
+ *                       lifetime.
+ */
 static void iso_in_irq(UTR_T *utr)
 {
     UAC_DEV_T      *uac;
     unsigned int   i;
     int            ret;
 
-    if (!utr || !utr->udev)
+    if ((utr == USBNULL) || (utr->udev == USBNULL))
     {
         return;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     uac = (UAC_DEV_T *)utr->context;
 
     /* We don't want to do anything if we are about to be removed! */
-    if (!uac || !uac->udev)
+    if ((uac == USBNULL) || (uac->udev == USBNULL))
     {
         return;
     }
@@ -645,7 +660,7 @@ static void iso_in_irq(UTR_T *utr)
      * @note This is a safety check to ensure the USB device pointer remains valid
      *       throughout the operation lifecycle
      */
-    if ((!utr->udev) || (uac->asif_in.flag_streaming == 0U))
+    if ((utr->udev == USBNULL) || (uac->asif_in.flag_streaming == 0U))
     {
         return;
     }
@@ -660,8 +675,6 @@ static void iso_in_irq(UTR_T *utr)
     }
 }
 
-/// @endcond HIDDEN_SYMBOLS
-
 /**
  *  @brief  Start to receive audio data from UAC device. (Microphone)
  *  @param[in] uac        Audio Class device
@@ -669,6 +682,13 @@ static void iso_in_irq(UTR_T *utr)
  *  @return   Success or not.
  *  @retval    0          Success
  *  @retval    Otherwise  Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to uint8_t* here is the established, project-wide
+ *                       allocator usage pattern.
  */
 int usbh_uac_start_audio_in(UAC_DEV_T *uac, UAC_CB_FUNC *func)
 {
@@ -684,7 +704,7 @@ int usbh_uac_start_audio_in(UAC_DEV_T *uac, UAC_CB_FUNC *func)
     unsigned int j;
     int ret;
 
-    if (!uac)
+    if (uac == USBNULL)
     {
         return UAC_RET_DEV_NOT_FOUND;
     }
@@ -693,7 +713,7 @@ int usbh_uac_start_audio_in(UAC_DEV_T *uac, UAC_CB_FUNC *func)
     asif  = &uac->asif_in;
     iface = uac->asif_in.iface;
 
-    if (!iface)
+    if (iface == USBNULL)
     {
         return UAC_RET_DEV_NOT_FOUND;
     }
@@ -781,7 +801,8 @@ int usbh_uac_start_audio_in(UAC_DEV_T *uac, UAC_CB_FUNC *func)
     }
     else
     {
-        buff = (uint8_t *)usbh_alloc_mem(ep->wMaxPacketSize * IF_PER_UTR * NUM_UTR);
+        /* cppcheck-suppress misra-c2012-11.5 */
+        buff = (uint8_t *)usbh_alloc_mem((uint32_t)ep->wMaxPacketSize * (uint32_t)IF_PER_UTR * (uint32_t)NUM_UTR);
 
         if (buff == USBNULL)
         {
@@ -802,7 +823,7 @@ int usbh_uac_start_audio_in(UAC_DEV_T *uac, UAC_CB_FUNC *func)
             uint32_t utr_buff_offset;
             utr_buff_offset = (uint32_t)ep->wMaxPacketSize * (uint32_t)IF_PER_UTR * i;
             utr->buff = &buff[utr_buff_offset];
-            utr->data_len = ep->wMaxPacketSize * IF_PER_UTR;
+            utr->data_len = (uint32_t)ep->wMaxPacketSize * (uint32_t)IF_PER_UTR;
 
             for (j = 0; j < IF_PER_UTR; j++)
             {
@@ -851,7 +872,7 @@ int usbh_uac_start_audio_in(UAC_DEV_T *uac, UAC_CB_FUNC *func)
         if ((asif->utr[0] != USBNULL) &&
                 (asif->utr[0]->buff != USBNULL))
         {
-            (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * NUM_UTR);
+            (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * (uint32_t)NUM_UTR);
         }
 
         for (i = 0; i < NUM_UTR; i++)           /* free all UTRs                              */
@@ -888,7 +909,7 @@ int usbh_uac_stop_audio_in(UAC_DEV_T *uac)
 
     udev = uac->udev;
 
-    if (!udev)
+    if (udev == USBNULL)
     {
         return UAC_RET_DEV_NOT_FOUND;
     }
@@ -904,7 +925,7 @@ int usbh_uac_stop_audio_in(UAC_DEV_T *uac)
         }
     }
 
-    if (asif->ep && asif->ep->hw_pipe)
+    if ((asif->ep != USBNULL) && (asif->ep->hw_pipe != USBNULL))
     {
         (void)usbh_quit_xfer(uac->udev, asif->ep);  // Pass EP pointer to ensure ED is added to remove list
     }
@@ -925,7 +946,7 @@ int usbh_uac_stop_audio_in(UAC_DEV_T *uac)
     if ((asif->utr[0] != USBNULL) &&
             (asif->utr[0]->buff != USBNULL))   /* free audio buffer                          */
     {
-        (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * NUM_UTR);
+        (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * (uint32_t)NUM_UTR);
     }
 
     for (i = 0; i < NUM_UTR; i++)           /* free all UTRs                              */
@@ -949,23 +970,35 @@ int usbh_uac_stop_audio_in(UAC_DEV_T *uac)
     return UAC_RET_OK;
 }
 
-/// @cond HIDDEN_SYMBOLS
-
+/**
+ * @brief  Isochronous-out transfer completion callback: dispatch audio data for transmission.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T::context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object to a transfer request; the framework's callback signature is
+ *                       fixed, so casting it back to UAC_DEV_T here is an architectural
+ *                       requirement. The object registered to context is created and owned by
+ *                       this driver's own start-audio flow and remains valid for the callback's
+ *                       lifetime.
+ */
 static void iso_out_irq(UTR_T *utr)
 {
     UAC_DEV_T   *uac;
     unsigned int i;
     int ret;
 
-    if (!utr || !utr->udev)
+    if ((utr == USBNULL) || (utr->udev == USBNULL))
     {
         return;
     }
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     uac = (UAC_DEV_T *)utr->context;
 
     /* We don't want to do anything if we are about to be removed! */
-    if (!uac || !uac->udev)
+    if ((uac == USBNULL) || (uac->udev == USBNULL))
     {
         return;
     }
@@ -998,7 +1031,7 @@ static void iso_out_irq(UTR_T *utr)
         utr->iso_xlen[i] = uac->func_au_out(uac, utr->iso_buff[i], utr->ep->wMaxPacketSize);
     }
 
-    if ((!utr->udev) || (uac->asif_out.flag_streaming == 0U))
+    if ((utr->udev == USBNULL) || (uac->asif_out.flag_streaming == 0U))
     {
         return;
     }
@@ -1012,8 +1045,6 @@ static void iso_out_irq(UTR_T *utr)
     }
 }
 
-/// @endcond HIDDEN_SYMBOLS
-
 /**
  *  @brief  Start to transmit audio data to UAC device. (Speaker)
  *  @param[in] uac      Audio Class device
@@ -1022,6 +1053,13 @@ static void iso_out_irq(UTR_T *utr)
  *  @return   Success or not.
  *  @retval    0          Success
  *  @retval    Otherwise  Failed
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common generic memory pool allocator;
+ *                       it returns void* by design so it can back any object type. Converting
+ *                       its return value to uint8_t* here is the established, project-wide
+ *                       allocator usage pattern.
  */
 int usbh_uac_start_audio_out(UAC_DEV_T *uac, UAC_CB_FUNC *func)
 {
@@ -1037,7 +1075,7 @@ int usbh_uac_start_audio_out(UAC_DEV_T *uac, UAC_CB_FUNC *func)
     unsigned int j;
     int          ret;
 
-    if (!uac || !func)
+    if ((uac == USBNULL) || (func == USBNULL))
     {
         return UAC_RET_DEV_NOT_FOUND;
     }
@@ -1046,7 +1084,7 @@ int usbh_uac_start_audio_out(UAC_DEV_T *uac, UAC_CB_FUNC *func)
     asif  = &uac->asif_out;
     iface = uac->asif_out.iface;
 
-    if (!iface)
+    if (iface == USBNULL)
     {
         return UAC_RET_DEV_NOT_FOUND;
     }
@@ -1134,7 +1172,8 @@ int usbh_uac_start_audio_out(UAC_DEV_T *uac, UAC_CB_FUNC *func)
     }
     else
     {
-        buff = (uint8_t *)usbh_alloc_mem(ep->wMaxPacketSize * IF_PER_UTR * NUM_UTR);
+        /* cppcheck-suppress misra-c2012-11.5 */
+        buff = (uint8_t *)usbh_alloc_mem((uint32_t)ep->wMaxPacketSize * (uint32_t)IF_PER_UTR * (uint32_t)NUM_UTR);
 
         if (buff == USBNULL)
         {
@@ -1154,7 +1193,7 @@ int usbh_uac_start_audio_out(UAC_DEV_T *uac, UAC_CB_FUNC *func)
             uint32_t utr_buff_offset;
             utr_buff_offset = (uint32_t)ep->wMaxPacketSize * (uint32_t)IF_PER_UTR * i;
             asif->utr[i]->buff = &buff[utr_buff_offset];
-            asif->utr[i]->data_len = ep->wMaxPacketSize * IF_PER_UTR;
+            asif->utr[i]->data_len = (uint32_t)ep->wMaxPacketSize * (uint32_t)IF_PER_UTR;
         }
 
         /*------------------------------------------------------------------------------------*/
@@ -1203,7 +1242,7 @@ int usbh_uac_start_audio_out(UAC_DEV_T *uac, UAC_CB_FUNC *func)
         if ((asif->utr[0] != USBNULL) &&           /* free USB transfer buffer                   */
                 (asif->utr[0]->buff != USBNULL))
         {
-            (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * NUM_UTR);
+            (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * (uint32_t)NUM_UTR);
         }
 
         for (i = 0; i < NUM_UTR; i++)           /* free all UTRs                              */
@@ -1245,7 +1284,7 @@ int usbh_uac_stop_audio_out(UAC_DEV_T *uac)
         }
     }
 
-    if (asif->ep && asif->ep->hw_pipe)
+    if ((asif->ep != USBNULL) && (asif->ep->hw_pipe != USBNULL))
     {
         (void)usbh_quit_xfer(uac->udev, asif->ep);
     }
@@ -1265,7 +1304,7 @@ int usbh_uac_stop_audio_out(UAC_DEV_T *uac)
     if ((asif->utr[0] != USBNULL) &&
             (asif->utr[0]->buff != USBNULL))   /* free audio buffer                          */
     {
-        (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * NUM_UTR);
+        (void)usbh_free_mem(asif->utr[0]->buff, asif->utr[0]->data_len * (uint32_t)NUM_UTR);
     }
 
     for (i = 0; i < NUM_UTR; i++)           /* free all UTRs                              */

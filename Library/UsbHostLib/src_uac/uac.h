@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host audio class header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __INCLUDED_UAC_H__
 #define __INCLUDED_UAC_H__
@@ -32,10 +32,10 @@ typedef enum
 }  UAC_STATE_E;
 
 /* Audio Interface Subclass Codes (A.2)               */
-#define SUBCLS_UNDEFINED              0x00
-#define SUBCLS_AUDIOCONTROL           0x01
-#define SUBCLS_AUDIOSTREAMING         0x02
-#define SUBCLS_MIDISTREAMING          0x03
+#define SUBCLS_UNDEFINED              0x00U
+#define SUBCLS_AUDIOCONTROL           0x01U
+#define SUBCLS_AUDIOSTREAMING         0x02U
+#define SUBCLS_MIDISTREAMING          0x03U
 
 /* Audio Interface Protocol Code (A.3)                */
 #define PR_PROTOCOL_UNDEFINED         0x00

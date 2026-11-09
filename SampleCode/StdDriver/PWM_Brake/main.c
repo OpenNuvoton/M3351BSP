@@ -75,7 +75,7 @@ static void SYS_Init(void)
 
     /* Enable GPIO clock */
     CLK_EnableModuleClock(GPA_MODULE);
-    CLK_EnableModuleClock(GPD_MODULE);
+    CLK_EnableModuleClock(GPB_MODULE);
 
     /*---------------------------------------------------------------------------------------------------------*/
     /* Init I/O Multi-function                                                                                 */
@@ -102,11 +102,11 @@ int main(void)
 #endif
 
     printf("System core clock = %u\n", CLK_GetHCLKFreq());
-    printf("\nConnet PB.1 (PWM0 brake pin 0) to PD.5.\n");
+    printf("\nConnet PB.1 (PWM0 brake pin 0) to PB.5.\n");
     printf("It will generate brake interrupt and PWM0 channel 0 output PA.5 stop toggling.\n");
 
-    GPIO_SetMode(PD, BIT5, GPIO_MODE_OUTPUT);
-    PD5 = 0UL;
+    GPIO_SetMode(PB, BIT5, GPIO_MODE_OUTPUT);
+    PB5 = 0UL;
 
     /* PWM0 frequency is 100Hz, duty 30%, */
     PWM_ConfigOutputChannel(PWM0, PWM_OUT_CH, 100, 30);
@@ -132,7 +132,7 @@ int main(void)
 
     printf("\nPress any key to generate a brake event\n");
     getchar();
-    PD5 = 1UL;
+    PB5 = 1UL;
 
     /* Got no where to go, just loop forever */
     while (1) {}

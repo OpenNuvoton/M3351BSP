@@ -3,7 +3,7 @@
  * @version  V1.00
  * @brief    USBH register definition header file
  *
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
 #ifndef __USBH_REG_H__

@@ -183,19 +183,17 @@ int EraseAP(uint32_t u32StartAddr, uint32_t u32EraseSize)
     return 0;
 }
 
-void UpdateConfig(uint32_t *pu32Data, uint32_t *pu32Resp)
+void UpdateConfig(uint32_t u32ConfigAddr, uint32_t u32ConfigBytes, uint32_t *pu32Data, uint32_t *pu32Resp)
 {
-    uint32_t u32ConfigBytes = (ISP_CONFIG_CNT * 4);
-
     FMC_ENABLE_CFG_UPDATE();
 
-    FMC_Proc(FMC_ISPCMD_CFG_ERASE, FMC_USER_CONFIG_0, (FMC_USER_CONFIG_0 + u32ConfigBytes), 0);
-    FMC_Proc(FMC_ISPCMD_PROGRAM,   FMC_USER_CONFIG_0, (FMC_USER_CONFIG_0 + u32ConfigBytes), pu32Data);
+    FMC_Proc(FMC_ISPCMD_CFG_ERASE, u32ConfigAddr, (u32ConfigAddr + u32ConfigBytes), 0);
+    FMC_Proc(FMC_ISPCMD_PROGRAM,   u32ConfigAddr, (u32ConfigAddr + u32ConfigBytes), pu32Data);
 
     if (pu32Resp)
     {
         /* Read back to response */
-        FMC_Proc(FMC_ISPCMD_READ, FMC_USER_CONFIG_0, (FMC_USER_CONFIG_0 + u32ConfigBytes), pu32Resp);
+        FMC_Proc(FMC_ISPCMD_READ, u32ConfigAddr, (u32ConfigAddr + u32ConfigBytes), pu32Resp);
     }
 
     FMC_DISABLE_CFG_UPDATE();

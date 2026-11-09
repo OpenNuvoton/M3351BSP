@@ -4,7 +4,7 @@
  * @brief    SCU register definition header file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __SCU_REG_H__
 #define __SCU_REG_H__

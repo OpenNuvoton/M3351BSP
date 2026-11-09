@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library CDC driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdlib.h>
@@ -19,10 +19,24 @@
 /// @cond HIDDEN_SYMBOLS
 static CDC_DEV_T *g_cdev_list = USBNULL;
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Allocate a CDC device object.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> usbh_alloc_mem() is the USB Host common layer's centralized generic
+ *                       memory pool allocator and necessarily returns void* since it serves
+ *                       many different object types; assigning its result directly to the
+ *                       CDC_DEV_T handle at the allocation site is the established common-layer
+ *                       allocation pattern, and the returned pointer is NULL-checked immediately
+ *                       below before any use.
+ */
 static CDC_DEV_T *alloc_cdc_device(void)
 {
     CDC_DEV_T  *cdev;
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     cdev = (CDC_DEV_T *)usbh_alloc_mem(sizeof(CDC_DEV_T));
 
     if (cdev == USBNULL)
@@ -34,6 +48,8 @@ static CDC_DEV_T *alloc_cdc_device(void)
     cdev->ifnum_data = -1;
     return cdev;
 }
+
+/// @cond HIDDEN_SYMBOLS
 
 static void  free_cdc_device(const CDC_DEV_T *cdev)
 {
@@ -86,7 +102,7 @@ static void remove_cdc_device(CDC_DEV_T *cdev)
 static CDC_DEV_T *find_cdc_com_iface(const IFACE_T *iface_data)
 {
     CDC_DEV_T  *p;
-    int        if_num = iface_data->if_num;
+    int        if_num = (int)iface_data->if_num;
 
     p = g_cdev_list;
 
@@ -165,7 +181,7 @@ static int  cdc_probe(IFACE_T *iface)
 
             cdev->udev = udev;
             (void)add_new_cdc_device(cdev);
-            cdev->ifnum_data = iface->if_num;
+            cdev->ifnum_data = (int)iface->if_num;
         }
 
         cdev->iface_data = iface;
@@ -211,6 +227,19 @@ static int  cdc_probe(IFACE_T *iface)
     return 0;
 }
 
+/// @endcond HIDDEN_SYMBOLS
+/**
+ * @brief  Disconnect handler of the CDC device interface.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> IFACE_T.context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to CDC_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own init flow and
+ *                       remains valid for the callback's lifetime.
+ */
 static void  cdc_disconnect(IFACE_T *iface)
 {
     IFACE_T     *if_cdc;
@@ -220,6 +249,7 @@ static void  cdc_disconnect(IFACE_T *iface)
 
     CDC_DBGMSG("CDC device interface %d disconnected!\n", iface->if_num);
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     cdev = (CDC_DEV_T *)(iface->context);
 
     if (cdev == USBNULL)
@@ -235,7 +265,7 @@ static void  cdc_disconnect(IFACE_T *iface)
      */
     if (if_cdc)
     {
-        for (i = 0; i < if_cdc->aif->ifd->bNumEndpoints; i++)
+        for (i = 0; i < (int)if_cdc->aif->ifd->bNumEndpoints; i++)
         {
             if_cdc->udev->hc_driver->quit_xfer(USBNULL, &(if_cdc->aif->ep[i]));
         }
@@ -243,7 +273,7 @@ static void  cdc_disconnect(IFACE_T *iface)
 
     if (if_data)
     {
-        for (i = 0; i < if_data->aif->ifd->bNumEndpoints; i++)
+        for (i = 0; i < (int)if_data->aif->ifd->bNumEndpoints; i++)
         {
             if_data->udev->hc_driver->quit_xfer(USBNULL, &(if_data->aif->ep[i]));
         }
@@ -270,7 +300,6 @@ static void  cdc_disconnect(IFACE_T *iface)
     free_cdc_device(cdev);
 }
 
-/// @endcond HIDDEN_SYMBOLS
 
 /**
   * @brief    Init USB Host CDC driver.

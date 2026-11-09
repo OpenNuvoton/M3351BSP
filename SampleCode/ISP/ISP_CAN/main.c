@@ -40,8 +40,6 @@ static volatile uint8_t s_u8CANPackageFlag = 0, s_u8CANAckFlag = 0;
 int32_t SYS_Init(void);
 void CANFD_Package_ACK(CANFD_T *psCanfd);
 void CANFD_Init(void);
-void ProcessHardFault(void);
-void SH_Return(void);
 void SendChar_ToUART(int ch);
 
 /*---------------------------------------------------------------------------------------------------------*/

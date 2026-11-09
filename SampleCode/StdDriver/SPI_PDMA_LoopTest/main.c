@@ -1,4 +1,4 @@
-/******************************************************************************
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   SPI read/write demo in PDMA mode.
@@ -6,8 +6,8 @@
  *          Both TX PDMA function and RX PDMA function will be enabled.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
-*****************************************************************************/
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
 

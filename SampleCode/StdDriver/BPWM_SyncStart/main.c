@@ -43,7 +43,7 @@ static void SYS_Init(void)
     CLK_EnableModuleClock(BPWM0_MODULE);
     CLK_EnableModuleClock(BPWM1_MODULE);
     /* Enable GPIO clock */
-    CLK_EnableModuleClock(GPE_MODULE);
+    CLK_EnableModuleClock(GPA_MODULE);
     CLK_EnableModuleClock(GPB_MODULE);
 
     /*---------------------------------------------------------------------------------------------------------*/
@@ -51,12 +51,12 @@ static void SYS_Init(void)
     /*---------------------------------------------------------------------------------------------------------*/
     SetDebugUartMFP();
     /* Set multi-function pin for BPWM */
-    SET_BPWM0_CH0_PE2();
-    SET_BPWM0_CH1_PE3();
-    SET_BPWM0_CH2_PE4();
-    SET_BPWM0_CH3_PE5();
-    SET_BPWM0_CH4_PE6();
-    SET_BPWM0_CH5_PE7();
+    SET_BPWM0_CH0_PA0();
+    SET_BPWM0_CH1_PA1();
+    SET_BPWM0_CH2_PA2();
+    SET_BPWM0_CH3_PA3();
+    SET_BPWM0_CH4_PA4();
+    SET_BPWM0_CH5_PA5();
     SET_BPWM1_CH0_PB11();
     SET_BPWM1_CH1_PB10();
     SET_BPWM1_CH2_PB9();
@@ -85,7 +85,7 @@ int main(void)
     printf("+------------------------------------------------------------------------+\n");
     printf("  This sample code will output waveform with BPWM0 and BPWM1 channel 0~5 at the same time.\n");
     printf("  I/O configuration:\n");
-    printf("  waveform output pin: BPWM0_CH0(PE.2), BPWM0_CH1(PE.3), BPWM0_CH2(PE.4), BPWM0_CH3(PE.5), BPWM0_CH4(PE.6), BPWM0_CH5(PE.7)\n");
+    printf("  waveform output pin: BPWM0_CH0(PA.0), BPWM0_CH1(PA.1), BPWM0_CH2(PA.2), BPWM0_CH3(PA.3), BPWM0_CH4(PA.4), BPWM0_CH5(PA.5)\n");
     printf("                       BPWM1_CH0(PB.11), BPWM1_CH1(PB.10), BPWM1_CH2(PB.9), BPWM1_CH3(PB.8), BPWM1_CH4(PB.7), BPWM1_CH5(PB.6)\n");
 
     printf("Press any key to start.\n");

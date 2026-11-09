@@ -1,20 +1,11 @@
 __STACK_SIZE = 0x00000400;
 __HEAP_SIZE  = 0x00000400;
 
-/* Default value for ENABLE_SRAM2, can be overridden by -Wl,--defsym="ENABLE_SRAM2=1"
- * To enable SRAM2:
- *   Must set CONFIG0[29] to 0 to disable SRAM ECC function to access SRAM2 as normal SRAM
- */
-PROVIDE(ENABLE_SRAM2 = 0);
-
-/* Validate ENABLE_SRAM2 value - must be 0 or 1 */
-ASSERT(ENABLE_SRAM2 == 0 || ENABLE_SRAM2 == 1, "ENABLE_SRAM2 must be 0 or 1")
-
 /* Linker script to configure memory regions. */
 MEMORY
 {
-  FLASH (rx) : ORIGIN = 0x00000000, LENGTH = 0x00100000                                 /* 1024 KB */
-  RAM (rwx)  : ORIGIN = 0x20000000, LENGTH = (0x00020000 + (ENABLE_SRAM2 * 0x8000))     /* 128 KB or 160 KB  */
+  FLASH (rx) : ORIGIN = 0x00000000, LENGTH = 0x00040000
+  RAM (rwx)  : ORIGIN = 0x20000000, LENGTH = 0x0000C000
 }
 
 /* Library configurations */

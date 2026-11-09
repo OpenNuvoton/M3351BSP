@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    Control AP6112Y by using LLSI interface sample file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdlib.h>
 #include "NuMicro.h"
@@ -21,10 +21,10 @@ void GPC_IRQHandler(void);
 
 static volatile uint8_t u8SettingFlag = 0U;
 
-void *const Gen2Mode_Function[LED_MODE_COUNT] = {FUNC_Off, FUNC_Static, FUNC_Breathing, FUNC_Strobe, FUNC_Cycling,
-                                                 FUNC_Random, FUNC_Music, FUNC_Wave, FUNC_Spring, FUNC_Water,
-                                                 FUNC_Rainbow
-                                                };
+LED_FUNC Gen2Mode_Function[LED_MODE_COUNT] = {FUNC_Off, FUNC_Static, FUNC_Breathing, FUNC_Strobe, FUNC_Cycling,
+                                              FUNC_Random, FUNC_Music, FUNC_Wave, FUNC_Spring, FUNC_Water,
+                                              FUNC_Rainbow
+                                             };
 
 /* Initial User LED Setting */
 #define cUser_LED 144
@@ -55,11 +55,11 @@ static volatile DSCT_T Fan7LED_PDMA_DESC[((uint32_t)LED_GEN2_MAX_STRIP_COUNT * (
 static volatile DSCT_T Fan8LED_PDMA_DESC[((uint32_t)LED_GEN2_MAX_STRIP_COUNT * (uint32_t)LED_GEN2_PDMA_DESC_NUM)];
 volatile DSCT_T *LED_Gen2_PDMA_DESC[LED_GEN2_MAX_SUPPORT_PORT] =
 {
-    StripA_PDMA_DESC, StripB_PDMA_DESC,
-    Fan1LED_PDMA_DESC, Fan2LED_PDMA_DESC,
-    Fan3LED_PDMA_DESC, Fan4LED_PDMA_DESC,
-    Fan5LED_PDMA_DESC, Fan6LED_PDMA_DESC,
-    Fan7LED_PDMA_DESC, Fan8LED_PDMA_DESC,
+    &StripA_PDMA_DESC[0], &StripB_PDMA_DESC[0],
+    &Fan1LED_PDMA_DESC[0], &Fan2LED_PDMA_DESC[0],
+    &Fan3LED_PDMA_DESC[0], &Fan4LED_PDMA_DESC[0],
+    &Fan5LED_PDMA_DESC[0], &Fan6LED_PDMA_DESC[0],
+    &Fan7LED_PDMA_DESC[0], &Fan8LED_PDMA_DESC[0],
 };
 
 /* LED strip detect */
@@ -305,7 +305,6 @@ void LED_Gen2_Set_Ctrl_Setting(uint8_t target_port)
 
 void LED_Gen2_Transfer_Data(uint8_t target_port)
 {
-    uint32_t i;
     uint32_t j;
     uint32_t last_desc_index;
     uint32_t word_size;
@@ -313,22 +312,22 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
     const uint32_t word_command_id_dummy = WORD_COMMAND_ID_DUMMY;
     static const __attribute__((aligned(4))) uint8_t Data_Specify_ID_Dummy[16U][WORD_COMMAND_ID_DUMMY * 4U] =
     {
-        {0x49, 0x9A, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0x26, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0xA4, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0xA6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x49, 0x9A, 0xB6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0x26, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0x36, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0xA4, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0xA6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
-        {0x4D, 0x9A, 0xB6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0x24, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0x26, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0x34, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0x36, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0xA4, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0xA6, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0xB4, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x49, (uint8_t)0x9A, (uint8_t)0xB6, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0x24, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0x26, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0x34, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0x36, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0xA4, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0xA6, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0xB4, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
+        {(uint8_t)0x4D, (uint8_t)0x9A, (uint8_t)0xB6, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00, (uint8_t)0x00},
     };
 
     /* Clear PDMA flag */
@@ -336,7 +335,9 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
 
     j = 0;
 
-    for (i = 1U; i < (LED_Gen2_Port_Setting[target_port].Strip_Count + 1U); i++)
+    const uint32_t strip_count = (uint32_t)LED_Gen2_Port_Setting[target_port].Strip_Count;
+
+    for (uint32_t strip_index = 1U; strip_index <= strip_count; strip_index++)
     {
         uint32_t desc_base = j * (uint32_t)LED_GEN2_PDMA_DESC_NUM;
         uint32_t byte_size;
@@ -401,7 +402,7 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
             PDMA_REQ_BURST | PDMA_BURST_2 | PDMA_TBINTDIS_DISABLE |
             PDMA_OP_SCATTER;
         /* Configure source address */
-        LED_Gen2_PDMA_DESC[target_port][desc_base + 5U].SA = (uint32_t)&Data_Specify_ID_Dummy[i][0];
+        LED_Gen2_PDMA_DESC[target_port][desc_base + 5U].SA = (uint32_t)&Data_Specify_ID_Dummy[strip_index][0];
         /* Configure destination address */
         LED_Gen2_PDMA_DESC[target_port][desc_base + 5U].DA = (uint32_t)&LLSI_Port_Mapping[target_port]->DATA;
 
@@ -412,7 +413,7 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
             PDMA_REQ_SINGLE | PDMA_BURST_128 | PDMA_TBINTDIS_DISABLE |
             PDMA_OP_SCATTER;
         /* Configure source address */
-        LED_Gen2_PDMA_DESC[target_port][desc_base + 6U].SA = (uint32_t)&Data_Specify_ID_Dummy[i][8U];
+        LED_Gen2_PDMA_DESC[target_port][desc_base + 6U].SA = (uint32_t)&Data_Specify_ID_Dummy[strip_index][8U];
         /* Configure destination address */
         LED_Gen2_PDMA_DESC[target_port][desc_base + 6U].DA = (uint32_t)&LLSI_Port_Mapping[target_port]->DATA;
 
@@ -433,11 +434,11 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
             PDMA_REQ_BURST | PDMA_BURST_128 | PDMA_TBINTDIS_DISABLE |
             PDMA_OP_SCATTER;
         /* Configure source address */
-        LED_Gen2_PDMA_DESC[target_port][desc_base + 8U].SA = (uint32_t)&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LED_Number;
+        LED_Gen2_PDMA_DESC[target_port][desc_base + 8U].SA = (uint32_t)&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[strip_index].LED_Number;
         /* Configure destination address */
         LED_Gen2_PDMA_DESC[target_port][desc_base + 8U].DA = (uint32_t)&LLSI_Port_Mapping[target_port]->PCNT;
 
-        byte_size = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LED_Number * 3U;
+        byte_size = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[strip_index].LED_Number * 3U;
 
         if ((byte_size % 4U) != 0U)
         {
@@ -455,8 +456,8 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
             PDMA_REQ_BURST | PDMA_BURST_4 | PDMA_TBINTDIS_DISABLE |
             PDMA_OP_SCATTER;
         /* Configure source address */
-        LED_Gen2_PDMA_DESC[target_port][desc_base + 9U].SA = (uint32_t)&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Data[
-                                                                 LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Offset];
+        LED_Gen2_PDMA_DESC[target_port][desc_base + 9U].SA = (uint32_t)&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[strip_index].LEDSetting.LED_Data[
+                                                                 LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[strip_index].LEDSetting.LED_Offset];
         /* Configure destination address */
         LED_Gen2_PDMA_DESC[target_port][desc_base + 9U].DA = (uint32_t)&LLSI_Port_Mapping[target_port]->DATA;
 
@@ -467,8 +468,8 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
             PDMA_REQ_SINGLE | PDMA_BURST_128 | PDMA_TBINTDIS_DISABLE |
             PDMA_OP_SCATTER;
         /* Configure source address */
-        LED_Gen2_PDMA_DESC[target_port][desc_base + 10U].SA = (uint32_t)&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Data[
-                                                                  LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Offset + 12U];
+        LED_Gen2_PDMA_DESC[target_port][desc_base + 10U].SA = (uint32_t)&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[strip_index].LEDSetting.LED_Data[
+                                                                  LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[strip_index].LEDSetting.LED_Offset + 12U];
         /* Configure destination address */
         LED_Gen2_PDMA_DESC[target_port][desc_base + 10U].DA = (uint32_t)&LLSI_Port_Mapping[target_port]->DATA;
 
@@ -481,7 +482,7 @@ void LED_Gen2_Transfer_Data(uint8_t target_port)
         = (LED_Gen2_PDMA_DESC[target_port][last_desc_index].CTL & ~PDMA_DSCT_CTL_OPMODE_Msk) | PDMA_OP_BASIC;
 
     /* Set LLSI interrupt count */
-    LED_Gen2_Port_Setting[target_port].LLSI_INT_Count = 3U * i;
+    LED_Gen2_Port_Setting[target_port].LLSI_INT_Count = (uint8_t)(3U * j);
 
     /* Start LLSI PDMA transfer */
     PDMA_SetTransferMode(PDMA0, target_port, (PDMA_LLSI0_TX + (uint32_t)target_port), TRUE, (uint32_t)&LED_Gen2_PDMA_DESC[target_port][0]);    // PDMA_LLSI0_TX = 52
@@ -528,7 +529,7 @@ void LED_Gen2_Check_ACK(uint8_t one_ACK, uint32_t timeout_us)
 uint8_t LED_Gen2_Wait_ACK_Done(void)
 {
     /* Check ACK done */
-    if (LED_Gen2_ACK_Done_Flag)
+    if (LED_Gen2_ACK_Done_Flag != 0U)
     {
         LED_Gen2_ACK_Done_Flag = 0;
 
@@ -552,7 +553,7 @@ uint8_t LED_Gen2_Wait_ACK_Done(void)
     return 0;
 }
 
-static void LED_Gen2_Control_CMD_ID(uint8_t cmd, uint8_t id)
+static void LED_Gen2_Control_CMD_ID(enum Y_CABLE_CMD cmd, uint8_t id)
 {
     /* Clear PDMA flag */
     *Gen2_Ctrl.fPDMA_Done = 0;
@@ -600,9 +601,9 @@ static void LED_Gen2_Control_CMD_ID(uint8_t cmd, uint8_t id)
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][3].DA = (uint32_t)&LLSI_Port_Mapping[Gen2_Ctrl.Current_Port]->PCNT;
 
     /* Command + ID */
-    Data_CMD_ID[0] = REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[cmd], LLSI_Command_ID[id]);
-    Data_CMD_ID[1] = REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[cmd], LLSI_Command_ID[id]);
-    Data_CMD_ID[2] = REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[cmd], LLSI_Command_ID[id]);
+    Data_CMD_ID[0] = (uint8_t)REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[cmd], LLSI_Command_ID[id]);
+    Data_CMD_ID[1] = (uint8_t)REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[cmd], LLSI_Command_ID[id]);
+    Data_CMD_ID[2] = (uint8_t)REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[cmd], LLSI_Command_ID[id]);
 
     /* Transfer command + ID data */
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][4].CTL =
@@ -651,7 +652,6 @@ static void LED_Gen2_Control_CMD_ID(uint8_t cmd, uint8_t id)
         }
 
         case CMD_CLEAN_ID:
-        case CMD_SPECIFY_ID:
         {
             break;
         }
@@ -711,9 +711,9 @@ void LED_Gen2_Get_LED_Number(uint8_t id)
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][3].DA = (uint32_t)&LLSI_Port_Mapping[Gen2_Ctrl.Current_Port]->PCNT;
 
     /* Command + ID */
-    Data_CMD_ID[0] = REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
-    Data_CMD_ID[1] = REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
-    Data_CMD_ID[2] = REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[0] = (uint8_t)REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[1] = (uint8_t)REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[2] = (uint8_t)REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
 
     /* Transfer command + ID data */
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][4].CTL =
@@ -765,7 +765,7 @@ void LED_Gen2_Get_LED_Number(uint8_t id)
 
 void LED_Gen2_Set_SEL_CUR(uint8_t id, uint8_t sel_cur)
 {
-    uint32_t i;
+    uint32_t control_data_size;
     uint32_t setting;
     uint8_t setting_byte1;
     uint8_t setting_byte2;
@@ -839,9 +839,9 @@ void LED_Gen2_Set_SEL_CUR(uint8_t id, uint8_t sel_cur)
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][3].DA = (uint32_t)&LLSI_Port_Mapping[Gen2_Ctrl.Current_Port]->PCNT;
 
     /* Command + ID */
-    Data_CMD_ID[0] = REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
-    Data_CMD_ID[1] = REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
-    Data_CMD_ID[2] = REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[0] = (uint8_t)REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[1] = (uint8_t)REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[2] = (uint8_t)REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
 
     /* Transfer command + ID data */
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][4].CTL =
@@ -906,9 +906,11 @@ void LED_Gen2_Set_SEL_CUR(uint8_t id, uint8_t sel_cur)
     setting_byte2 = (uint8_t)((setting & 0xFF0000UL) >> 16U);
     setting_byte3 = (uint8_t)(setting & 0x0000FFUL);
 
-    for (i = 0U; i < LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[id].LED_Number; i++)
+    const uint32_t led_number = (uint32_t)LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[id].LED_Number;
+
+    for (uint32_t led_index = 0U; led_index < led_number; led_index++)
     {
-        uint32_t control_data_offset = 3U * i;
+        uint32_t control_data_offset = 3U * led_index;
 
         Gen2_Ctrl.Control_Data[control_data_offset] = setting_byte1;
         Gen2_Ctrl.Control_Data[control_data_offset + 1U] = setting_byte2;
@@ -916,21 +918,21 @@ void LED_Gen2_Set_SEL_CUR(uint8_t id, uint8_t sel_cur)
     }
 
     {
-        uint32_t control_data_size = 3U * i;
+        control_data_size = 3U * LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[id].LED_Number;
 
         if ((control_data_size % 4U) != 0U)
         {
-            i = (control_data_size / 4U) + 1U;
+            control_data_size = (control_data_size / 4U) + 1U;
         }
         else
         {
-            i = control_data_size / 4U;
+            control_data_size = control_data_size / 4U;
         }
     }
 
     /* Transfer SEL_CUR setting */
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][9].CTL =
-        LED_Gen2_PDMA_TxCntField(i) |
+        LED_Gen2_PDMA_TxCntField(control_data_size) |
         PDMA_WIDTH_32 | PDMA_SAR_INC | PDMA_DAR_FIX |
         PDMA_REQ_SINGLE | PDMA_BURST_128 | PDMA_TBINTDIS_DISABLE |
         PDMA_OP_BASIC;
@@ -995,9 +997,9 @@ void LED_Gen2_Get_Feedback(uint8_t id)
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][3].DA = (uint32_t)&LLSI_Port_Mapping[Gen2_Ctrl.Current_Port]->PCNT;
 
     /* Command + ID */
-    Data_CMD_ID[0] = REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
-    Data_CMD_ID[1] = REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
-    Data_CMD_ID[2] = REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[0] = (uint8_t)REMAP_COMMAND_ID_BYTER(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[1] = (uint8_t)REMAP_COMMAND_ID_BYTEG(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
+    Data_CMD_ID[2] = (uint8_t)REMAP_COMMAND_ID_BYTEB(LLSI_Command_ID[CMD_SPECIFY_ID], LLSI_Command_ID[id]);
 
     /* Transfer command + ID data */
     LED_Gen2_PDMA_DESC[Gen2_Ctrl.Current_Port][4].CTL =
@@ -1049,17 +1051,19 @@ void LED_Gen2_Get_Feedback(uint8_t id)
 
 uint32_t LED_Gen2_Merge_Fixed_ID(uint8_t id)
 {
-    uint32_t i;
     uint32_t strip_id = 0U;
     (void)id;
 
     /* Merge fixed ID of current strip */
-    for (i = 0U; (i < LED_Gen2_ACK_Count) && (i < 32U); i++)
+    const uint32_t ack_count = LED_Gen2_ACK_Count;
+    const uint32_t ack_limit = (ack_count < 32U) ? ack_count : 32U;
+
+    for (uint32_t ack_index = 0U; ack_index < ack_limit; ack_index++)
     {
-        if (Gen2_Ctrl.Control_Data[i] > (uint8_t)LED_GEN2_FIXED_ID_CODE_LENGTH)
+        if (Gen2_Ctrl.Control_Data[ack_index] > (uint8_t)LED_GEN2_FIXED_ID_CODE_LENGTH)
         {
             /* Bit 1 */
-            strip_id |= ((uint32_t)0x1U << (31U - i));
+            strip_id |= ((uint32_t)0x1U << (31U - ack_index));
         }
     }
 
@@ -1229,7 +1233,7 @@ void LED_Gen2_Control_Port(void)
                 if (LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count > LED_GEN2_MAX_STRIP_COUNT)
                 {
                     /* Disable LED Gen2 control */
-                    LED_Gen2_Enable_Control(Gen2_Ctrl.Current_Port, FALSE);
+                    LED_Gen2_Enable_Control(Gen2_Ctrl.Current_Port, (uint8_t)FALSE);
 
                     /* Clear detected strip count */
                     LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count = 0;
@@ -1291,7 +1295,7 @@ void LED_Gen2_Control_Port(void)
                 if ((Total_LED_Gen2_Num + LED_Gen2_ACK_Count) > LED_GEN2_MAX_LED_NUMBER)
                 {
                     /* Disable LED Gen2 control */
-                    LED_Gen2_Enable_Control(Gen2_Ctrl.Current_Port, FALSE);
+                    LED_Gen2_Enable_Control(Gen2_Ctrl.Current_Port, (uint8_t)FALSE);
                     /* Clear detected strip count */
                     LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count = 0;
 
@@ -1343,22 +1347,25 @@ void LED_Gen2_Control_Port(void)
                 LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Control_Status = 0x00;
 
                 /* Check detect result and get stored setting from default setting */
-                if (LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count != 0U)
-                {
-                    uint8_t i;
+                const uint32_t strip_count =
+                    (uint32_t)LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count;
 
+                if (strip_count != 0U)
+                {
                     /* Read out the setting from user setting */
-                    for (i = 1U; i < (LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count + 1U); i++)
+                    for (uint32_t setting_index = 1U; setting_index <= strip_count; setting_index++)
                     {
+                        const uint8_t setting_id = (uint8_t)setting_index;
+
                         /* Find setting */
                         if (u8SettingFlag == 0xFFU)
                         {
-                            LED_Gen2_ReadStoredSetting(Gen2_Ctrl.Current_Port, i);
+                            LED_Gen2_ReadStoredSetting(Gen2_Ctrl.Current_Port, setting_id);
                         }
                         else
                         {
                             /* No exist setting, use default setting */
-                            LED_Gen2_Default_Setting(Gen2_Ctrl.Current_Port, i);
+                            LED_Gen2_Default_Setting(Gen2_Ctrl.Current_Port, setting_id);
                         }
                     }
 
@@ -1382,16 +1389,15 @@ void LED_Gen2_Control_Port(void)
 
                     /* Sort sequence number by fixed ID */
                     uint32_t left = 0U;
-                    uint32_t right = LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count - 1U;
+                    uint32_t right = strip_count - 1U;
                     uint32_t shift = 0U;
-                    uint32_t Data_Pair[TOTAL_LED_AREA][2];
-                    /* Initial sorting data */
-                    uint32_t index;
+                    uint32_t Data_Pair[TOTAL_LED_AREA][2] = {0};
 
-                    for (index = 0U; index < LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count; index++)
+                    /* Initial sorting data */
+                    for (uint32_t sort_index = 0U; sort_index < strip_count; sort_index++)
                     {
-                        Data_Pair[index][0] = index + 1U;
-                        Data_Pair[index][1] = LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[index + 1U].Fixed_ID;
+                        Data_Pair[sort_index][0] = sort_index + 1U;
+                        Data_Pair[sort_index][1] = LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[sort_index + 1U].Fixed_ID;
                     }
 
                     uint32_t temp0;
@@ -1399,42 +1405,42 @@ void LED_Gen2_Control_Port(void)
 
                     while (left < right)
                     {
-                        for (index = left; index < right; index++)
+                        for (uint32_t forward_index = left; forward_index < right; forward_index++)
                         {
-                            if (Data_Pair[index][1] > Data_Pair[index + 1U][1]) // Swap larger ID to right
+                            if (Data_Pair[forward_index][1] > Data_Pair[forward_index + 1U][1]) // Swap larger ID to right
                             {
-                                temp0 = Data_Pair[index][0];
-                                temp1 = Data_Pair[index][1];
-                                Data_Pair[index][0] = Data_Pair[index + 1U][0];
-                                Data_Pair[index][1] = Data_Pair[index + 1U][1];
-                                Data_Pair[index + 1U][0] = temp0;
-                                Data_Pair[index + 1U][1] = temp1;
-                                shift = index;
+                                temp0 = Data_Pair[forward_index][0];
+                                temp1 = Data_Pair[forward_index][1];
+                                Data_Pair[forward_index][0] = Data_Pair[forward_index + 1U][0];
+                                Data_Pair[forward_index][1] = Data_Pair[forward_index + 1U][1];
+                                Data_Pair[forward_index + 1U][0] = temp0;
+                                Data_Pair[forward_index + 1U][1] = temp1;
+                                shift = forward_index;
                             }
                         }
 
                         right = shift;
 
-                        for (index = right; index > left; index--)
+                        for (uint32_t backward_index = right; backward_index > left; backward_index--)
                         {
-                            if (Data_Pair[index][1] < Data_Pair[index - 1U][1]) // Swap larger ID to right
+                            if (Data_Pair[backward_index][1] < Data_Pair[backward_index - 1U][1]) // Swap larger ID to right
                             {
-                                temp0 = Data_Pair[index][0];
-                                temp1 = Data_Pair[index][1];
-                                Data_Pair[index][0] = Data_Pair[index - 1U][0];
-                                Data_Pair[index][1] = Data_Pair[index - 1U][1];
-                                Data_Pair[index - 1U][0] = temp0;
-                                Data_Pair[index - 1U][1] = temp1;
-                                shift = index;
+                                temp0 = Data_Pair[backward_index][0];
+                                temp1 = Data_Pair[backward_index][1];
+                                Data_Pair[backward_index][0] = Data_Pair[backward_index - 1U][0];
+                                Data_Pair[backward_index][1] = Data_Pair[backward_index - 1U][1];
+                                Data_Pair[backward_index - 1U][0] = temp0;
+                                Data_Pair[backward_index - 1U][1] = temp1;
+                                shift = backward_index;
                             }
                         }
 
                         left = shift;
                     }
 
-                    for (index = 0U; index < LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].Strip_Count; index++)
+                    for (uint32_t sequence_index = 0U; sequence_index < strip_count; sequence_index++)
                     {
-                        LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[Data_Pair[index][0]].Sequence = index;
+                        LED_Gen2_Port_Setting[Gen2_Ctrl.Current_Port].LED_Gen2_Setting[Data_Pair[sequence_index][0]].Sequence = (uint8_t)sequence_index;
                     }
                 }
             }
@@ -1561,10 +1567,10 @@ void LED_Gen2_LLSI_PDMA_Init(uint8_t target_port)
     LLSI_Port_Mapping[target_port]->DUTY = Setup_LLSI_PERIOD_DUTY[1];
 
     /* Disable reset command done interrupt */
-    LLSI_DisableInt((LLSI_T *)LLSI_Port_Mapping[target_port], LLSI_FEND_INT_MASK);
+    LLSI_DisableInt(LLSI_Port_Mapping[target_port], LLSI_FEND_INT_MASK);
 
     /* Enable frame done interrupt */
-    LLSI_EnableInt((LLSI_T *)LLSI_Port_Mapping[target_port], LLSI_FEND_INT_MASK);
+    LLSI_EnableInt(LLSI_Port_Mapping[target_port], LLSI_FEND_INT_MASK);
 
     /* Point to first PDMA descriptor */
     PDMA0->DSCT[target_port].NEXT = (uint32_t)&LED_Gen2_PDMA_DESC[target_port][0];// - (PDMA0->SCATBA);
@@ -1638,8 +1644,8 @@ void LED_Gen2_Initial_Setting(uint8_t target_port)
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Color_B = 0;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Brightness = 0xFF;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Speed = 0xD7;
-        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Direction = Dir_Forward;
-        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Type = Type_GRB;
+        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Direction = (uint8_t)Dir_Forward;
+        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Type = (uint8_t)Type_GRB;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.fPDMA_Done = 1;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.RandomFlag = 1;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Random = 0;
@@ -1648,21 +1654,21 @@ void LED_Gen2_Initial_Setting(uint8_t target_port)
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Main_Volume = 0;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Left_Volume = 0;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Right_Volume = 0;
-        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Music_Action = Music_POP;
+        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Music_Action = (uint8_t)Music_POP;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LLSI_Num = target_port;
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Array_Size = target_port;
-        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.ColorIndex = eColorRed;
+        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.ColorIndex = (uint8_t)eColorRed;
 
         /* Offset */
-        uint32_t byte_size = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i - 1U].LEDSetting.LEDNum * 3U;
+        uint32_t byte_size = (uint32_t)LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i - 1U].LEDSetting.LEDNum * 3U;
 
         if ((byte_size % 4U) != 0U)
         {
             byte_size = ((byte_size / 4U) + 1U) * 4U;
         }
 
-        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Offset = (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i - 1U].LEDSetting.LED_Offset)
-                                                                                       + byte_size;
+        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Offset = (uint16_t)((LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i - 1U].LEDSetting.LED_Offset)
+                                                                                                  + byte_size);
     }
 }
 
@@ -1670,7 +1676,7 @@ void LED_Gen2_Default_Setting(uint8_t target_port, uint8_t id)
 {
     /* AP_Sync, LED_Nums, LightingMode */
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.AP_Sync = 0;
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LEDNum = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LED_Number;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LEDNum = (uint16_t)LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LED_Number;
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LightingMode = 0x0A;
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Mode_FUNC = FUNC_Rainbow;
 
@@ -1682,19 +1688,19 @@ void LED_Gen2_Default_Setting(uint8_t target_port, uint8_t id)
 
     /* Speed, Direction, LED_Type */
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Speed = 0xD7;
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Direction = Dir_Forward;
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Type = Type_GRB;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Direction = (uint8_t)Dir_Forward;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Type = (uint8_t)Type_GRB;
 
     /* Offset */
-    uint32_t byte_size = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LEDNum * 3U;
+    uint32_t byte_size = (uint32_t)LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LEDNum * 3U;
 
     if ((byte_size % 4U) != 0U)
     {
         byte_size = ((byte_size / 4U) + 1U) * 4U;
     }
 
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Offset = (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LED_Offset)
-                                                                                    + byte_size;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Offset = (uint16_t)((LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LED_Offset)
+                                                                                               + byte_size);
 }
 
 void LED_Effect_Setting(uint8_t LightingMode, uint8_t Color_R, uint8_t Color_G, uint8_t Color_B, uint8_t Brightness)
@@ -1703,7 +1709,58 @@ void LED_Effect_Setting(uint8_t LightingMode, uint8_t Color_R, uint8_t Color_G, 
 
     /* LightingMode */
     User_LEDSetting.LightingMode = LightingMode;
-    User_LEDSetting.Mode_FUNC = Gen2Mode_Function[User_LEDSetting.LightingMode];
+
+    switch (User_LEDSetting.LightingMode)
+    {
+        case 0U:
+            User_LEDSetting.Mode_FUNC = FUNC_Off;
+            break;
+
+        case 1U:
+            User_LEDSetting.Mode_FUNC = FUNC_Static;
+            break;
+
+        case 2U:
+            User_LEDSetting.Mode_FUNC = FUNC_Breathing;
+            break;
+
+        case 3U:
+            User_LEDSetting.Mode_FUNC = FUNC_Strobe;
+            break;
+
+        case 4U:
+            User_LEDSetting.Mode_FUNC = FUNC_Cycling;
+            break;
+
+        case 5U:
+            User_LEDSetting.Mode_FUNC = FUNC_Random;
+            break;
+
+        case 6U:
+            User_LEDSetting.Mode_FUNC = FUNC_Music;
+            break;
+
+        case 7U:
+            User_LEDSetting.Mode_FUNC = FUNC_Wave;
+            break;
+
+        case 8U:
+            User_LEDSetting.Mode_FUNC = FUNC_Spring;
+            break;
+
+        case 9U:
+            User_LEDSetting.Mode_FUNC = FUNC_Water;
+            break;
+
+        case 10U:
+            User_LEDSetting.Mode_FUNC = FUNC_Rainbow;
+            break;
+
+        default:
+            User_LEDSetting.LightingMode = 0U;
+            User_LEDSetting.Mode_FUNC = FUNC_Off;
+            break;
+    }
 
     /* Color_R, Color_G, Color_B, Brightness */
     User_LEDSetting.Color_R = Color_R;
@@ -1716,7 +1773,7 @@ void LED_Gen2_ReadStoredSetting(uint8_t target_port, uint8_t id)
 {
     /* AP_Sync, LED_Nums, LightingMode */
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.AP_Sync = 0;
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LEDNum = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LED_Number;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LEDNum = (uint16_t)LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LED_Number;
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LightingMode = User_LEDSetting.LightingMode;
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Mode_FUNC = User_LEDSetting.Mode_FUNC;
 
@@ -1728,24 +1785,23 @@ void LED_Gen2_ReadStoredSetting(uint8_t target_port, uint8_t id)
 
     /* Speed, Direction, LED_Type */
     LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Speed = 0xD7;
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Direction = Dir_Forward;
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Type = Type_GRB;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.Direction = (uint8_t)Dir_Forward;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Type = (uint8_t)Type_GRB;
 
     /* Offset */
-    uint32_t byte_size = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LEDNum * 3U;
+    uint32_t byte_size = (uint32_t)LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LEDNum * 3U;
 
     if ((byte_size % 4U) != 0U)
     {
         byte_size = ((byte_size / 4U) + 1U) * 4U;
     }
 
-    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Offset = (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LED_Offset)
-                                                                                    + byte_size;
+    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id].LEDSetting.LED_Offset = (uint16_t)((LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[id - 1U].LEDSetting.LED_Offset)
+                                                                                               + byte_size);
 }
 
 void LED_Gen2_Set_Setting(uint8_t target_port, const uint8_t *setting)
 {
-    uint8_t i;
     uint8_t counter = 0U;
     const uint8_t *current_setting;
 
@@ -1768,58 +1824,60 @@ void LED_Gen2_Set_Setting(uint8_t target_port, const uint8_t *setting)
         else
         {
             /* Check fixed ID to current strip */
-            for (i = 1U; i < (LED_GEN2_MAX_STRIP_COUNT + 1U); i++)
+            for (uint32_t setting_index = 1U; setting_index < (LED_GEN2_MAX_STRIP_COUNT + 1U); setting_index++)
             {
-                if (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].Fixed_ID == id)
+                if (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].Fixed_ID == id)
                 {
                     /* LED_Nums, LED_Type, Direction, AP_Sync,  */
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LEDNum = (uint16_t)((uint16_t)current_setting[0U] | ((uint16_t)current_setting[1U] << 8U));
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Type = current_setting[2U]; // Fixed GRB type in default
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Direction = current_setting[3U];
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.AP_Sync = current_setting[4U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LEDNum = (uint16_t)((uint16_t)current_setting[0U] | ((uint16_t)current_setting[1U] << 8U));
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LED_Type = current_setting[2U]; // Fixed GRB type in default
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Direction = current_setting[3U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.AP_Sync = current_setting[4U];
 
                     /* LightingMode, Color_R, Color_G, Color_B, Brightness, Speed */
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LightingMode = current_setting[5U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LightingMode = current_setting[5U];
 
-                    if (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LightingMode >= LED_MODE_COUNT)
+                    if (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LightingMode >= LED_MODE_COUNT)
                     {
-                        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LightingMode = 0;
+                        LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LightingMode = 0;
                     }
 
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Mode_FUNC = (LED_FUNC)Mode_Function[LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LightingMode];
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Color_R = current_setting[6U];
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Color_G = current_setting[7U];
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Color_B = current_setting[8U];
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Brightness = current_setting[9U];
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Speed = current_setting[10U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Mode_FUNC = Mode_Function[LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LightingMode];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Color_R = current_setting[6U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Color_G = current_setting[7U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Color_B = current_setting[8U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Brightness = current_setting[9U];
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.Speed = current_setting[10U];
 
                     /* Offset */
-                    uint32_t byte_size = LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i - 1U].LEDSetting.LEDNum * 3U;
+                    uint32_t byte_size = (uint32_t)LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index - 1U].LEDSetting.LEDNum * 3U;
 
                     if ((byte_size % 4U) != 0U)
                     {
                         byte_size = ((byte_size / 4U) + 1U) * 4U;
                     }
 
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.LED_Offset = (LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i - 1U].LEDSetting.LED_Offset)
-                                                                                                   + byte_size;
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.LED_Offset = (uint16_t)((LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index - 1U].LEDSetting.LED_Offset)
+                                                                                                                          + byte_size);
 
                     /* Reset Timer */
-                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.TimeCounter = 0;
+                    LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[setting_index].LEDSetting.TimeCounter = 0;
                 }
             }
         }
 
         counter++;
-    } while (1);
+    } while (TRUE != 0UL);
 }
 
 void LED_Gen2_Control(uint8_t target_port)
 {
     uint32_t i;
+    const uint32_t strip_count =
+        (uint32_t)LED_Gen2_Port_Setting[target_port].Strip_Count;
 
     /* Prepare data */
-    for (i = 1U; i < (LED_Gen2_Port_Setting[target_port].Strip_Count + 1U); i++)
+    for (i = 1U; i <= strip_count; i++)
     {
         /* Calculate LED data */
         LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting.Mode_FUNC(&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting);
@@ -1832,12 +1890,14 @@ void LED_Gen2_Control(uint8_t target_port)
 void LED_Gen2_Disable_Mode(uint8_t target_port)
 {
     uint32_t i;
+    const uint32_t strip_count =
+        (uint32_t)LED_Gen2_Port_Setting[target_port].Strip_Count;
     //    uint8_t* Control_Data;
 
     //    Control_Data = (uint8_t *)LED_Data_Array_Mapping[target_port];
 
     /* Prepare data */
-    for (i = 1U; i < (LED_Gen2_Port_Setting[target_port].Strip_Count + 1U); i++)
+    for (i = 1U; i <= strip_count; i++)
     {
         /* Calculate LED data */
         FUNC_Off(&LED_Gen2_Port_Setting[target_port].LED_Gen2_Setting[i].LEDSetting);
@@ -1855,7 +1915,7 @@ void LED_Gen2_Enable_Control(uint8_t target_port, uint8_t enable)
         if (LED_Gen2_Port_Setting[target_port].Strip_Count != 0U)
         {
             /* Use LED Gen2 */
-            LED_Gen2_Port_Setting[target_port].Use_Gen2 = TRUE;
+            LED_Gen2_Port_Setting[target_port].Use_Gen2 = (uint8_t)TRUE;
 
             /* Initial LED Gen2 Setting */
             LED_Gen2_LLSI_PDMA_Init(target_port);
@@ -1863,13 +1923,13 @@ void LED_Gen2_Enable_Control(uint8_t target_port, uint8_t enable)
         else
         {
             /* Disable LED Gen2 */
-            LED_Gen2_Port_Setting[target_port].Use_Gen2 = FALSE;
+            LED_Gen2_Port_Setting[target_port].Use_Gen2 = (uint8_t)FALSE;
         }
     }
     else
     {
         /* Use LED Gen1 */
-        LED_Gen2_Port_Setting[target_port].Use_Gen2 = FALSE;
+        LED_Gen2_Port_Setting[target_port].Use_Gen2 = (uint8_t)FALSE;
 
         /* Clean all ID */
         LED_Gen2_Set_Ctrl_Setting(target_port);
@@ -1905,7 +1965,7 @@ static void LED_Gen2_Capture_Falling(void)
     /* Get Timer Count */
     LED_Gen2_ACK_Width[LED_Gen2_ACK_Count++] = TIMER0->CNT;
 
-    if (LED_Gen2_One_ACK_Flag)
+    if (LED_Gen2_One_ACK_Flag != 0U)
     {
         /* Stop Timer */
         TIMER_Stop(CAPTURE_TIMER);
@@ -1918,11 +1978,16 @@ static void LED_Gen2_Capture_Falling(void)
     }
 
 #elif (LED_GEN2_CAPTURE_SOURCE == LED_GEN2_CAPTURE_BPWM)
-    /* Get BPWM Count */
-    LED_Gen2_ACK_Width[LED_Gen2_ACK_Count] = CAPTURE_BPWM->CNT & BPWM_CNT_CNT_Msk;
-    LED_Gen2_ACK_Count++;
+    uint32_t ack_count;
+    uint32_t ack_width;
 
-    if (LED_Gen2_One_ACK_Flag)
+    /* Get BPWM Count */
+    ack_count = LED_Gen2_ACK_Count;
+    ack_width = CAPTURE_BPWM->CNT & BPWM_CNT_CNT_Msk;
+    LED_Gen2_ACK_Width[ack_count] = (uint8_t)ack_width;
+    LED_Gen2_ACK_Count = ack_count + 1U;
+
+    if (LED_Gen2_One_ACK_Flag != 0U)
     {
         /* Stop BPWM */
         BPWM_ForceStop(CAPTURE_BPWM, (uint32_t)NULL);
@@ -1941,12 +2006,12 @@ static void LED_Gen2_Capture_Falling(void)
 void GPB_IRQHandler(void)
 {
     /* LLSI0 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[0].IO_Port, LED_LLSI_IO_Setting[0].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[0].IO_Port, LED_LLSI_IO_Setting[0].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[0].IO_Port, LED_LLSI_IO_Setting[0].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[0].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[0].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -1958,12 +2023,12 @@ void GPB_IRQHandler(void)
     }
 
     /* LLSI1 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[1].IO_Port, LED_LLSI_IO_Setting[1].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[1].IO_Port, LED_LLSI_IO_Setting[1].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[1].IO_Port, LED_LLSI_IO_Setting[1].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[1].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[1].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -1975,12 +2040,12 @@ void GPB_IRQHandler(void)
     }
 
     /* LLSI4 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[4].IO_Port, LED_LLSI_IO_Setting[4].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[4].IO_Port, LED_LLSI_IO_Setting[4].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[4].IO_Port, LED_LLSI_IO_Setting[4].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[4].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[4].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -1992,12 +2057,12 @@ void GPB_IRQHandler(void)
     }
 
     /* LLSI5 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[5].IO_Port, LED_LLSI_IO_Setting[5].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[5].IO_Port, LED_LLSI_IO_Setting[5].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[5].IO_Port, LED_LLSI_IO_Setting[5].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[5].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[5].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -2009,12 +2074,12 @@ void GPB_IRQHandler(void)
     }
 
     /* LLSI6 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[6].IO_Port, LED_LLSI_IO_Setting[6].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[6].IO_Port, LED_LLSI_IO_Setting[6].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[6].IO_Port, LED_LLSI_IO_Setting[6].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[6].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[6].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -2026,12 +2091,12 @@ void GPB_IRQHandler(void)
     }
 
     /* LLSI7 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[7].IO_Port, LED_LLSI_IO_Setting[7].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[7].IO_Port, LED_LLSI_IO_Setting[7].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[7].IO_Port, LED_LLSI_IO_Setting[7].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[7].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[7].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -2046,12 +2111,12 @@ void GPB_IRQHandler(void)
 void GPC_IRQHandler(void)
 {
     /* LLSI2 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[2].IO_Port, LED_LLSI_IO_Setting[2].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[2].IO_Port, LED_LLSI_IO_Setting[2].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[2].IO_Port, LED_LLSI_IO_Setting[2].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[2].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[2].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -2063,12 +2128,12 @@ void GPC_IRQHandler(void)
     }
 
     /* LLSI3 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[3].IO_Port, LED_LLSI_IO_Setting[3].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[3].IO_Port, LED_LLSI_IO_Setting[3].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[3].IO_Port, LED_LLSI_IO_Setting[3].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[3].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[3].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -2080,12 +2145,12 @@ void GPC_IRQHandler(void)
     }
 
     /* LLSI8 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[8].IO_Port, LED_LLSI_IO_Setting[8].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[8].IO_Port, LED_LLSI_IO_Setting[8].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[8].IO_Port, LED_LLSI_IO_Setting[8].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[8].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[8].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }
@@ -2097,12 +2162,12 @@ void GPC_IRQHandler(void)
     }
 
     /* LLSI9 */
-    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[9].IO_Port, LED_LLSI_IO_Setting[9].IO_Bit))
+    if (GPIO_GET_INT_FLAG(LED_LLSI_IO_Setting[9].IO_Port, LED_LLSI_IO_Setting[9].IO_Bit) != 0UL)
     {
         GPIO_CLR_INT_FLAG(LED_LLSI_IO_Setting[9].IO_Port, LED_LLSI_IO_Setting[9].IO_Bit);
 
         /* Rising Edge Trigger */
-        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[9].IO_PDIO_OFFSET)))
+        if (*((volatile uint32_t *)(GPIO_PIN_DATA_BASE + LED_LLSI_IO_Setting[9].IO_PDIO_OFFSET)) != 0UL)
         {
             LED_Gen2_Capture_Rising();
         }

@@ -1,4 +1,4 @@
-#ifndef INC__HID_HPP__
+ï»¿#ifndef INC__HID_HPP__
 #define INC__HID_HPP__
 
 #include "stdafx.h"
@@ -66,77 +66,77 @@ public:
 		//CString MyDevPathName="";
 		TCHAR MyDevPathName[MAX_PATH];
 
-		//©w¸q¤@­ÓGUIDªºµ²ºcÅéHidGuid¨Ó«O¦sHID³]³Æªº±µ¤fÃþGUID¡C
+		//å®šç¾©ä¸€å€‹GUIDçš„çµæ§‹é«”HidGuidä¾†ä¿å­˜HIDè¨­å‚™çš„æŽ¥å£é¡žGUIDã€‚
 		GUID HidGuid;
-		//©w¸q¤@­ÓDEVINFOªº¥y¬`hDevInfoSet¨Ó«O¦sÀò¨ú¨ìªº³]³Æ«H®§¶°¦X¥y¬`¡C
+		//å®šç¾©ä¸€å€‹DEVINFOçš„å¥æŸ„hDevInfoSetä¾†ä¿å­˜ç²å–åˆ°çš„è¨­å‚™ä¿¡æ¯é›†åˆå¥æŸ„ã€‚
 		HDEVINFO hDevInfoSet;
-		//©w¸qMemberIndex¡Aªí¥Ü·í«e·j¯Á¨ì²Ä´X­Ó³]³Æ¡A0ªí¥Ü²Ä¤@­Ó³]³Æ¡C
+		//å®šç¾©MemberIndexï¼Œè¡¨ç¤ºç•¶å‰æœç´¢åˆ°ç¬¬å¹¾å€‹è¨­å‚™ï¼Œ0è¡¨ç¤ºç¬¬ä¸€å€‹è¨­å‚™ã€‚
 		DWORD MemberIndex;
-		//DevInterfaceData¡A¥Î¨Ó«O¦s³]³ÆªºÅX°Ê±µ¤f«H®§
+		//DevInterfaceDataï¼Œç”¨ä¾†ä¿å­˜è¨­å‚™çš„é©…å‹•æŽ¥å£ä¿¡æ¯
 		SP_DEVICE_INTERFACE_DATA DevInterfaceData;
-		//©w¸q¤@­ÓBOOLÅÜ¶q¡A«O¦s¨ç¼Æ½Õ¥Î¬O§_ªð¦^¦¨¥\
+		//å®šç¾©ä¸€å€‹BOOLè®Šé‡ï¼Œä¿å­˜å‡½æ•¸èª¿ç”¨æ˜¯å¦è¿”å›žæˆåŠŸ
 		BOOL Result;
-		//©w¸q¤@­ÓRequiredSizeªºÅÜ¶q¡A¥Î¨Ó±µ¦¬»Ý­n«O¦s¸Ô²Ó«H®§ªº½w½Äªø«×¡C
+		//å®šç¾©ä¸€å€‹RequiredSizeçš„è®Šé‡ï¼Œç”¨ä¾†æŽ¥æ”¶éœ€è¦ä¿å­˜è©³ç´°ä¿¡æ¯çš„ç·©è¡é•·åº¦ã€‚
 		DWORD RequiredSize;
-		//©w¸q¤@­Ó«ü¦V³]³Æ¸Ô²Ó«H®§ªºµ²ºcÅé«ü°w¡C
+		//å®šç¾©ä¸€å€‹æŒ‡å‘è¨­å‚™è©³ç´°ä¿¡æ¯çš„çµæ§‹é«”æŒ‡é‡ã€‚
 		PSP_DEVICE_INTERFACE_DETAIL_DATA	pDevDetailData;
-		//©w¸q¤@­Ó¥Î¨Ó«O¦s¥´¶}³]³Æªº¥y¬`¡C
+		//å®šç¾©ä¸€å€‹ç”¨ä¾†ä¿å­˜æ‰“é–‹è¨­å‚™çš„å¥æŸ„ã€‚
 		HANDLE hDevHandle;
-		//©w¸q¤@­ÓHIDD_ATTRIBUTESªºµ²ºcÅéÅÜ¶q¡A«O¦s³]³ÆªºÄÝ©Ê¡C
+		//å®šç¾©ä¸€å€‹HIDD_ATTRIBUTESçš„çµæ§‹é«”è®Šé‡ï¼Œä¿å­˜è¨­å‚™çš„å±¬æ€§ã€‚
 		HIDD_ATTRIBUTES DevAttributes;
 		
-		//ªì©l¤Æ³]³Æ¥¼§ä¨ì
+		//åˆå§‹åŒ–è¨­å‚™æœªæ‰¾åˆ°
 		BOOL MyDevFound=FALSE;
 		
-		//ªì©l¤ÆÅª¡B¼g¥y¬`¬°µL®Ä¥y¬`¡C
+		//åˆå§‹åŒ–è®€ã€å¯«å¥æŸ„ç‚ºç„¡æ•ˆå¥æŸ„ã€‚
 		m_hReadHandle=INVALID_HANDLE_VALUE;
 		m_hWriteHandle=INVALID_HANDLE_VALUE;
 		
-		//¹ïDevInterfaceDataµ²ºcÅéªºcbSizeªì©l¤Æ¬°µ²ºcÅé¤j¤p
+		//å°DevInterfaceDataçµæ§‹é«”çš„cbSizeåˆå§‹åŒ–ç‚ºçµæ§‹é«”å¤§å°
 		DevInterfaceData.cbSize=sizeof(DevInterfaceData);
-		//¹ïDevAttributesµ²ºcÅéªºSizeªì©l¤Æ¬°µ²ºcÅé¤j¤p
+		//å°DevAttributesçµæ§‹é«”çš„Sizeåˆå§‹åŒ–ç‚ºçµæ§‹é«”å¤§å°
 		DevAttributes.Size=sizeof(DevAttributes);
 		
-		//½Õ¥ÎHidD_GetHidGuid¨ç¼ÆÀò¨úHID³]³ÆªºGUID¡A¨Ã«O¦s¦bHidGuid¤¤¡C
+		//èª¿ç”¨HidD_GetHidGuidå‡½æ•¸ç²å–HIDè¨­å‚™çš„GUIDï¼Œä¸¦ä¿å­˜åœ¨HidGuidä¸­ã€‚
 		HidD_GetHidGuid(&HidGuid);
 		
-		//®Ú¾ÚHidGuid¨ÓÀò¨ú³]³Æ«H®§¶°¦X¡C¨ä¤¤Flags°Ñ¼Æ³]¸m¬°
-		//DIGCF_DEVICEINTERFACE|DIGCF_PRESENT¡A«eªÌªí¥Ü¨Ï¥ÎªºGUID¬°
-		//±µ¤fÃþGUID¡A«áªÌªí¥Ü¥u¦CÁ|¥¿¦b¨Ï¥Îªº³]³Æ¡A¦]¬°§Ú­Ì³o¸Ì¥u
-		//¬d§ä¤w¸g³s±µ¤Wªº³]³Æ¡Cªð¦^ªº¥y¬`«O¦s¦bhDevinfo¤¤¡Cª`·N³]³Æ
-		//«H®§¶°¦X¦b¨Ï¥Î§¹²¦«á¡A­n¨Ï¥Î¨ç¼ÆSetupDiDestroyDeviceInfoList
-		//¾P·´¡A¤£µM·|³y¦¨¤º¦s¬ªº|¡C
+		//æ ¹æ“šHidGuidä¾†ç²å–è¨­å‚™ä¿¡æ¯é›†åˆã€‚å…¶ä¸­Flagsåƒæ•¸è¨­ç½®ç‚º
+		//DIGCF_DEVICEINTERFACE|DIGCF_PRESENTï¼Œå‰è€…è¡¨ç¤ºä½¿ç”¨çš„GUIDç‚º
+		//æŽ¥å£é¡žGUIDï¼Œå¾Œè€…è¡¨ç¤ºåªåˆ—èˆ‰æ­£åœ¨ä½¿ç”¨çš„è¨­å‚™ï¼Œå› ç‚ºæˆ‘å€‘é€™è£¡åª
+		//æŸ¥æ‰¾å·²ç¶“é€£æŽ¥ä¸Šçš„è¨­å‚™ã€‚è¿”å›žçš„å¥æŸ„ä¿å­˜åœ¨hDevinfoä¸­ã€‚æ³¨æ„è¨­å‚™
+		//ä¿¡æ¯é›†åˆåœ¨ä½¿ç”¨å®Œç•¢å¾Œï¼Œè¦ä½¿ç”¨å‡½æ•¸SetupDiDestroyDeviceInfoList
+		//éŠ·æ¯€ï¼Œä¸ç„¶æœƒé€ æˆå…§å­˜æ´©æ¼ã€‚
 		hDevInfoSet=SetupDiGetClassDevs(&HidGuid,
 			NULL,
 			NULL,
 			DIGCF_DEVICEINTERFACE|DIGCF_PRESENT);
 		
-		//AddToInfOut("¶}©l¬d§ä³]³Æ");
-		//µM«á¹ï³]³Æ¶°¦X¤¤¨C­Ó³]³Æ¶i¦æ¦CÁ|¡AÀË¬d¬O§_¬O§Ú­Ì­n§äªº³]³Æ
-		//·í§ä¨ì§Ú­Ì«ü©wªº³]³Æ¡A©ÎªÌ³]³Æ¤w¸g¬d§ä§¹²¦®É¡A´N°h¥X¬d§ä¡C
-		//­º¥ý«ü¦V²Ä¤@­Ó³]³Æ¡A§Y±NMemberIndex¸m¬°0¡C
+		//AddToInfOut("é–‹å§‹æŸ¥æ‰¾è¨­å‚™");
+		//ç„¶å¾Œå°è¨­å‚™é›†åˆä¸­æ¯å€‹è¨­å‚™é€²è¡Œåˆ—èˆ‰ï¼Œæª¢æŸ¥æ˜¯å¦æ˜¯æˆ‘å€‘è¦æ‰¾çš„è¨­å‚™
+		//ç•¶æ‰¾åˆ°æˆ‘å€‘æŒ‡å®šçš„è¨­å‚™ï¼Œæˆ–è€…è¨­å‚™å·²ç¶“æŸ¥æ‰¾å®Œç•¢æ™‚ï¼Œå°±é€€å‡ºæŸ¥æ‰¾ã€‚
+		//é¦–å…ˆæŒ‡å‘ç¬¬ä¸€å€‹è¨­å‚™ï¼Œå³å°‡MemberIndexç½®ç‚º0ã€‚
 		MemberIndex=0;
 		while(1)
 		{
-			//½Õ¥ÎSetupDiEnumDeviceInterfaces¦b³]³Æ«H®§¶°¦X¤¤Àò¨ú½s¸¹¬°
-			//MemberIndexªº³]³Æ«H®§¡C
+			//èª¿ç”¨SetupDiEnumDeviceInterfacesåœ¨è¨­å‚™ä¿¡æ¯é›†åˆä¸­ç²å–ç·¨è™Ÿç‚º
+			//MemberIndexçš„è¨­å‚™ä¿¡æ¯ã€‚
 			Result=SetupDiEnumDeviceInterfaces(hDevInfoSet,
 				NULL,
 				&HidGuid,
 				MemberIndex,
 				&DevInterfaceData);
 			
-			//¦pªGÀò¨ú«H®§¥¢±Ñ¡A«h»¡©ú³]³Æ¤w¸g¬d§ä§¹²¦¡A°h¥X´`Àô¡C
+			//å¦‚æžœç²å–ä¿¡æ¯å¤±æ•—ï¼Œå‰‡èªªæ˜Žè¨­å‚™å·²ç¶“æŸ¥æ‰¾å®Œç•¢ï¼Œé€€å‡ºå¾ªç’°ã€‚
 			if(Result==FALSE) break;
 			
-			//±NMemberIndex«ü¦V¤U¤@­Ó³]³Æ
+			//å°‡MemberIndexæŒ‡å‘ä¸‹ä¸€å€‹è¨­å‚™
 			MemberIndex++;
 			
-			//¦pªGÀò¨ú«H®§¦¨¥\¡A«hÄ~ÄòÀò¨ú¸Ó³]³Æªº¸Ô²Ó«H®§¡C¦bÀò¨ú³]³Æ
-			//¸Ô²Ó«H®§®É¡A»Ý­n¥ýª¾¹D«O¦s¸Ô²Ó«H®§»Ý­n¦h¤jªº½w½Ä°Ï¡A³o³q¹L
-			//²Ä¤@¦¸½Õ¥Î¨ç¼ÆSetupDiGetDeviceInterfaceDetail¨ÓÀò¨ú¡C³o®É
-			//´£¨Ñ½w½Ä°Ï©Mªø«×³£¬°NULLªº°Ñ¼Æ¡A¨Ã´£¨Ñ¤@­Ó¥Î¨Ó«O¦s»Ý­n¦h¤j
-			//½w½Ä°ÏªºÅÜ¶qRequiredSize¡C
+			//å¦‚æžœç²å–ä¿¡æ¯æˆåŠŸï¼Œå‰‡ç¹¼çºŒç²å–è©²è¨­å‚™çš„è©³ç´°ä¿¡æ¯ã€‚åœ¨ç²å–è¨­å‚™
+			//è©³ç´°ä¿¡æ¯æ™‚ï¼Œéœ€è¦å…ˆçŸ¥é“ä¿å­˜è©³ç´°ä¿¡æ¯éœ€è¦å¤šå¤§çš„ç·©è¡å€ï¼Œé€™é€šéŽ
+			//ç¬¬ä¸€æ¬¡èª¿ç”¨å‡½æ•¸SetupDiGetDeviceInterfaceDetailä¾†ç²å–ã€‚é€™æ™‚
+			//æä¾›ç·©è¡å€å’Œé•·åº¦éƒ½ç‚ºNULLçš„åƒæ•¸ï¼Œä¸¦æä¾›ä¸€å€‹ç”¨ä¾†ä¿å­˜éœ€è¦å¤šå¤§
+			//ç·©è¡å€çš„è®Šé‡RequiredSizeã€‚
 			Result=SetupDiGetDeviceInterfaceDetail(hDevInfoSet,
 				&DevInterfaceData,
 				NULL,
@@ -144,21 +144,21 @@ public:
 				&RequiredSize,
 				NULL);
 			
-			//µM«á¡A¤À°t¤@­Ó¤j¤p¬°RequiredSize½w½Ä°Ï¡A¥Î¨Ó«O¦s³]³Æ¸Ô²Ó«H®§¡C
+			//ç„¶å¾Œï¼Œåˆ†é…ä¸€å€‹å¤§å°ç‚ºRequiredSizeç·©è¡å€ï¼Œç”¨ä¾†ä¿å­˜è¨­å‚™è©³ç´°ä¿¡æ¯ã€‚
 			pDevDetailData=(PSP_DEVICE_INTERFACE_DETAIL_DATA)malloc(RequiredSize);
-			if(pDevDetailData==NULL) //¦pªG¤º¦s¤£¨¬¡A«hª½±µªð¦^¡C
+			if(pDevDetailData==NULL) //å¦‚æžœå…§å­˜ä¸è¶³ï¼Œå‰‡ç›´æŽ¥è¿”å›žã€‚
 			{
-				//MessageBox("¤º¦s¤£¨¬!");
+				//MessageBox("å…§å­˜ä¸è¶³!");
 				SetupDiDestroyDeviceInfoList(hDevInfoSet);
 				return FALSE;
 			}
 			
-			//¨Ã³]¸mpDevDetailDataªºcbSize¬°µ²ºcÅéªº¤j¤p¡]ª`·N¥u¬Oµ²ºcÅé¤j¤p¡A
-			//¤£¥]¬A«á­±½w½Ä°Ï¡^¡C
+			//ä¸¦è¨­ç½®pDevDetailDataçš„cbSizeç‚ºçµæ§‹é«”çš„å¤§å°ï¼ˆæ³¨æ„åªæ˜¯çµæ§‹é«”å¤§å°ï¼Œ
+			//ä¸åŒ…æ‹¬å¾Œé¢ç·©è¡å€ï¼‰ã€‚
 			pDevDetailData->cbSize=sizeof(SP_DEVICE_INTERFACE_DETAIL_DATA);
 			
-			//µM«á¦A¦¸½Õ¥ÎSetupDiGetDeviceInterfaceDetail¨ç¼Æ¨ÓÀò¨ú³]³Æªº
-			//¸Ô²Ó«H®§¡C³o¦¸½Õ¥Î³]¸m¨Ï¥Îªº½w½Ä°Ï¥H¤Î½w½Ä°Ï¤j¤p¡C
+			//ç„¶å¾Œå†æ¬¡èª¿ç”¨SetupDiGetDeviceInterfaceDetailå‡½æ•¸ä¾†ç²å–è¨­å‚™çš„
+			//è©³ç´°ä¿¡æ¯ã€‚é€™æ¬¡èª¿ç”¨è¨­ç½®ä½¿ç”¨çš„ç·©è¡å€ä»¥åŠç·©è¡å€å¤§å°ã€‚
 			Result=SetupDiGetDeviceInterfaceDetail(hDevInfoSet,
 				&DevInterfaceData,
 				pDevDetailData,
@@ -166,19 +166,19 @@ public:
 				NULL,
 				NULL);
 			
-			//±N³]³Æ¸ô®|½Æ»s¥X¨Ó¡AµM«á¾P·´­è­è¥Ó½Ðªº¤º¦s¡C
+			//å°‡è¨­å‚™è·¯å¾‘è¤‡è£½å‡ºä¾†ï¼Œç„¶å¾ŒéŠ·æ¯€å‰›å‰›ç”³è«‹çš„å…§å­˜ã€‚
 			//MyDevPathName=pDevDetailData->DevicePath;
 			//_tcscpy(MyDevPathName, pDevDetailData->DevicePath);
 			wcscpy_s(MyDevPathName, pDevDetailData->DevicePath);
             free(pDevDetailData);
 			
-			//¦pªG½Õ¥Î¥¢±Ñ¡A«h¬d§ä¤U¤@­Ó³]³Æ¡C
+			//å¦‚æžœèª¿ç”¨å¤±æ•—ï¼Œå‰‡æŸ¥æ‰¾ä¸‹ä¸€å€‹è¨­å‚™ã€‚
 			if(Result==FALSE) continue;
 			
-			//¦pªG½Õ¥Î¦¨¥\¡A«h¨Ï¥Î¤£±aÅª¼g³X°ÝªºCreateFile¨ç¼Æ
-			//¨ÓÀò¨ú³]³ÆªºÄÝ©Ê¡A¥]¬AVID¡BPID¡Bª©¥»¸¹µ¥¡C
-			//¹ï©ó¤@¨Ç¿W¦û³]³Æ¡]¨Ò¦pUSBÁä½L¡^¡A¨Ï¥ÎÅª³X°Ý¤è¦¡¬OµLªk¥´¶}ªº¡A
-			//¦Ó¨Ï¥Î¤£±aÅª¼g³X°Ýªº®æ¦¡¤~¥i¥H¥´¶}³o¨Ç³]³Æ¡A±q¦ÓÀò¨ú³]³ÆªºÄÝ©Ê¡C
+			//å¦‚æžœèª¿ç”¨æˆåŠŸï¼Œå‰‡ä½¿ç”¨ä¸å¸¶è®€å¯«è¨ªå•çš„CreateFileå‡½æ•¸
+			//ä¾†ç²å–è¨­å‚™çš„å±¬æ€§ï¼ŒåŒ…æ‹¬VIDã€PIDã€ç‰ˆæœ¬è™Ÿç­‰ã€‚
+			//å°æ–¼ä¸€äº›ç¨ä½”è¨­å‚™ï¼ˆä¾‹å¦‚USBéµç›¤ï¼‰ï¼Œä½¿ç”¨è®€è¨ªå•æ–¹å¼æ˜¯ç„¡æ³•æ‰“é–‹çš„ï¼Œ
+			//è€Œä½¿ç”¨ä¸å¸¶è®€å¯«è¨ªå•çš„æ ¼å¼æ‰å¯ä»¥æ‰“é–‹é€™äº›è¨­å‚™ï¼Œå¾žè€Œç²å–è¨­å‚™çš„å±¬æ€§ã€‚
 			hDevHandle=CreateFile(MyDevPathName, 
 				NULL,
 				FILE_SHARE_READ|FILE_SHARE_WRITE, 
@@ -187,30 +187,30 @@ public:
 				FILE_ATTRIBUTE_NORMAL,
 				NULL);
 			
-			//¦pªG¥´¶}¦¨¥\¡A«hÀò¨ú³]³ÆÄÝ©Ê¡C
+			//å¦‚æžœæ‰“é–‹æˆåŠŸï¼Œå‰‡ç²å–è¨­å‚™å±¬æ€§ã€‚
 			if(hDevHandle!=INVALID_HANDLE_VALUE)
 			{
-				//Àò¨ú³]³ÆªºÄÝ©Ê¨Ã«O¦s¦bDevAttributesµ²ºcÅé¤¤
+				//ç²å–è¨­å‚™çš„å±¬æ€§ä¸¦ä¿å­˜åœ¨DevAttributesçµæ§‹é«”ä¸­
 				Result=HidD_GetAttributes(hDevHandle,
 					&DevAttributes);
 				
-				//Ãö³¬­è­è¥´¶}ªº³]³Æ
+				//é—œé–‰å‰›å‰›æ‰“é–‹çš„è¨­å‚™
 				CloseHandle(hDevHandle);
 				
-				//Àò¨ú¥¢±Ñ¡A¬d§ä¤U¤@­Ó
+				//ç²å–å¤±æ•—ï¼ŒæŸ¥æ‰¾ä¸‹ä¸€å€‹
 				if(Result==FALSE) continue;
 				
-				//¦pªGÀò¨ú¦¨¥\¡A«h±NÄÝ©Ê¤¤ªºVID¡BPID¥H¤Î³]³Æª©¥»¸¹»P§Ú­Ì»Ý­nªº
-				//¶i¦æ¤ñ¸û¡A¦pªG³£¤@­Pªº¸Ü¡A«h»¡©ú¥¦´N¬O§Ú­Ì­n§äªº³]³Æ¡C
+				//å¦‚æžœç²å–æˆåŠŸï¼Œå‰‡å°‡å±¬æ€§ä¸­çš„VIDã€PIDä»¥åŠè¨­å‚™ç‰ˆæœ¬è™Ÿèˆ‡æˆ‘å€‘éœ€è¦çš„
+				//é€²è¡Œæ¯”è¼ƒï¼Œå¦‚æžœéƒ½ä¸€è‡´çš„è©±ï¼Œå‰‡èªªæ˜Žå®ƒå°±æ˜¯æˆ‘å€‘è¦æ‰¾çš„è¨­å‚™ã€‚
 				if(DevAttributes.VendorID == usVID
 					&& DevAttributes.ProductID == usPID){
-							MyDevFound=TRUE; //³]¸m³]³Æ¤w¸g§ä¨ì
-							//AddToInfOut("³]³Æ¤w¸g§ä¨ì");
+							MyDevFound=TRUE; //è¨­ç½®è¨­å‚™å·²ç¶“æ‰¾åˆ°
+							//AddToInfOut("è¨­å‚™å·²ç¶“æ‰¾åˆ°");
 							
-							//¨º»ò´N¬O§Ú­Ì­n§äªº³]³Æ¡A¤À§O¨Ï¥ÎÅª¼g¤è¦¡¥´¶}¤§¡A¨Ã«O¦s¨ä¥y¬`
-							//¨Ã¥B¿ï¾Ü¬°²§¨B³X°Ý¤è¦¡¡C
+							//é‚£éº¼å°±æ˜¯æˆ‘å€‘è¦æ‰¾çš„è¨­å‚™ï¼Œåˆ†åˆ¥ä½¿ç”¨è®€å¯«æ–¹å¼æ‰“é–‹ä¹‹ï¼Œä¸¦ä¿å­˜å…¶å¥æŸ„
+							//ä¸¦ä¸”é¸æ“‡ç‚ºç•°æ­¥è¨ªå•æ–¹å¼ã€‚
 							
-							//Åª¤è¦¡¥´¶}³]³Æ
+							//è®€æ–¹å¼æ‰“é–‹è¨­å‚™
 							m_hReadHandle=CreateFile(MyDevPathName, 
 								GENERIC_READ,
 								FILE_SHARE_READ|FILE_SHARE_WRITE, 
@@ -219,10 +219,10 @@ public:
 								//FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OVERLAPPED,
 								FILE_ATTRIBUTE_NORMAL,
 								NULL);
-								//if(hReadHandle!=INVALID_HANDLE_VALUE)AddToInfOut("Åª³X°Ý¥´¶}³]³Æ¦¨¥\");
-								//else AddToInfOut("Åª³X°Ý¥´¶}³]³Æ¥¢±Ñ");
+								//if(hReadHandle!=INVALID_HANDLE_VALUE)AddToInfOut("è®€è¨ªå•æ‰“é–‹è¨­å‚™æˆåŠŸ");
+								//else AddToInfOut("è®€è¨ªå•æ‰“é–‹è¨­å‚™å¤±æ•—");
 							
-							//¼g¤è¦¡¥´¶}³]³Æ
+							//å¯«æ–¹å¼æ‰“é–‹è¨­å‚™
 							m_hWriteHandle=CreateFile(MyDevPathName, 
 								GENERIC_WRITE,
 								FILE_SHARE_READ|FILE_SHARE_WRITE, 
@@ -231,32 +231,32 @@ public:
 								//FILE_ATTRIBUTE_NORMAL|FILE_FLAG_OVERLAPPED,
 								FILE_ATTRIBUTE_NORMAL,
 								NULL);
-								//if(hWriteHandle!=INVALID_HANDLE_VALUE)AddToInfOut("¼g³X°Ý¥´¶}³]³Æ¦¨¥\");
-								//else AddToInfOut("¼g³X°Ý¥´¶}³]³Æ¥¢±Ñ");
+								//if(hWriteHandle!=INVALID_HANDLE_VALUE)AddToInfOut("å¯«è¨ªå•æ‰“é–‹è¨­å‚™æˆåŠŸ");
+								//else AddToInfOut("å¯«è¨ªå•æ‰“é–‹è¨­å‚™å¤±æ•—");
 							
 						
-							//¤â°ÊÄ²µo¨Æ¥ó¡AÅýÅª³ø§i½uµ{«ì´_¹B¦æ¡C¦]¬°¦b³o¤§«e¨Ã¨S¦³½Õ¥Î
-							//Åª¼Æ¾Úªº¨ç¼Æ¡A¤]´N¤£·|¤Þ°_¨Æ¥óªº²£¥Í¡A©Ò¥H»Ý­n¥ý¤â°ÊÄ²µo¤@
-							//¦¸¨Æ¥ó¡AÅýÅª³ø§i½uµ{«ì´_¹B¦æ¡C
+							//æ‰‹å‹•è§¸ç™¼äº‹ä»¶ï¼Œè®“è®€å ±å‘Šç·šç¨‹æ¢å¾©é‹è¡Œã€‚å› ç‚ºåœ¨é€™ä¹‹å‰ä¸¦æ²’æœ‰èª¿ç”¨
+							//è®€æ•¸æ“šçš„å‡½æ•¸ï¼Œä¹Ÿå°±ä¸æœƒå¼•èµ·äº‹ä»¶çš„ç”¢ç”Ÿï¼Œæ‰€ä»¥éœ€è¦å…ˆæ‰‹å‹•è§¸ç™¼ä¸€
+							//æ¬¡äº‹ä»¶ï¼Œè®“è®€å ±å‘Šç·šç¨‹æ¢å¾©é‹è¡Œã€‚
 							//SetEvent(ReadOverlapped.hEvent);
 							
-							//Åã¥Ü³]³Æªºª¬ºA¡C
-							//SetDlgItemText(IDC_DS,"³]³Æ¤w¥´¶}");
+							//é¡¯ç¤ºè¨­å‚™çš„ç‹€æ…‹ã€‚
+							//SetDlgItemText(IDC_DS,"è¨­å‚™å·²æ‰“é–‹");
 							
-							//§ä¨ì³]³Æ¡A°h¥X´`Àô¡C¥»µ{§Ç¥uÀË´ú¤@­Ó¥Ø¼Ð³]³Æ¡A¬d§ä¨ì«á´N°h¥X
-							//¬d§ä¤F¡C¦pªG§A»Ý­n±N©Ò¦³ªº¥Ø¼Ð³]³Æ³£¦C¥X¨Óªº¸Ü¡A¥i¥H³]¸m¤@­Ó
-							//¼Æ²Õ¡A§ä¨ì«á´N«O¦s¦b¼Æ²Õ¤¤¡Aª½¨ì©Ò¦³³]³Æ³£¬d§ä§¹²¦¤~°h¥X¬d§ä
+							//æ‰¾åˆ°è¨­å‚™ï¼Œé€€å‡ºå¾ªç’°ã€‚æœ¬ç¨‹åºåªæª¢æ¸¬ä¸€å€‹ç›®æ¨™è¨­å‚™ï¼ŒæŸ¥æ‰¾åˆ°å¾Œå°±é€€å‡º
+							//æŸ¥æ‰¾äº†ã€‚å¦‚æžœä½ éœ€è¦å°‡æ‰€æœ‰çš„ç›®æ¨™è¨­å‚™éƒ½åˆ—å‡ºä¾†çš„è©±ï¼Œå¯ä»¥è¨­ç½®ä¸€å€‹
+							//æ•¸çµ„ï¼Œæ‰¾åˆ°å¾Œå°±ä¿å­˜åœ¨æ•¸çµ„ä¸­ï¼Œç›´åˆ°æ‰€æœ‰è¨­å‚™éƒ½æŸ¥æ‰¾å®Œç•¢æ‰é€€å‡ºæŸ¥æ‰¾
 							break;
 						}
 			}
-			//¦pªG¥´¶}¥¢±Ñ¡A«h¬d§ä¤U¤@­Ó³]³Æ
+			//å¦‚æžœæ‰“é–‹å¤±æ•—ï¼Œå‰‡æŸ¥æ‰¾ä¸‹ä¸€å€‹è¨­å‚™
 			else continue;
 		}
 		
-		//½Õ¥ÎSetupDiDestroyDeviceInfoList¨ç¼Æ¾P·´³]³Æ«H®§¶°¦X
+		//èª¿ç”¨SetupDiDestroyDeviceInfoListå‡½æ•¸éŠ·æ¯€è¨­å‚™ä¿¡æ¯é›†åˆ
 		SetupDiDestroyDeviceInfoList(hDevInfoSet);
 		
-		//¦pªG³]³Æ¤w¸g§ä¨ì¡A¨º»òÀ³¸Ó¨Ï¯à¦U¾Þ§@«ö¶s¡A¨Ã¦P®É¸T¤î¥´¶}³]³Æ«ö¶s
+		//å¦‚æžœè¨­å‚™å·²ç¶“æ‰¾åˆ°ï¼Œé‚£éº¼æ‡‰è©²ä½¿èƒ½å„æ“ä½œæŒ‰éˆ•ï¼Œä¸¦åŒæ™‚ç¦æ­¢æ‰“é–‹è¨­å‚™æŒ‰éˆ•
 		return MyDevFound;
 	}
 
@@ -442,6 +442,9 @@ public:
 		HIDD_ATTRIBUTES DevAttributes;
 		BOOL MyDevFound = FALSE;
 
+		PHIDP_PREPARSED_DATA PreparsedData;
+		HIDP_CAPS Caps;
+
 		m_hDeviceHandle = INVALID_HANDLE_VALUE;
 
 		DevInterfaceData.cbSize = sizeof(DevInterfaceData);
@@ -449,80 +452,127 @@ public:
 
 		HidD_GetHidGuid(&HidGuid);
 
-		hDevInfoSet = SetupDiGetClassDevs(&HidGuid, NULL, NULL, 
-			DIGCF_PRESENT | DIGCF_INTERFACEDEVICE);
+		hDevInfoSet = SetupDiGetClassDevs(
+			&HidGuid, NULL, NULL,
+			DIGCF_PRESENT | DIGCF_DEVICEINTERFACE
+		);
 
 		MemberIndex = 0;
 
-		while(1)
+		while (1)
 		{
-			Result = SetupDiEnumDeviceInterfaces(hDevInfoSet, 0, &HidGuid, 
-				MemberIndex, &DevInterfaceData);
+			Result = SetupDiEnumDeviceInterfaces(
+				hDevInfoSet, 0, &HidGuid,
+				MemberIndex, &DevInterfaceData
+			);
 
-			if(Result == FALSE)
+			if (Result == FALSE)
 				break;
 
-			Result = SetupDiGetDeviceInterfaceDetail(hDevInfoSet, &DevInterfaceData, 
-				NULL, 0, &RequiredSize, NULL);
+			MemberIndex++;
 
-			pDevDetailData = (PSP_DEVICE_INTERFACE_DETAIL_DATA)malloc(RequiredSize);
-			pDevDetailData->cbSize = sizeof(SP_DEVICE_INTERFACE_DETAIL_DATA);
+			Result = SetupDiGetDeviceInterfaceDetail(
+				hDevInfoSet,
+				&DevInterfaceData,
+				NULL, 0,
+				&RequiredSize,
+				NULL
+			);
 
-			Result = SetupDiGetDeviceInterfaceDetail(hDevInfoSet, &DevInterfaceData, 
-				pDevDetailData, RequiredSize, NULL, NULL);
+			pDevDetailData =
+				(PSP_DEVICE_INTERFACE_DETAIL_DATA)malloc(RequiredSize);
 
-			if(Result == FALSE)
+			if (!pDevDetailData)
+				continue;
+
+			pDevDetailData->cbSize =
+				sizeof(SP_DEVICE_INTERFACE_DETAIL_DATA);
+
+			Result = SetupDiGetDeviceInterfaceDetail(
+				hDevInfoSet,
+				&DevInterfaceData,
+				pDevDetailData,
+				RequiredSize,
+				NULL,
+				NULL
+			);
+
+			if (Result == FALSE)
 			{
 				free(pDevDetailData);
 				continue;
 			}
 
-			HANDLE hDevHandle = CreateFile(pDevDetailData->DevicePath,
-				0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
+			HANDLE hDevHandle = CreateFile(
+				pDevDetailData->DevicePath,
+				0,
+				FILE_SHARE_READ | FILE_SHARE_WRITE,
+				NULL,
+				OPEN_EXISTING,
+				0,
+				NULL
+			);
 
-			if(hDevHandle == INVALID_HANDLE_VALUE)
+			if (hDevHandle == INVALID_HANDLE_VALUE)
 			{
 				free(pDevDetailData);
-				MemberIndex++;
 				continue;
 			}
 
 			Result = HidD_GetAttributes(hDevHandle, &DevAttributes);
-			CloseHandle(hDevHandle);
 
-			if(Result == FALSE)
+			if (Result == FALSE)
 			{
+				CloseHandle(hDevHandle);
 				free(pDevDetailData);
 				continue;
 			}
 
-			if(DevAttributes.VendorID == usVID && DevAttributes.ProductID == usPID)
+			if (DevAttributes.VendorID != usVID ||
+				DevAttributes.ProductID != usPID)
 			{
-				MyDevFound = TRUE;
-
-				// Open with read/write access
-				m_hDeviceHandle = CreateFile(pDevDetailData->DevicePath,
-					GENERIC_READ | GENERIC_WRITE,
-					FILE_SHARE_READ | FILE_SHARE_WRITE,
-					NULL, OPEN_EXISTING, 0, NULL);
-
-				if(m_hDeviceHandle != INVALID_HANDLE_VALUE)
-				{
-					// Get capabilities
-					PHIDP_PREPARSED_DATA PreparsedData;
-					if(HidD_GetPreparsedData(m_hDeviceHandle, &PreparsedData))
-					{
-						HidP_GetCaps(PreparsedData, &m_Capabilities);
-						HidD_FreePreparsedData(PreparsedData);
-					}
-				}
-
+				CloseHandle(hDevHandle);
 				free(pDevDetailData);
-				break;
+				continue;
+			}
+
+			if (HidD_GetPreparsedData(hDevHandle, &PreparsedData))
+			{
+				HidP_GetCaps(PreparsedData, &Caps);
+				HidD_FreePreparsedData(PreparsedData);
+
+				if (Caps.UsagePage != 0xFF00 || Caps.Usage != 0x01)
+				{
+					CloseHandle(hDevHandle);
+					free(pDevDetailData);
+					continue;
+				}
+			}
+
+			MyDevFound = TRUE;
+
+			// Open with read/write access
+			m_hDeviceHandle = CreateFile(
+				pDevDetailData->DevicePath,
+				GENERIC_READ | GENERIC_WRITE,
+				FILE_SHARE_READ | FILE_SHARE_WRITE,
+				NULL,
+				OPEN_EXISTING,
+				0,
+				NULL
+			);
+
+			if (m_hDeviceHandle != INVALID_HANDLE_VALUE)
+			{
+				if (HidD_GetPreparsedData(m_hDeviceHandle, &PreparsedData))
+				{
+					HidP_GetCaps(PreparsedData, &m_Capabilities);
+					HidD_FreePreparsedData(PreparsedData);
+				}
 			}
 
 			free(pDevDetailData);
-			MemberIndex++;
+			break;
 		}
 
 		SetupDiDestroyDeviceInfoList(hDevInfoSet);

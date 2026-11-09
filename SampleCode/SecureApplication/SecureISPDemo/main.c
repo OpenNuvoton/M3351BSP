@@ -3,6 +3,8 @@
  * @version  V1.00
  * @brief    Demonstrate how to initialize a SecureISP client mode.
  *           This sample code needs to work with USBH_SecureISP sample code.
+ * @note     This sample code cannot execute on M3351xG because the
+ *           CRYPTO AES function is not supported on M3351xG.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.

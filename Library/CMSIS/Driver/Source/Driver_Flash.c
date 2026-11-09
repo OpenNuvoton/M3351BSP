@@ -21,8 +21,8 @@
  * @version  V1.00
  * @brief    CMSIS Flash driver for Nuvoton M3351
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 /*! \page Driver_Flash Flash

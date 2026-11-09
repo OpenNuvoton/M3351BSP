@@ -1,10 +1,10 @@
-/**************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   An I2S demo with PDMA function connected with audio codec.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -76,42 +76,42 @@ void NAU8822_Setup()
 {
     printf("\nConfigure NAU8822 ...");
 
-    I2C_WriteNAU8822(0,  0x000);   /* Reset all registers */
+    I2C_WriteNAU8822(0,  0x000); /* Reset all registers */
     Delay(0x200);
 
 #ifdef INPUT_IS_LIN //input source is LIN
     I2C_WriteNAU8822(1,  0x02F);
-    I2C_WriteNAU8822(2,  0x1B3);   /* Enable L/R Headphone, ADC Mix/Boost, ADC */
-    I2C_WriteNAU8822(3,  0x07F);   /* Enable L/R main mixer, DAC */
-    I2C_WriteNAU8822(4,  0x010);   /* 16-bit word length, I2S format, Stereo */
-    I2C_WriteNAU8822(5,  0x000);   /* Companding control and loop back mode (all disable) */
-    I2C_WriteNAU8822(6,  0x1AD);   /* Divide by 6, 16K */
-    I2C_WriteNAU8822(7,  0x006);   /* 16K for internal filter coefficients */
-    I2C_WriteNAU8822(10, 0x008);   /* DAC soft mute is disabled, DAC oversampling rate is 128x */
-    I2C_WriteNAU8822(14, 0x108);   /* ADC HP filter is disabled, ADC oversampling rate is 128x */
-    I2C_WriteNAU8822(15, 0x1FF);   /* ADC left digital volume control */
-    I2C_WriteNAU8822(16, 0x1FF);   /* ADC right digital volume control */
+    I2C_WriteNAU8822(2,  0x1B3); /* Enable L/R Headphone, ADC Mix/Boost, ADC */
+    I2C_WriteNAU8822(3,  0x07F); /* Enable L/R main mixer, DAC */
+    I2C_WriteNAU8822(4,  0x010); /* 16-bit word length, I2S format, Stereo */
+    I2C_WriteNAU8822(5,  0x000); /* Companding control and loop back mode (all disable) */
+    I2C_WriteNAU8822(6,  0x1AD); /* Divide by 6, 16K */
+    I2C_WriteNAU8822(7,  0x006); /* 16K for internal filter coefficients */
+    I2C_WriteNAU8822(10, 0x008); /* DAC soft mute is disabled, DAC oversampling rate is 128x */
+    I2C_WriteNAU8822(14, 0x108); /* ADC HP filter is disabled, ADC oversampling rate is 128x */
+    I2C_WriteNAU8822(15, 0x1FF); /* ADC left digital volume control */
+    I2C_WriteNAU8822(16, 0x1FF); /* ADC right digital volume control */
 
-    I2C_WriteNAU8822(44, 0x000);   /* LLIN/RLIN is not connected to PGA */
-    I2C_WriteNAU8822(47, 0x060);   /* LLIN connected, and its Gain value */
-    I2C_WriteNAU8822(48, 0x060);   /* RLIN connected, and its Gain value */
-    I2C_WriteNAU8822(50, 0x001);   /* Left DAC connected to LMIX */
-    I2C_WriteNAU8822(51, 0x001);   /* Right DAC connected to RMIX */
-#else   //input source is MIC
+    I2C_WriteNAU8822(44, 0x000); /* LLIN/RLIN is not connected to PGA */
+    I2C_WriteNAU8822(47, 0x060); /* LLIN connected, and its Gain value */
+    I2C_WriteNAU8822(48, 0x060); /* RLIN connected, and its Gain value */
+    I2C_WriteNAU8822(50, 0x001); /* Left DAC connected to LMIX */
+    I2C_WriteNAU8822(51, 0x001); /* Right DAC connected to RMIX */
+#else //input source is MIC
     I2C_WriteNAU8822(1,  0x03F);
-    I2C_WriteNAU8822(2,  0x1BF);   /* Enable L/R Headphone, ADC Mix/Boost, ADC */
-    I2C_WriteNAU8822(3,  0x07F);   /* Enable L/R main mixer, DAC */
-    I2C_WriteNAU8822(4,  0x010);   /* 16-bit word length, I2S format, Stereo */
-    I2C_WriteNAU8822(5,  0x000);   /* Companding control and loop back mode (all disable) */
-    I2C_WriteNAU8822(6,  0x1AD);   /* Divide by 6, 16K */
-    I2C_WriteNAU8822(7,  0x006);   /* 16K for internal filter coefficients */
-    I2C_WriteNAU8822(10, 0x008);   /* DAC soft mute is disabled, DAC oversampling rate is 128x */
-    I2C_WriteNAU8822(14, 0x108);   /* ADC HP filter is disabled, ADC oversampling rate is 128x */
-    I2C_WriteNAU8822(15, 0x1EF);   /* ADC left digital volume control */
-    I2C_WriteNAU8822(16, 0x1EF);   /* ADC right digital volume control */
-    I2C_WriteNAU8822(44, 0x033);   /* LMICN/LMICP is connected to PGA */
-    I2C_WriteNAU8822(50, 0x001);   /* Left DAC connected to LMIX */
-    I2C_WriteNAU8822(51, 0x001);   /* Right DAC connected to RMIX */
+    I2C_WriteNAU8822(2,  0x1BF); /* Enable L/R Headphone, ADC Mix/Boost, ADC */
+    I2C_WriteNAU8822(3,  0x07F); /* Enable L/R main mixer, DAC */
+    I2C_WriteNAU8822(4,  0x010); /* 16-bit word length, I2S format, Stereo */
+    I2C_WriteNAU8822(5,  0x000); /* Companding control and loop back mode (all disable) */
+    I2C_WriteNAU8822(6,  0x1AD); /* Divide by 6, 16K */
+    I2C_WriteNAU8822(7,  0x006); /* 16K for internal filter coefficients */
+    I2C_WriteNAU8822(10, 0x008); /* DAC soft mute is disabled, DAC oversampling rate is 128x */
+    I2C_WriteNAU8822(14, 0x108); /* ADC HP filter is disabled, ADC oversampling rate is 128x */
+    I2C_WriteNAU8822(15, 0x1EF); /* ADC left digital volume control */
+    I2C_WriteNAU8822(16, 0x1EF); /* ADC right digital volume control */
+    I2C_WriteNAU8822(44, 0x033); /* LMICN/LMICP is connected to PGA */
+    I2C_WriteNAU8822(50, 0x001); /* Left DAC connected to LMIX */
+    I2C_WriteNAU8822(51, 0x001); /* Right DAC connected to RMIX */
 #endif
 
     printf("[OK]\n");
@@ -196,7 +196,7 @@ void PDMA_Init(void)
     g_asDescTable_TX[1].CTL = ((BUFF_LEN - 1) << PDMA_DSCT_CTL_TXCNT_Pos) | PDMA_WIDTH_32 | PDMA_SAR_INC | PDMA_DAR_FIX | PDMA_REQ_SINGLE | PDMA_OP_SCATTER;
     g_asDescTable_TX[1].SA = (uint32_t)&PcmTxBuff[1];
     g_asDescTable_TX[1].DA = (uint32_t)&SPI0->TX;
-    g_asDescTable_TX[1].FIRST = (uint32_t)&g_asDescTable_TX[0];   //link to first description
+    g_asDescTable_TX[1].FIRST = (uint32_t)&g_asDescTable_TX[0]; //link to first description
 
     /* Rx description */
     g_asDescTable_RX[0].CTL = ((BUFF_LEN - 1) << PDMA_DSCT_CTL_TXCNT_Pos) | PDMA_WIDTH_32 | PDMA_SAR_FIX | PDMA_DAR_INC | PDMA_REQ_SINGLE | PDMA_OP_SCATTER;
@@ -207,7 +207,7 @@ void PDMA_Init(void)
     g_asDescTable_RX[1].CTL = ((BUFF_LEN - 1) << PDMA_DSCT_CTL_TXCNT_Pos) | PDMA_WIDTH_32 | PDMA_SAR_FIX | PDMA_DAR_INC | PDMA_REQ_SINGLE | PDMA_OP_SCATTER;
     g_asDescTable_RX[1].SA = (uint32_t)&SPI0->RX;
     g_asDescTable_RX[1].DA = (uint32_t)&PcmRxBuff[1];
-    g_asDescTable_RX[1].FIRST = (uint32_t)&g_asDescTable_RX[0];   //link to first description
+    g_asDescTable_RX[1].FIRST = (uint32_t)&g_asDescTable_RX[0]; //link to first description
 
     /* Open PDMA channel 1 for SPI TX and channel 2 for SPI RX */
     PDMA_Open(PDMA0, (1 << I2S_TX_DMA_CH) | (1 << I2S_RX_DMA_CH));
@@ -286,7 +286,7 @@ int32_t main(void)
 #else
     SPII2S_Open(SPI0, SPII2S_MODE_MASTER, 16000, SPII2S_DATABIT_16, SPII2S_MONO, SPII2S_FORMAT_I2S);
 #endif
-#endif  // OPT_I2S_SLAVE_MODE
+#endif // OPT_I2S_SLAVE_MODE
 
     /* Initialize NAU8822 codec */
     NAU8822_Setup();
@@ -295,7 +295,7 @@ int32_t main(void)
     SPII2S_EnableMCLK(SPI0, 12000000);
 
 #ifndef INPUT_IS_LIN
-    SPII2S_SET_MONO_RX_CHANNEL(SPI0, SPII2S_MONO_LEFT);       //NAU8822 will store data in left channel
+    SPII2S_SET_MONO_RX_CHANNEL(SPI0, SPII2S_MONO_LEFT); //NAU8822 will store data in left channel
 #endif
 
     PDMA_Init();
@@ -316,7 +316,7 @@ void PDMA0_IRQHandler(void)
     uint32_t u32Status = PDMA_GET_INT_STATUS(PDMA0);
     uint8_t u8TxIdx1 = u8TxIdx, u8RxIdx1 = u8RxIdx;
 
-    if (u32Status & 0x1)   /* abort */
+    if (u32Status & 0x1) /* abort */
     {
         if (PDMA_GET_ABORT_STS(PDMA0) & 0x4)
             PDMA_CLR_ABORT_FLAG(PDMA0, PDMA_ABTSTS_ABTIF1_Msk);
@@ -325,7 +325,7 @@ void PDMA0_IRQHandler(void)
     }
     else if (u32Status & 0x2)
     {
-        if (PDMA_GET_TD_STS(PDMA0) & 0x2)            /* channel 1 done */
+        if (PDMA_GET_TD_STS(PDMA0) & 0x2) /* channel 1 done */
         {
             /* Copy RX data to TX buffer */
             memcpy(&PcmTxBuff[u8TxIdx1 ^ 1], &PcmRxBuff[u8RxIdx1], BUFF_LEN * 4);
@@ -335,7 +335,7 @@ void PDMA0_IRQHandler(void)
             PDMA_CLR_TD_FLAG(PDMA0, PDMA_TDSTS_TDIF1_Msk);
         }
 
-        if (PDMA_GET_TD_STS(PDMA0) & 0x1)            /* channel 0 done */
+        if (PDMA_GET_TD_STS(PDMA0) & 0x1) /* channel 0 done */
         {
             /* Reset PDMA Scater-Gatter table */
             PDMA_ResetTxSGTable(u8TxIdx);

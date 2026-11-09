@@ -2,12 +2,12 @@
  * @file     dfmc.c
  * @version  V1.00
  * @brief    DFMC driver source file
+ * @note     DFMC is not supported on M3351xG.
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
-#include <stdio.h>
 #include "NuMicro.h"
 
 /** @addtogroup Standard_Driver Standard Driver
@@ -68,7 +68,7 @@ void DFMC_Close(void)
 int32_t DFMC_Erase(uint32_t u32PageAddr)
 {
     int32_t i32RetCode = DFMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
@@ -76,19 +76,21 @@ int32_t DFMC_Erase(uint32_t u32PageAddr)
     DFMC->ISPADDR = u32PageAddr;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = DFMC_TIMEOUT_ERASE;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = DFMC_ERR_TIMEOUT;
             g_DFMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+    if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
         i32RetCode = DFMC_ERR_FAIL;
@@ -123,7 +125,7 @@ void DFMC_Erase_NonBlocking(uint32_t u32PageAddr)
 int32_t DFMC_Mass_Erase(void)
 {
     int32_t i32RetCode = DFMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
@@ -131,19 +133,21 @@ int32_t DFMC_Mass_Erase(void)
     DFMC->ISPADDR = DFMC_DFLASH_BASE;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = DFMC_TIMEOUT_ERASE;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = DFMC_ERR_TIMEOUT;
             g_DFMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+    if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
         i32RetCode = DFMC_ERR_FAIL;
@@ -177,7 +181,7 @@ void DFMC_Mass_Erase_NonBlocking(void)
   */
 uint32_t DFMC_Read(uint32_t u32Addr)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
@@ -185,22 +189,24 @@ uint32_t DFMC_Read(uint32_t u32Addr)
     DFMC->ISPADDR = u32Addr;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_READ;
+    u32TimeOutCnt = DFMC_TIMEOUT_READ;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+    if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
-        return 0xFFFFFFFFU;
+        return 0xFFFFFFFFUL;
     }
 
     return DFMC->ISPDAT;
@@ -223,7 +229,7 @@ uint32_t DFMC_Read(uint32_t u32Addr)
   */
 uint32_t DFMC_Read_ECC(uint32_t u32Addr, int32_t *pi32ErrBit)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
     static const uint8_t au8DFMC_ECC_ErrorBit[] =
     {
         0x03, 0x05, 0x06, 0x07, 0x09, 0x0A, 0x0B, 0x0C,
@@ -237,40 +243,42 @@ uint32_t DFMC_Read_ECC(uint32_t u32Addr, int32_t *pi32ErrBit)
 
     DFMC->ISPCMD  = DFMC_ISPCMD_READ;
     DFMC->ISPADDR = u32Addr;
-    DFMC->MPDATE  = 0;
+    DFMC->MPDATE  = 0UL;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_READ;
+    u32TimeOutCnt = DFMC_TIMEOUT_READ;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+    if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
-        return 0xFFFFFFFFU;
+        return 0xFFFFFFFFUL;
     }
 
-    if (DFMC->ECCSTS != 0U)
+    if (DFMC->ECCSTS != 0UL)
     {
         g_DFMC_i32ErrCode = DFMC_ERR_ECC;
 
-        if (DFMC->MPDATE != 0U)
+        if (DFMC->MPDATE != 0UL)
         {
             uint32_t i;
 
-            for (i = 0; i < (sizeof(au8DFMC_ECC_ErrorBit) / sizeof(au8DFMC_ECC_ErrorBit[0])); i++)
+            for (i = 0UL; i < (sizeof(au8DFMC_ECC_ErrorBit) / sizeof(au8DFMC_ECC_ErrorBit[0])); i++)
             {
                 if (au8DFMC_ECC_ErrorBit[i] == DFMC->MPDATE)
                 {
-                    *pi32ErrBit = i;
+                    *pi32ErrBit = (int32_t)i;
                     break;
                 }
             }
@@ -293,7 +301,7 @@ uint32_t DFMC_Read_ECC(uint32_t u32Addr, int32_t *pi32ErrBit)
   */
 int32_t DFMC_Write(uint32_t u32Addr, uint32_t u32Data)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
     DFMC->ISPCMD  = DFMC_ISPCMD_PROGRAM;
@@ -301,18 +309,20 @@ int32_t DFMC_Write(uint32_t u32Addr, uint32_t u32Data)
     DFMC->ISPDAT  = u32Data;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = DFMC_TIMEOUT_WRITE;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+    if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
@@ -356,58 +366,62 @@ uint32_t  DFMC_GetChkSum(uint32_t u32Addr, uint32_t u32Count)
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
-    if ((u32Addr % DFMC_FLASH_PAGE_SIZE) || (u32Count % DFMC_FLASH_PAGE_SIZE))
+    if (((u32Addr % DFMC_FLASH_PAGE_SIZE) != 0UL) || ((u32Count % DFMC_FLASH_PAGE_SIZE) != 0UL))
     {
         g_DFMC_i32ErrCode = DFMC_ERR_NON_ALIGN;
-        return 0xFFFFFFFFU;
+        return 0xFFFFFFFFUL;
     }
     else
     {
-        int32_t  i32TimeOutCnt;
+        uint32_t  u32TimeOutCnt;
 
         DFMC->ISPCMD  = DFMC_ISPCMD_RUN_CKS;
         DFMC->ISPADDR = u32Addr;
         DFMC->ISPDAT  = u32Count;
         DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-        i32TimeOutCnt = DFMC_TIMEOUT_CHKSUM;
+        u32TimeOutCnt = DFMC_TIMEOUT_CHKSUM;
 
-        while (DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk)
+        while ((DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-                return 0xFFFFFFFFU;
+                return 0xFFFFFFFFUL;
             }
+
+            u32TimeOutCnt--;
         }
 
-        if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+        if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
         {
             DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
             g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
 
         DFMC->ISPCMD  = DFMC_ISPCMD_READ_CKS;
         DFMC->ISPADDR = u32Addr;
         DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-        i32TimeOutCnt = DFMC_TIMEOUT_CHKSUM;
+        u32TimeOutCnt = DFMC_TIMEOUT_CHKSUM;
 
-        while (DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk)
+        while ((DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-                return 0xFFFFFFFFU;
+                return 0xFFFFFFFFUL;
             }
+
+            u32TimeOutCnt--;
         }
 
-        if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+        if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
         {
             DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
             g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
 
         u32RetCode = DFMC->ISPDAT;
@@ -432,7 +446,7 @@ uint32_t  DFMC_GetChkSum(uint32_t u32Addr, uint32_t u32Count)
 uint32_t  DFMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
 {
     uint32_t u32RetCode = READ_ALLONE_CMD_FAIL;
-    int32_t  i32TimeOutCnt0;
+    uint32_t  u32TimeOutCnt0;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
@@ -443,18 +457,20 @@ uint32_t  DFMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
     DFMC->ISPDAT   = u32Count;
     DFMC->ISPTRG   = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt0 = DFMC_TIMEOUT_CHKALLONE;
+    u32TimeOutCnt0 = DFMC_TIMEOUT_CHKALLONE;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt0-- <= 0)
+        if (u32TimeOutCnt0 == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             break;
         }
+
+        u32TimeOutCnt0--;
     }
 
-    if (DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk)
+    if ((DFMC->ISPCTL & DFMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPCTL |= DFMC_ISPCTL_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
@@ -462,7 +478,7 @@ uint32_t  DFMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
 
     if (g_DFMC_i32ErrCode == DFMC_OK)
     {
-        int32_t i32TimeOutCnt1 = DFMC_TIMEOUT_CHKALLONE;
+        uint32_t u32TimeOutCnt1 = DFMC_TIMEOUT_CHKALLONE;
 
         do
         {
@@ -470,21 +486,26 @@ uint32_t  DFMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
             DFMC->ISPADDR = u32Addr;
             DFMC->ISPTRG = DFMC_ISPTRG_ISPGO_Msk;
 
-            i32TimeOutCnt0 = DFMC_TIMEOUT_CHKALLONE;
+            u32TimeOutCnt0 = DFMC_TIMEOUT_CHKALLONE;
 
-            while (DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk)
+            while ((DFMC->ISPSTS & DFMC_ISPSTS_ISPBUSY_Msk) != 0UL)
             {
-                if (i32TimeOutCnt0-- <= 0)
+                if (u32TimeOutCnt0 == 0UL)
                 {
                     g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
                     break;
                 }
+
+                u32TimeOutCnt0--;
             }
 
-            if (i32TimeOutCnt1-- <= 0)
+            if (u32TimeOutCnt1 == 0UL)
             {
                 g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
+                break;
             }
+
+            u32TimeOutCnt1--;
         } while ((DFMC->ISPDAT == 0UL) && (g_DFMC_i32ErrCode == DFMC_OK));
     }
 
@@ -518,7 +539,7 @@ uint32_t  DFMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
   */
 int32_t DFMC_EEPROM_Init(void)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
@@ -526,32 +547,36 @@ int32_t DFMC_EEPROM_Init(void)
     DFMC->ISPADDR = DFMC_EEPROM_BASE;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_EEPROM_INIT;
+    u32TimeOutCnt = DFMC_TIMEOUT_EEPROM_INIT;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
 #if defined (CHCKE_EE_INIT_STATUS) && (CHCKE_EE_INIT_STATUS == 1)
-    i32TimeOutCnt = DFMC_TIMEOUT_EEPROM_INIT;
+    u32TimeOutCnt = DFMC_TIMEOUT_EEPROM_INIT;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_EEP_INIT_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_EEP_INIT_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
 #endif
 
-    if (DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk)
+    if ((DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPSTS = DFMC_ISPSTS_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
@@ -575,20 +600,22 @@ int32_t DFMC_EEPROM_Init(void)
   */
 uint32_t DFMC_EEPROM_Read(uint32_t u32Addr)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
 #if defined (CHCKE_PAGE_FULL_PROC) && (CHCKE_PAGE_FULL_PROC == 1)
-    i32TimeOutCnt = DFMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = DFMC_TIMEOUT_ERASE;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_EEP_PGFULL_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_EEP_PGFULL_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-            return 0xFFFFFFFF;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
 #endif
@@ -597,22 +624,24 @@ uint32_t DFMC_EEPROM_Read(uint32_t u32Addr)
     DFMC->ISPADDR = u32Addr;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_EEPROM_INIT;
+    u32TimeOutCnt = DFMC_TIMEOUT_EEPROM_INIT;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk)
+    if ((DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPSTS = DFMC_ISPSTS_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
-        return 0xFFFFFFFFU;
+        return 0xFFFFFFFFUL;
     }
 
     return DFMC->ISPDAT;
@@ -631,20 +660,22 @@ uint32_t DFMC_EEPROM_Read(uint32_t u32Addr)
   */
 int32_t DFMC_EEPROM_WriteByte(uint32_t u32Addr, uint8_t u8Data)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
 #if defined (CHCKE_PAGE_FULL_PROC) && (CHCKE_PAGE_FULL_PROC == 1)
-    i32TimeOutCnt = DFMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = DFMC_TIMEOUT_ERASE;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_EEP_PGFULL_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_EEP_PGFULL_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
 #endif
@@ -654,18 +685,20 @@ int32_t DFMC_EEPROM_WriteByte(uint32_t u32Addr, uint8_t u8Data)
     DFMC->ISPDAT  = u8Data;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = DFMC_TIMEOUT_WRITE;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk)
+    if ((DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPSTS = DFMC_ISPSTS_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;
@@ -688,20 +721,22 @@ int32_t DFMC_EEPROM_WriteByte(uint32_t u32Addr, uint8_t u8Data)
   */
 int32_t DFMC_EEPROM_Write(uint32_t u32Addr, uint32_t u32Data)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_DFMC_i32ErrCode = DFMC_OK;
 
 #if defined (CHCKE_PAGE_FULL_PROC) && (CHCKE_PAGE_FULL_PROC == 1)
-    i32TimeOutCnt = DFMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = DFMC_TIMEOUT_ERASE;
 
-    while (DFMC->ISPSTS & DFMC_ISPSTS_EEP_PGFULL_Msk)
+    while ((DFMC->ISPSTS & DFMC_ISPSTS_EEP_PGFULL_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
 #endif
@@ -711,18 +746,20 @@ int32_t DFMC_EEPROM_Write(uint32_t u32Addr, uint32_t u32Data)
     DFMC->ISPDAT  = u32Data;
     DFMC->ISPTRG  = DFMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = DFMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = DFMC_TIMEOUT_WRITE;
 
-    while (DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk)
+    while ((DFMC->ISPTRG & DFMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_DFMC_i32ErrCode = DFMC_ERR_TIMEOUT;
             return DFMC_ERR_TIMEOUT;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk)
+    if ((DFMC->ISPSTS & DFMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         DFMC->ISPSTS = DFMC_ISPSTS_ISPFF_Msk;
         g_DFMC_i32ErrCode = DFMC_ERR_FAIL;

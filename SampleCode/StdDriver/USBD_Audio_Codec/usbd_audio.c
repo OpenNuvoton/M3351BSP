@@ -250,8 +250,11 @@ void EP2_Handler(void)
 /* Play */
 void EP3_Handler(void)
 {
+    uint32_t u32BufAddr = USBD_GET_EP_BUF_ADDR(EP3);
+    uint32_t u32PayloadLen = USBD_GET_PAYLOAD_LEN(EP3);
+
     /* ISO OUT transfer ACK */
-    UAC_GetPlayData((uint8_t *)((uint32_t)USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP3)), (uint32_t)USBD_GET_PAYLOAD_LEN(EP3));
+    UAC_GetPlayData((uint8_t *)((uint32_t)USBD_BUF_BASE + u32BufAddr), u32PayloadLen);
 
     USBD_SET_PAYLOAD_LEN(EP3, EP3_MAX_PKT_SIZE);
 }
@@ -321,6 +324,7 @@ void UAC_Init(void)
 void UAC_ClassRequest(void)
 {
     uint8_t buf[8];
+    uint32_t u32SampleRate;
 
     USBD_GetSetupPacket(buf);
 
@@ -334,9 +338,11 @@ void UAC_ClassRequest(void)
             {
                 if ((buf[0] & 0x0f) == 0x2)
                 {
-                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = (uint8_t)g_usbd_SampleRate;
-                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = (uint8_t)(g_usbd_SampleRate >> 8);
-                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 2) = (uint8_t)(g_usbd_SampleRate >> 16);
+                    u32SampleRate = g_usbd_SampleRate;
+
+                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0)) = (uint8_t)u32SampleRate;
+                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 1) = (uint8_t)(u32SampleRate >> 8);
+                    M8(USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP0) + 2) = (uint8_t)(u32SampleRate >> 16);
                     /* Data stage */
                     USBD_SET_DATA1(EP0);
                     USBD_SET_PAYLOAD_LEN(EP0, buf[6]);
@@ -724,11 +730,17 @@ void UAC_DeviceDisable(uint32_t u32IsPlay)
 void UAC_GetPlayData(uint8_t *pu8Src, uint32_t u32Samples)
 {
     uint32_t i, u32len;
+    uint32_t u32BuffLen;
+    uint32_t u32BufPlayIdx, u32PlayBufPos;
+    uint8_t u8AudioPlaying, u8TxDataCntInBuffer;
     uint32_t *pu32Buff;
     uint32_t *pu32Src;
 
     /* if buffer has enough data, play it!! */
-    if (!g_u8AudioPlaying && (g_u8TxDataCntInBuffer >= (PDMA_TXBUFFER_CNT / 2 + 1)))
+    u8AudioPlaying = g_u8AudioPlaying;
+    u8TxDataCntInBuffer = g_u8TxDataCntInBuffer;
+
+    if (!u8AudioPlaying && (u8TxDataCntInBuffer >= (PDMA_TXBUFFER_CNT / 2 + 1)))
     {
         AudioStartPlay(g_usbd_SampleRate);
         g_u8AudioPlaying = 1;
@@ -737,7 +749,9 @@ void UAC_GetPlayData(uint8_t *pu8Src, uint32_t u32Samples)
     u32len = u32Samples / 4;
 
     /* Ring buffer check */
-    if ((s_u32PlayBufPos + u32len) > g_u32BuffLen)
+    u32BuffLen = g_u32BuffLen;
+
+    if ((s_u32PlayBufPos + u32len) > u32BuffLen)
     {
         s_u32PlayBufPos = 0;
         s_u32BufPlayIdx ++;
@@ -750,7 +764,9 @@ void UAC_GetPlayData(uint8_t *pu8Src, uint32_t u32Samples)
         g_u8TxDataCntInBuffer ++;
     }
 
-    pu32Buff = &g_au32PcmPlayBuff[s_u32BufPlayIdx][s_u32PlayBufPos];
+    u32BufPlayIdx = s_u32BufPlayIdx;
+    u32PlayBufPos = s_u32PlayBufPos;
+    pu32Buff = &g_au32PcmPlayBuff[u32BufPlayIdx][u32PlayBufPos];
     pu32Src = (uint32_t *)(uint32_t)pu8Src;
 
     for (i = 0; i < u32len; i++)
@@ -791,14 +807,20 @@ void AudioStartPlay(uint32_t u32SampleRate)
   */
 void UAC_SendRecData(void)
 {
+    uint32_t u32BufAddr;
+    uint32_t u32RxBuffLen;
+
     /* When record buffer full, send data to host */
     if (g_au8PcmRxBufFull[s_u32BufRecIdx])
     {
         /* Set empty flag */
         g_au8PcmRxBufFull[s_u32BufRecIdx] = 0;
 
-        USBD_MemCopy((uint8_t *)((uint32_t)USBD_BUF_BASE + USBD_GET_EP_BUF_ADDR(EP2)), (void *)&g_au8PcmRecBuff[s_u32BufRecIdx][0], g_u32RxBuffLen);
-        USBD_SET_PAYLOAD_LEN(EP2, g_u32RxBuffLen);
+        u32BufAddr = USBD_GET_EP_BUF_ADDR(EP2);
+        u32RxBuffLen = g_u32RxBuffLen;
+
+        USBD_MemCopy((uint8_t *)((uint32_t)USBD_BUF_BASE + u32BufAddr), (void *)&g_au8PcmRecBuff[s_u32BufRecIdx][0], u32RxBuffLen);
+        USBD_SET_PAYLOAD_LEN(EP2, u32RxBuffLen);
 
         /* Change to next PCM buffer */
         s_u32BufRecIdx ++;

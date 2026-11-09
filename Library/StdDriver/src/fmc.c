@@ -7,7 +7,6 @@
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 
-#include <stdio.h>
 #include "NuMicro.h"
 
 
@@ -38,36 +37,36 @@ static uint32_t FMC_GetAPROMSize(void)
     uint32_t u32Idx;
     static const uint32_t au32FMC_APROM_SIZE[4] =
     {
-        0x20000U,    /* DID bits[7:4] N1 field: 0x5 */
-        0x40000U,    /* DID bits[7:4] N1 field: 0x7 */
-        0x80000U,    /* DID bits[7:4] N1 field: 0x9 */
-        0x100000U    /* DID bits[7:4] N1 field: 0xB */
+        0x20000UL,    /* DID bits[7:4] N1 field: 0x5 */
+        0x40000UL,    /* DID bits[7:4] N1 field: 0x7 */
+        0x80000UL,    /* DID bits[7:4] N1 field: 0x9 */
+        0x100000UL    /* DID bits[7:4] N1 field: 0xB */
     };
 
     u32DID = FMC_ReadDID();
 
-    if (u32DID == 0xFFFFFFFFU)
+    if (u32DID == 0xFFFFFFFFUL)
     {
         /* Read DID failed, cannot determine APROM size. */
-        return 0U;
+        return 0UL;
     }
 
-    u32DID_N1 = (u32DID & 0x000000F0U) >> 4U;
+    u32DID_N1 = (u32DID & 0x000000F0UL) >> 4UL;
 
-    if ((u32DID_N1 < 0x5U) || (u32DID_N1 > 0xBU) || ((u32DID_N1 & 0x1U) == 0U))
+    if ((u32DID_N1 < 0x5UL) || (u32DID_N1 > 0xBUL) || ((u32DID_N1 & 0x1UL) == 0UL))
     {
         /* Invalid DID N1 value, cannot determine APROM size. */
-        return 0U;
+        return 0UL;
     }
 
-    u32Idx = (u32DID_N1 - 5U) / 2U;
+    u32Idx = (u32DID_N1 - 5UL) / 2UL;
 
     if (u32Idx < (sizeof(au32FMC_APROM_SIZE) / sizeof(au32FMC_APROM_SIZE[0])))
     {
         return au32FMC_APROM_SIZE[u32Idx];
     }
 
-    return 0U;
+    return 0UL;
 }
 
 /**
@@ -78,7 +77,7 @@ static uint32_t FMC_GetAPROMSize(void)
   */
 int32_t FMC_GetBootSource(void)
 {
-    if (FMC->ISPCTL & FMC_ISPCTL_BS_Msk)
+    if ((FMC->ISPCTL & FMC_ISPCTL_BS_Msk) != 0UL)
     {
         return 1;
     }
@@ -127,7 +126,7 @@ void FMC_Close(void)
 int32_t FMC_Erase(uint32_t u32PageAddr)
 {
     int32_t i32RetCode = FMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
 
@@ -135,19 +134,21 @@ int32_t FMC_Erase(uint32_t u32PageAddr)
     FMC->ISPADDR = u32PageAddr;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = FMC_TIMEOUT_ERASE;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk)
+    if ((FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -177,7 +178,7 @@ int32_t FMC_EraseXOM(uint32_t u32XomNum)
 {
     int32_t  i32RetCode = FMC_OK;
     int32_t  i32Active;
-    int32_t  i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
     uint32_t u32Addr;
 
     g_FMC_i32ErrCode = FMC_OK;
@@ -191,45 +192,44 @@ int32_t FMC_EraseXOM(uint32_t u32XomNum)
 
     i32Active = FMC_GetXOMState(u32XomNum);
 
-    if (i32Active)
+    if (i32Active != 0)
     {
         switch (u32XomNum)
         {
-            case 0u:
-                u32Addr = (FMC->XOMR0STS & 0xFFFFFF00U) >> 8U;
+            case 0U:
+                u32Addr = (FMC->XOMR0STS & 0xFFFFFF00UL) >> 8UL;
                 break;
 
             default:
-                u32Addr = (FMC->XOMR1STS & 0xFFFFFF00U) >> 8U;
+                u32Addr = (FMC->XOMR1STS & 0xFFFFFF00UL) >> 8UL;
                 break;
         }
 
-        if (i32RetCode == FMC_OK)
-        {
-            FMC->ISPCMD  = FMC_ISPCMD_PAGE_ERASE;
-            FMC->ISPADDR = u32Addr;
-            FMC->ISPDAT  = 0x55aa03U;
-            FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
+        FMC->ISPCMD  = FMC_ISPCMD_PAGE_ERASE;
+        FMC->ISPADDR = u32Addr;
+        FMC->ISPDAT  = 0x55AA03UL;
+        FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 #if defined (ISBEN) && (ISBEN == 1)
-            __ISB();
+        __ISB();
 #endif
-            i32TimeOutCnt = FMC_TIMEOUT_ERASE;
+        u32TimeOutCnt = FMC_TIMEOUT_ERASE;
 
-            while (FMC->ISPTRG)
+        while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
+        {
+            if (u32TimeOutCnt == 0UL)
             {
-                if (i32TimeOutCnt-- <= 0)
-                {
-                    i32RetCode = FMC_ERR_TIMEOUT;
-                    break;
-                }
+                i32RetCode = FMC_ERR_TIMEOUT;
+                break;
             }
 
-            /* Check ISPFF flag to know whether erase OK or fail. */
-            if (FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk)
-            {
-                FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
-                i32RetCode = FMC_ERR_FAIL;
-            }
+            u32TimeOutCnt--;
+        }
+
+        /* Check ISPFF flag to know whether erase OK or fail. */
+        if ((FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk) != 0UL)
+        {
+            FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
+            i32RetCode = FMC_ERR_FAIL;
         }
     }
     else
@@ -262,13 +262,13 @@ int32_t FMC_GetXOMState(uint32_t u32XomNum)
     }
     else
     {
-        if (((FMC->XOMSTS & 0xFU) & (1U << u32XomNum)) == (1U << u32XomNum))
+        if (((FMC->XOMSTS & 0xFUL) & (1UL << u32XomNum)) == (1UL << u32XomNum))
         {
-            return XOMR_ACTIVE;
+            return (int32_t)XOMR_ACTIVE;
         }
         else
         {
-            return XOMR_INACTIVE;
+            return (int32_t)XOMR_INACTIVE;
         }
     }
 
@@ -297,7 +297,7 @@ int32_t FMC_GetXOMState(uint32_t u32XomNum)
 int32_t FMC_ConfigXOM(uint32_t u32XomNum, uint32_t u32XomBase, uint8_t u8XomPage)
 {
     int32_t i32RetCode = 0;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = 0;
 
@@ -311,27 +311,29 @@ int32_t FMC_ConfigXOM(uint32_t u32XomNum, uint32_t u32XomBase, uint8_t u8XomPage
 
     if (FMC_GetXOMState(u32XomNum) == (int32_t)XOMR_ACTIVE)
     {
-        return XOMR_ACTIVE;
+        return (int32_t)XOMR_ACTIVE;
     }
 
     FMC->ISPCMD  = FMC_ISPCMD_PROGRAM;
-    FMC->ISPADDR = FMC_XOM_BASE + (u32XomNum * 0x10U);
+    FMC->ISPADDR = FMC_XOM_BASE + (u32XomNum * 0x10UL);
     FMC->ISPDAT  = u32XomBase;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+    if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -341,22 +343,24 @@ int32_t FMC_ConfigXOM(uint32_t u32XomNum, uint32_t u32XomBase, uint8_t u8XomPage
     if (i32RetCode == 0)
     {
         FMC->ISPCMD  = FMC_ISPCMD_PROGRAM;
-        FMC->ISPADDR = FMC_XOM_BASE + ((u32XomNum * 0x10U) + 0x04U);
+        FMC->ISPADDR = FMC_XOM_BASE + ((u32XomNum * 0x10UL) + 0x04UL);
         FMC->ISPDAT  = u8XomPage;
         FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
-        i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+        u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-        while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+        while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 i32RetCode = FMC_ERR_TIMEOUT;
                 g_FMC_i32ErrCode = i32RetCode;
                 break;
             }
+
+            u32TimeOutCnt--;
         }
 
-        if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+        if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
         {
             FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
             i32RetCode = FMC_ERR_FAIL;
@@ -367,22 +371,24 @@ int32_t FMC_ConfigXOM(uint32_t u32XomNum, uint32_t u32XomBase, uint8_t u8XomPage
     if (i32RetCode == FMC_OK)
     {
         FMC->ISPCMD  = FMC_ISPCMD_PROGRAM;
-        FMC->ISPADDR = FMC_XOM_BASE + ((u32XomNum * 0x10U) + 0x08U);
+        FMC->ISPADDR = FMC_XOM_BASE + ((u32XomNum * 0x10UL) + 0x08UL);
         FMC->ISPDAT  = 0u;
         FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
-        i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+        u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-        while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+        while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 i32RetCode = FMC_ERR_TIMEOUT;
                 g_FMC_i32ErrCode = i32RetCode;
                 break;
             }
+
+            u32TimeOutCnt--;
         }
 
-        if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+        if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
         {
             FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
             i32RetCode = FMC_ERR_FAIL;
@@ -405,28 +411,30 @@ int32_t FMC_ConfigXOM(uint32_t u32XomNum, uint32_t u32XomBase, uint8_t u8XomPage
   */
 uint32_t FMC_Read(uint32_t u32Addr)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
     FMC->ISPCMD  = FMC_ISPCMD_READ;
     FMC->ISPADDR = u32Addr;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_READ;
+    u32TimeOutCnt = FMC_TIMEOUT_READ;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-            return 0xFFFFFFFFU;
+            return 0xFFFFFFFFUL;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+    if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         g_FMC_i32ErrCode = FMC_ERR_FAIL;
-        return 0xFFFFFFFFU;
+        return 0xFFFFFFFFUL;
     }
 
     return FMC->ISPDAT;
@@ -450,7 +458,7 @@ uint32_t FMC_Read(uint32_t u32Addr)
 int32_t FMC_Read_64(uint32_t u32Addr, uint32_t *pu32Data0, uint32_t *pu32Data1)
 {
     int32_t  i32RetCode = FMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
     FMC->ISPCMD  = FMC_ISPCMD_READ_64;
@@ -458,19 +466,21 @@ int32_t FMC_Read_64(uint32_t u32Addr, uint32_t *pu32Data0, uint32_t *pu32Data1)
     FMC->ISPDAT  = 0x0U;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_READ;
+    u32TimeOutCnt = FMC_TIMEOUT_READ;
 
-    while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+    while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+    if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -514,7 +524,7 @@ int32_t FMC_Read8Bytes(uint32_t u32Addr, uint32_t *pu32Data0, uint32_t *pu32Data
 int32_t FMC_Read_64_ECC(uint32_t u32Addr, uint32_t au32Data[])
 {
     int32_t i32RetCode = 0;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
     static const uint8_t au8FMC_ECC_ErrorBit[72] =
     {
         0x23, 0x43, 0x83, 0x3d, 0x45, 0x85, 0x89, 0x49,
@@ -531,24 +541,26 @@ int32_t FMC_Read_64_ECC(uint32_t u32Addr, uint32_t au32Data[])
     g_FMC_i32ErrCode = FMC_OK;
     FMC->ISPCMD  = FMC_ISPCMD_READ_64;
     FMC->ISPADDR = u32Addr;
-    FMC->MPDAT0  = 0;
-    FMC->MPDAT1  = 0;
-    FMC->MPDATE  = 0;
+    FMC->MPDAT0  = 0UL;
+    FMC->MPDAT1  = 0UL;
+    FMC->MPDATE  = 0UL;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_READ;
+    u32TimeOutCnt = FMC_TIMEOUT_READ;
 
-    while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+    while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+    if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         FMC->ISPSTS = FMC_ISPSTS_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -559,12 +571,12 @@ int32_t FMC_Read_64_ECC(uint32_t u32Addr, uint32_t au32Data[])
         au32Data[0] = FMC->MPDAT0;
         au32Data[1] = FMC->MPDAT1;
 
-        if (FMC->ECCSTS != 0U)
+        if (FMC->ECCSTS != 0UL)
         {
             i32RetCode = FMC_ERR_ECC;
             g_FMC_i32ErrCode = i32RetCode;
 
-            if (FMC->MPDATE != 0U)   // Return ECC correction bit
+            if (FMC->MPDATE != 0UL)     // Return ECC correction bit
             {
                 uint32_t i;
 
@@ -609,7 +621,7 @@ int32_t FMC_Read8Bytes_ECC(uint32_t u32Addr, uint32_t au32Data[])
   */
 int32_t FMC_Write(uint32_t u32Addr, uint32_t u32Data)
 {
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
     FMC->ISPCMD  = FMC_ISPCMD_PROGRAM;
@@ -617,18 +629,20 @@ int32_t FMC_Write(uint32_t u32Addr, uint32_t u32Data)
     FMC->ISPDAT  = u32Data;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
             return g_FMC_i32ErrCode;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+    if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         g_FMC_i32ErrCode = FMC_ERR_FAIL;
         return g_FMC_i32ErrCode;
@@ -654,7 +668,7 @@ int32_t FMC_Write(uint32_t u32Addr, uint32_t u32Data)
 int32_t FMC_Write8Bytes(uint32_t u32Addr, uint32_t u32Data0, uint32_t u32Data1)
 {
     int32_t i32RetCode = FMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
     FMC->ISPCMD  = FMC_ISPCMD_PROGRAM_64;
@@ -663,18 +677,21 @@ int32_t FMC_Write8Bytes(uint32_t u32Addr, uint32_t u32Data0, uint32_t u32Data1)
     FMC->MPDAT1  = u32Data1;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-    while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+    while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
+            return i32RetCode;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk)
+    if ((FMC->ISPSTS & FMC_ISPSTS_ISPFF_Msk) != 0UL)
     {
         FMC->ISPSTS |= FMC_ISPSTS_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -753,16 +770,16 @@ int32_t FMC_ReadConfig(uint32_t au32Config[], uint32_t u32Count)
 int32_t FMC_WriteConfig(uint32_t u32ConfigAddr, uint32_t u32ConfigVal)
 {
     int32_t  i32RetCode = FMC_OK;
-    uint32_t bIsCFGUEN = (FMC->ISPCTL & FMC_ISPCTL_CFGUEN_Msk) >> FMC_ISPCTL_CFGUEN_Pos;
+    uint32_t bIsCFGUEN  = ((FMC->ISPCTL & FMC_ISPCTL_CFGUEN_Msk) >> FMC_ISPCTL_CFGUEN_Pos);
 
-    if (!bIsCFGUEN)
+    if (bIsCFGUEN == 0UL)
     {
         FMC_ENABLE_CFG_UPDATE();
     }
 
     if (FMC_EraseConfig(u32ConfigAddr) == FMC_OK)
     {
-        if ((FMC_Read(u32ConfigAddr) == 0xFFFFFFFFU) && (g_FMC_i32ErrCode == FMC_OK))
+        if ((FMC_Read(u32ConfigAddr) == 0xFFFFFFFFUL) && (g_FMC_i32ErrCode == FMC_OK))
         {
             if (FMC_Write(u32ConfigAddr, u32ConfigVal) == FMC_OK)
             {
@@ -780,7 +797,7 @@ int32_t FMC_WriteConfig(uint32_t u32ConfigAddr, uint32_t u32ConfigVal)
         i32RetCode = g_FMC_i32ErrCode;
     }
 
-    if (!bIsCFGUEN)
+    if (bIsCFGUEN == 0UL)
     {
         FMC_DISABLE_CFG_UPDATE();
     }
@@ -803,7 +820,7 @@ int32_t FMC_WriteConfig(uint32_t u32ConfigAddr, uint32_t u32ConfigVal)
 int32_t FMC_EraseConfig(uint32_t u32ConfigAddr)
 {
     int32_t i32RetCode = FMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
 
@@ -811,19 +828,21 @@ int32_t FMC_EraseConfig(uint32_t u32ConfigAddr)
     FMC->ISPADDR = u32ConfigAddr;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = FMC_TIMEOUT_ERASE;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk)
+    if ((FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -851,44 +870,48 @@ uint32_t  FMC_GetChkSum(uint32_t u32Addr, uint32_t u32Count)
 
     g_FMC_i32ErrCode = FMC_OK;
 
-    if ((u32Addr % FMC_FLASH_PAGE_SIZE) || (u32Count % FMC_FLASH_PAGE_SIZE))
+    if (((u32Addr % FMC_FLASH_PAGE_SIZE) != 0UL) || ((u32Count % FMC_FLASH_PAGE_SIZE) != 0UL))
     {
         g_FMC_i32ErrCode = FMC_ERR_INVALID_PARAM;
-        return 0xFFFFFFFFU;
+        return 0xFFFFFFFFUL;
     }
     else
     {
-        int32_t  i32TimeOutCnt;
+        uint32_t u32TimeOutCnt;
 
         FMC->ISPCMD  = FMC_ISPCMD_RUN_CKS;
         FMC->ISPADDR = u32Addr;
         FMC->ISPDAT  = u32Count;
         FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-        i32TimeOutCnt = FMC_TIMEOUT_CHKSUM;
+        u32TimeOutCnt = FMC_TIMEOUT_CHKSUM;
 
-        while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+        while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-                return 0xFFFFFFFFU;
+                return 0xFFFFFFFFUL;
             }
+
+            u32TimeOutCnt--;
         }
 
         FMC->ISPCMD  = FMC_ISPCMD_READ_CKS;
         FMC->ISPADDR = u32Addr;
         FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-        i32TimeOutCnt = FMC_TIMEOUT_CHKSUM;
+        u32TimeOutCnt = FMC_TIMEOUT_CHKSUM;
 
-        while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+        while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
-                return 0xFFFFFFFFU;
+                return 0xFFFFFFFFUL;
             }
+
+            u32TimeOutCnt--;
         }
 
         u32RetCode = FMC->ISPDAT;
@@ -913,7 +936,7 @@ uint32_t  FMC_GetChkSum(uint32_t u32Addr, uint32_t u32Count)
 uint32_t  FMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
 {
     uint32_t u32RetCode = READ_ALLONE_CMD_FAIL;
-    int32_t  i32TimeOutCnt0;
+    uint32_t  u32TimeOutCnt0;
 
     g_FMC_i32ErrCode = FMC_OK;
 
@@ -924,20 +947,22 @@ uint32_t  FMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
     FMC->ISPDAT   = u32Count;
     FMC->ISPTRG   = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt0 = FMC_TIMEOUT_CHKALLONE;
+    u32TimeOutCnt0 = FMC_TIMEOUT_CHKALLONE;
 
-    while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+    while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
     {
-        if (i32TimeOutCnt0-- <= 0)
+        if (u32TimeOutCnt0 == 0UL)
         {
             g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
             break;
         }
+
+        u32TimeOutCnt0--;
     }
 
     if (g_FMC_i32ErrCode == FMC_OK)
     {
-        int32_t i32TimeOutCnt1 = FMC_TIMEOUT_CHKALLONE;
+        uint32_t u32TimeOutCnt1 = FMC_TIMEOUT_CHKALLONE;
 
         do
         {
@@ -945,21 +970,26 @@ uint32_t  FMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
             FMC->ISPADDR = u32Addr;
             FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-            i32TimeOutCnt0 = FMC_TIMEOUT_CHKALLONE;
+            u32TimeOutCnt0 = FMC_TIMEOUT_CHKALLONE;
 
-            while (FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk)
+            while ((FMC->ISPSTS & FMC_ISPSTS_ISPBUSY_Msk) != 0UL)
             {
-                if (i32TimeOutCnt0-- <= 0)
+                if (u32TimeOutCnt0 == 0UL)
                 {
                     g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
                     break;
                 }
+
+                u32TimeOutCnt0--;
             }
 
-            if (i32TimeOutCnt1-- <= 0)
+            if (u32TimeOutCnt1 == 0UL)
             {
                 g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
+                break;
             }
+
+            u32TimeOutCnt1--;
         } while ((FMC->ISPDAT == 0UL) && (g_FMC_i32ErrCode == 0));
     }
 
@@ -995,28 +1025,30 @@ uint32_t  FMC_CheckAllOne(uint32_t u32Addr, uint32_t u32Count)
 int32_t FMC_RemapBank(uint32_t u32Bank)
 {
     int32_t i32RetCode = FMC_OK;
-    int32_t i32TimeOutCnt;
+    uint32_t u32TimeOutCnt;
 
     g_FMC_i32ErrCode = FMC_OK;
 
     FMC->ISPCMD  = FMC_ISPCMD_BANK_REMAP;
     FMC->ISPADDR = u32Bank;
-    FMC->ISPDAT  = 0x5AA55AA5U;
+    FMC->ISPDAT  = 0x5AA55AA5UL;
     FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-    i32TimeOutCnt = FMC_TIMEOUT_WRITE;
+    u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-    while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (i32TimeOutCnt-- <= 0)
+        if (u32TimeOutCnt == 0UL)
         {
             i32RetCode = FMC_ERR_TIMEOUT;
             g_FMC_i32ErrCode = i32RetCode;
             break;
         }
+
+        u32TimeOutCnt--;
     }
 
-    if (FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk)
+    if ((FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk) != 0UL)
     {
         FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
         i32RetCode = FMC_ERR_FAIL;
@@ -1046,13 +1078,13 @@ int32_t FMC_EraseBank(uint32_t u32BankAddr)
 
     u32APROMSize = FMC_GetAPROMSize();
 
-    if (u32APROMSize == 0U)
+    if (u32APROMSize == 0UL)
     {
         g_FMC_i32ErrCode = FMC_ERR_INVALID_PARAM;
         return FMC_ERR_INVALID_PARAM;
     }
 
-    if ((u32BankAddr != FMC_APROM_BASE) && (u32BankAddr != (u32APROMSize / 2U)))
+    if ((u32BankAddr != FMC_APROM_BASE) && (u32BankAddr != (u32APROMSize / 2UL)))
     {
         g_FMC_i32ErrCode = FMC_ERR_INVALID_PARAM;
         return FMC_ERR_INVALID_PARAM;
@@ -1060,31 +1092,36 @@ int32_t FMC_EraseBank(uint32_t u32BankAddr)
 
     g_FMC_i32ErrCode = FMC_OK;
 
-    for (u32Addr = u32BankAddr; u32Addr < (u32BankAddr + (u32APROMSize / 2U)); u32Addr += FMC_FLASH_PAGE_SIZE)
+    for (u32Addr = u32BankAddr; u32Addr < (u32BankAddr + (u32APROMSize / 2UL)); u32Addr += FMC_FLASH_PAGE_SIZE)
     {
-        int32_t  i32TimeOutCnt;
+        uint32_t  u32TimeOutCnt;
 
         FMC->ISPCMD  = FMC_ISPCMD_PAGE_ERASE;
         FMC->ISPADDR = u32Addr;
         FMC->ISPTRG  = FMC_ISPTRG_ISPGO_Msk;
 
-        i32TimeOutCnt = FMC_TIMEOUT_ERASE;
+        u32TimeOutCnt = FMC_TIMEOUT_ERASE;
 
-        while (FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk)
+        while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
         {
-            if (i32TimeOutCnt-- <= 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 g_FMC_i32ErrCode = FMC_ERR_TIMEOUT;
                 i32RetCode = FMC_ERR_TIMEOUT;
                 break;;
             }
+
+            u32TimeOutCnt--;
         }
 
-        if ((i32RetCode == FMC_OK) && ((FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk) != 0U))
+        if (i32RetCode == FMC_OK)
         {
-            FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
-            g_FMC_i32ErrCode = FMC_ERR_ERASE_FAILED;
-            i32RetCode = FMC_ERR_ERASE_FAILED;
+            if ((FMC->ISPCTL & FMC_ISPCTL_ISPFF_Msk) != 0UL)
+            {
+                FMC->ISPCTL |= FMC_ISPCTL_ISPFF_Msk;
+                g_FMC_i32ErrCode = FMC_ERR_ERASE_FAILED;
+                i32RetCode = FMC_ERR_ERASE_FAILED;
+            }
         }
     }
 

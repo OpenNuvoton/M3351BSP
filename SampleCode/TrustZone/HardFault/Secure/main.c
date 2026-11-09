@@ -82,10 +82,10 @@ int main(void)
     printf("NSCBA:     0x%08X\n", SCU->FNSADDR);
     printf("SRAMNSSET: 0x%08X\n", SCU->SRAMNSSET);
 
-    /* Init GPIO Port D Pin 5 & 6 for Non-secure LED control */
-    GPIO_SetMode(PD_NS, (BIT5 | BIT6), GPIO_MODE_OUTPUT);
-    PD5_NS = 0;
-    PD6_NS = 1;
+    /* Init GPIO Port D Pin 2 & 3 for Non-secure LED control */
+    GPIO_SetMode(PD_NS, (BIT2 | BIT3), GPIO_MODE_OUTPUT);
+    PD2_NS = 0;
+    PD3_NS = 1;
 
 #if 0   // Set Hard Fault to Non-secure
     SCB->AIRCR = (0x05FA << SCB_AIRCR_VECTKEY_Pos) | ((SCB->AIRCR & 0xFFFF) | SCB_AIRCR_BFHFNMINS_Msk);
@@ -122,7 +122,7 @@ int main(void)
         switch (ch)
         {
             case '0':
-                PD5_NS = 1;
+                PD2_NS = 1;
                 Boot_NonSecure(FMC_NON_SECURE_BASE);
                 break;
 

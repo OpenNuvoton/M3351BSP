@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USCI_I2C driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 
 #ifndef __USCI_I2C_H__
@@ -156,7 +156,7 @@ extern int32_t g_UI2C_i32ErrCode;
  *    @details      Write a byte data value of UI2C_TXDAT register, then sends address or data to USCI I2C bus
  *    \hideinitializer
  */
-#define UI2C_SET_DATA(ui2c, u8Data) ((ui2c)->TXDAT = (u8Data))
+#define UI2C_SET_DATA(ui2c, u8Data) ((ui2c)->TXDAT = (uint8_t)(u8Data))
 
 /**
  *    @brief        This macro returns time-out flag

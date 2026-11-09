@@ -1,3 +1,17 @@
+/**************************************************************************//**
+ * @file     ebi_reg.h
+ * @version  V1.00
+ * @brief    EBI register definition header file
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ *****************************************************************************/
+#ifndef __EBI_REG_H__
+#define __EBI_REG_H__
+
+#if defined ( __CC_ARM   )
+    #pragma anon_unions
+#endif
 
 /******************************************************************************/
 /*                Device Specific Peripheral registers structures             */
@@ -299,6 +313,10 @@ typedef struct
 
 /**@}*/ /* EBI_CONST */
 /**@}*/ /* end of EBI register group */
-
-
 /**@}*/ /* end of REGISTER group */
+
+#if defined ( __CC_ARM   )
+    #pragma no_anon_unions
+#endif
+
+#endif /* __EBI_REG_H__ */

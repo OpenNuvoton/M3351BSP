@@ -94,20 +94,20 @@ project:
           C-CPP:
             - -Wmaybe-uninitialized
             - -mno-unaligned-access
-    - setup: Options for FMC_MultiBoot_0xC0000
-      for-context: .FMC_MultiBoot_0xC0000
+    - setup: Options for FMC_MultiBoot_0x20000
+      for-context: .FMC_MultiBoot_0x20000
       output:
-        base-name: FMC_MultiBoot_0xC0000
+        base-name: FMC_MultiBoot_0x20000
       misc:
         - for-compiler: AC6
           Link:
-            - --pd="-DVECMAP_BASE=0xC0000"
+            - --pd="-DVECMAP_BASE=0x20000"
           C-CPP:
             - -Wconditional-uninitialized
             - -mno-unaligned-access
         - for-compiler: GCC
           Link:
-            - -Wl,--defsym="VECMAP_BASE=0xC0000"
+            - -Wl,--defsym="VECMAP_BASE=0x20000"
           C-CPP:
             - -Wmaybe-uninitialized
             - -mno-unaligned-access
@@ -119,13 +119,13 @@ project:
     - script: ./FMC_MultiBoot_APROM.scf
       for-compiler: AC6
       not-for-context: .FMC_MultiBoot_LDROM
-    - script: ../../../../Library/Device/Nuvoton/M3351/Source/ARM/M3351_LDROM.scf
+    - script: ../../../../Library/Device/Nuvoton/M3351/Source/ARM/M3351xG_LDROM.scf
       for-compiler: AC6
       for-context: .FMC_MultiBoot_LDROM
     - script: ./FMC_MultiBoot_APROM.ld
       for-compiler: GCC
       not-for-context: .FMC_MultiBoot_LDROM
-    - script: ../../../../Library/Device/Nuvoton/M3351/Source/GCC/M3351_LDROM.ld
+    - script: ../../../../Library/Device/Nuvoton/M3351/Source/GCC/M3351xG_LDROM.ld
       for-compiler: GCC
       for-context: .FMC_MultiBoot_LDROM
   groups:

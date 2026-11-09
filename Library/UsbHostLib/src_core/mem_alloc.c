@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library memory allocation functions.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <stdlib.h>
@@ -91,38 +91,59 @@ void usbh_memory_init(void)
 
 uint32_t  usbh_memory_used(void)
 {
-    USB_debug("USB H/W memory: %d/%d, DMA memory: %d/%d\n", _hw_mem_pool_used, HW_MEM_UNIT_NUM,
-              _dma_men_pool_used, DMA_MEM_UNIT_NUM);
-    return _dma_men_pool_used;
+    int  hw_used;
+    int  dma_used;
+
+    hw_used = _hw_mem_pool_used;
+    dma_used = _dma_men_pool_used;
+
+    USB_debug("USB H/W memory: %d/%d, DMA memory: %d/%d\n", hw_used, HW_MEM_UNIT_NUM,
+              dma_used, DMA_MEM_UNIT_NUM);
+    return (uint32_t)dma_used;
 }
 
-void *usbh_alloc_mem(int size)
+void *usbh_alloc_mem(uint32_t size)
 {
-    int  i;
-    int  start;
-    int  found;
-    int  wanted;
+    uint32_t  i;
+    uint32_t  start;
+    uint32_t  found;
+    uint32_t  size_kb;
+    uint32_t  wanted;
+    uint32_t  clear_len;
     void  *p;
 
-    start = -1;
+    start = 0U;
     found = 0;
-    wanted = ((size + DMA_MEM_UNIT_SIZE - 1) / DMA_MEM_UNIT_SIZE);
 
-    for (i = 0; i < (DMA_MEM_UNIT_NUM - wanted + 1); i++)
+    if (size == 0U)
+    {
+        return USBNULL;
+    }
+
+    size_kb = size / 1024U;
+    wanted = (size + (uint32_t)DMA_MEM_UNIT_SIZE - 1U) / (uint32_t)DMA_MEM_UNIT_SIZE;
+
+    if (wanted > (uint32_t)DMA_MEM_UNIT_NUM)
+    {
+        /* Requested size can never fit in the pool. Bail out here to avoid an
+         * unsigned underflow of (DMA_MEM_UNIT_NUM - wanted) below, which would
+         * otherwise wrap to a huge loop bound and drive out-of-bounds
+         * accesses to _dma_unit_used[]/_dma_mem_pool[].                      */
+        USB_error("%s failed to allocate %d KB!!! (%d / %d)\n", __func__,
+                  (int)size_kb, _dma_men_pool_used, DMA_MEM_UNIT_NUM);
+        return USBNULL;
+    }
+
+    for (i = 0U; (i < (uint32_t)DMA_MEM_UNIT_NUM) && (found < wanted); i++)
     {
         if (_dma_unit_used[i] == 0U)
         {
-            if (found == 0)
+            if (found == 0U)
             {
                 start = i;
             }
 
             found++;
-
-            if (found >= wanted)
-            {
-                break;
-            }
         }
         else
         {
@@ -133,34 +154,63 @@ void *usbh_alloc_mem(int size)
     if (found < wanted)
     {
         USB_error("%s failed to allocate %d KB!!! (%d / %d)\n", __func__,
-                  size / 1024, _dma_men_pool_used, DMA_MEM_UNIT_NUM);
+                  (int)size_kb, _dma_men_pool_used, DMA_MEM_UNIT_NUM);
         return USBNULL;
     }
 
     /* Go allocate it */
-    for (i = start; i < (start + wanted); i++)
+    if ((start >= (uint32_t)DMA_MEM_UNIT_NUM) ||
+            (wanted > ((uint32_t)DMA_MEM_UNIT_NUM - start)))
     {
-        _dma_unit_used[i] = 1;
+        USB_error("%s failed to allocate %d KB!!! (%d / %d)\n", __func__,
+                  (int)size_kb, _dma_men_pool_used, DMA_MEM_UNIT_NUM);
+        return USBNULL;
     }
 
-    _dma_men_pool_used += wanted;
+    {
+        uint32_t  allocated;
 
+        i = start;
+        allocated = 0U;
 
-    (void)memset(&_dma_mem_pool[start], 0, DMA_MEM_UNIT_SIZE * wanted);
+        while ((i < (uint32_t)DMA_MEM_UNIT_NUM) && (allocated < wanted))
+        {
+            _dma_unit_used[i] = 1;
+            i++;
+            allocated++;
+        }
+    }
+
+    _dma_men_pool_used += (int)wanted;
+
+    clear_len = (uint32_t)DMA_MEM_UNIT_SIZE * wanted;
+
+    (void)memset(&_dma_mem_pool[start], 0, clear_len);
     p = (void *)&_dma_mem_pool[start];
     return p;
 }
 
-int usbh_free_mem(const void *p, int size)
+int usbh_free_mem(const void *p, uint32_t size)
 {
-    int i;
-    int start;
-    int wanted;
-    uint32_t paddr;
-    uint32_t base;
+    uint32_t i;
+    uint32_t start;
+    uint32_t wanted;
+    uintptr_t paddr;
+    uintptr_t base;
 
-    paddr = (uint32_t)(p);
-    base = (uint32_t)(&_dma_mem_pool[0]);
+    /* Deviation: MISRAC2012-Rule-11.6 - conversion between a void pointer and
+     * an object of arithmetic type. This API must accept an arbitrary caller
+     * pointer and validate whether it falls inside the DMA pool before any
+     * pointer arithmetic is performed. On this 32-bit MCU target, uintptr_t is
+     * used to obtain an integer representation solely for range/alignment
+     * checking; the integer value is never converted back into a pointer used
+     * for memory access outside of the already-validated _dma_mem_pool[] array
+     * indexing below. An extra cast layer cannot remove this MISRA category by
+     * definition, so this conversion is intentionally retained. */
+    //cstat -MISRAC2012-Rule-11.6
+    paddr = (uintptr_t)p;
+    base = (uintptr_t)(&_dma_mem_pool[0]);
+    //cstat +MISRAC2012-Rule-11.6
 
     if ((paddr < base) || (paddr > (base + (((uint32_t)DMA_MEM_UNIT_NUM - 1U) * ((uint32_t)DMA_MEM_UNIT_SIZE)))))
     {
@@ -168,25 +218,25 @@ int usbh_free_mem(const void *p, int size)
         return USBH_ERR_MEM_FREE_INVALID;
     }
 
-    start = (paddr - base) / ((uint32_t)DMA_MEM_UNIT_SIZE);
+    start = (uint32_t)((paddr - base) / (uintptr_t)DMA_MEM_UNIT_SIZE);
 
-    if ((uint32_t)&_dma_mem_pool[start] != paddr)
+    if ((uintptr_t)&_dma_mem_pool[start] != paddr)
     {
         USB_error("%s paddr not block aligned: 0x%x\n", __func__, (uint32_t)paddr);
         return USBH_ERR_MEM_FREE_INVALID;
     }
 
-    wanted = (size + DMA_MEM_UNIT_SIZE - 1) / DMA_MEM_UNIT_SIZE;
+    wanted = (size + (uint32_t)DMA_MEM_UNIT_SIZE - 1U) / (uint32_t)DMA_MEM_UNIT_SIZE;
 
-    if ((paddr + (((uint32_t)wanted) * (uint32_t)DMA_MEM_UNIT_SIZE)) > (base + ((uint32_t)DMA_MEM_UNIT_NUM * (uint32_t)DMA_MEM_UNIT_SIZE)))
+    if ((paddr + ((uintptr_t)wanted * (uintptr_t)DMA_MEM_UNIT_SIZE)) > (base + ((uint32_t)DMA_MEM_UNIT_NUM * (uint32_t)DMA_MEM_UNIT_SIZE)))
     {
-        USB_error("%s - invalid DMA address 0x%x, size %d!\n", __func__, (uint32_t)paddr, size);
+        USB_error("%s - invalid DMA address 0x%x, size %d!\n", __func__, (uint32_t)paddr, (int)size);
         return USBH_ERR_MEM_FREE_INVALID;
     }
 
     for (i = start; i < (start + wanted); i++)
     {
-        if (!_dma_unit_used[i])
+        if (_dma_unit_used[i] == 0U)
         {
             USB_error("%s warning - try to free an unused block %d!\n", __func__, i);
         }
@@ -194,7 +244,7 @@ int usbh_free_mem(const void *p, int size)
         _dma_unit_used[i] = 0;
     }
 
-    _dma_men_pool_used -= wanted;
+    _dma_men_pool_used -= (int)wanted;
 
     return USBH_OK;
 }
@@ -207,6 +257,17 @@ UDEV_T *alloc_device(void)
 {
     UDEV_T  *udev;
 
+    /**
+     * @static_deviation
+     * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+     * <b>Justification:</b> usbh_alloc_mem() is the USB Host common layer's centralized generic
+     *                       memory pool allocator and necessarily returns void* since it serves
+     *                       many different object types; assigning its result directly to the
+     *                       UDEV_T handle at the allocation site is the established common-layer
+     *                       allocation pattern, and the returned pointer is NULL-checked immediately
+     *                       below before any use.
+     */
+    /* cppcheck-suppress misra-c2012-11.5 */
     udev = usbh_alloc_mem(sizeof(*udev));
 
     if (udev == USBNULL)
@@ -304,6 +365,17 @@ UTR_T *alloc_utr(UDEV_T *udev)
 {
     UTR_T  *utr;
 
+    /**
+     * @static_deviation
+     * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+     * <b>Justification:</b> usbh_alloc_mem() is the USB Host common layer's centralized generic
+     *                       memory pool allocator and necessarily returns void* since it serves
+     *                       many different object types; assigning its result directly to the
+     *                       UTR_T handle at the allocation site is the established common-layer
+     *                       allocation pattern, and the returned pointer is NULL-checked immediately
+     *                       below before any use.
+     */
+    /* cppcheck-suppress misra-c2012-11.5 */
     utr = usbh_alloc_mem(sizeof(*utr));
 
     if (utr == USBNULL)

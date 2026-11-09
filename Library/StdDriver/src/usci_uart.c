@@ -4,10 +4,9 @@
  * @brief    USCI_UART driver source file
  *
  * SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
-#include <stdio.h>
 #include "NuMicro.h"
 
 /** @addtogroup Standard_Driver Standard Driver
@@ -45,37 +44,37 @@
 void UUART_ClearIntFlag(UUART_T *uuart, uint32_t u32Mask)
 {
 
-    if (u32Mask & UUART_ABR_INT_MASK)  /* Clear Auto-baud Rate Interrupt */
+    if ((u32Mask & UUART_ABR_INT_MASK) != 0UL)  /* Clear Auto-baud Rate Interrupt */
     {
         uuart->PROTSTS = UUART_PROTSTS_ABRDETIF_Msk;
     }
 
-    if (u32Mask & UUART_RLS_INT_MASK)  /* Clear Receive Line Status Interrupt */
+    if ((u32Mask & UUART_RLS_INT_MASK) != 0UL)  /* Clear Receive Line Status Interrupt */
     {
         uuart->PROTSTS = (UUART_PROTSTS_BREAK_Msk | UUART_PROTSTS_FRMERR_Msk | UUART_PROTSTS_PARITYERR_Msk);
     }
 
-    if (u32Mask & UUART_BUF_RXOV_INT_MASK)  /* Clear Receive Buffer Over-run Error Interrupt */
+    if ((u32Mask & UUART_BUF_RXOV_INT_MASK) != 0UL)  /* Clear Receive Buffer Over-run Error Interrupt */
     {
         uuart->BUFSTS = UUART_BUFSTS_RXOVIF_Msk;
     }
 
-    if (u32Mask & UUART_TXST_INT_MASK)  /* Clear Transmit Start Interrupt */
+    if ((u32Mask & UUART_TXST_INT_MASK) != 0UL)  /* Clear Transmit Start Interrupt */
     {
         uuart->PROTSTS = UUART_PROTSTS_TXSTIF_Msk;
     }
 
-    if (u32Mask & UUART_TXEND_INT_MASK)  /* Clear Transmit End Interrupt */
+    if ((u32Mask & UUART_TXEND_INT_MASK) != 0UL)  /* Clear Transmit End Interrupt */
     {
         uuart->PROTSTS = UUART_PROTSTS_TXENDIF_Msk;
     }
 
-    if (u32Mask & UUART_RXST_INT_MASK)  /* Clear Receive Start Interrupt */
+    if ((u32Mask & UUART_RXST_INT_MASK) != 0UL)  /* Clear Receive Start Interrupt */
     {
         uuart->PROTSTS = UUART_PROTSTS_RXSTIF_Msk;
     }
 
-    if (u32Mask & UUART_RXEND_INT_MASK)  /* Clear Receive End Interrupt */
+    if ((u32Mask & UUART_RXEND_INT_MASK) != 0UL)  /* Clear Receive End Interrupt */
     {
         uuart->PROTSTS = UUART_PROTSTS_RXENDIF_Msk;
     }
@@ -112,7 +111,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_ABR_INT_MASK);
     u32Tmp2 = (uuart->PROTSTS & UUART_PROTSTS_ABRDETIF_Msk);
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_ABR_INT_MASK;
     }
@@ -121,7 +120,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_RLS_INT_MASK);
     u32Tmp2 = (uuart->PROTSTS & (UUART_PROTSTS_BREAK_Msk | UUART_PROTSTS_FRMERR_Msk | UUART_PROTSTS_PARITYERR_Msk));
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_RLS_INT_MASK;
     }
@@ -130,7 +129,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_BUF_RXOV_INT_MASK);
     u32Tmp2 = (uuart->BUFSTS & UUART_BUFSTS_RXOVIF_Msk);
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_BUF_RXOV_INT_MASK;
     }
@@ -139,7 +138,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_TXST_INT_MASK);
     u32Tmp2 = (uuart->PROTSTS & UUART_PROTSTS_TXSTIF_Msk);
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_TXST_INT_MASK;
     }
@@ -148,7 +147,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_TXEND_INT_MASK);
     u32Tmp2 = (uuart->PROTSTS & UUART_PROTSTS_TXENDIF_Msk);
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_TXEND_INT_MASK;
     }
@@ -157,7 +156,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_RXST_INT_MASK);
     u32Tmp2 = (uuart->PROTSTS & UUART_PROTSTS_RXSTIF_Msk);
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_RXST_INT_MASK;
     }
@@ -166,7 +165,7 @@ uint32_t UUART_GetIntFlag(const UUART_T *uuart, uint32_t u32Mask)
     u32Tmp1 = (u32Mask & UUART_RXEND_INT_MASK);
     u32Tmp2 = (uuart->PROTSTS & UUART_PROTSTS_RXENDIF_Msk);
 
-    if (u32Tmp1 && u32Tmp2)
+    if ((u32Tmp1 != 0UL) && (u32Tmp2 != 0UL))
     {
         u32IntFlag |= UUART_RXEND_INT_MASK;
     }
@@ -335,11 +334,11 @@ void UUART_EnableInt(UUART_T  *uuart, uint32_t u32Mask)
 uint32_t UUART_Open(UUART_T *uuart, uint32_t u32baudrate)
 {
     uint32_t u32PCLKFreq;
-    uint32_t u32PDSCnt;
+    uint32_t u32PDSCnt = 1UL;
     uint32_t u32Tmp;
     uint32_t u32Tmp2;
-    uint32_t u32MinClkDiv = 0UL;
-    uint32_t u32MinDSCnt = 0UL;
+    uint32_t u32MinClkDiv = 1UL;
+    uint32_t u32MinDSCnt = 1UL;
     uint32_t u32Div;
 
     /* Get PCLK frequency */
@@ -354,6 +353,12 @@ uint32_t UUART_Open(UUART_T *uuart, uint32_t u32baudrate)
 
     /* Calculate baud rate divider */
     u32Div = u32PCLKFreq / u32baudrate;
+
+    if (u32Div == 0UL)
+    {
+        u32Div = 1UL;
+    }
+
     u32Tmp = (u32PCLKFreq / u32Div) - u32baudrate;
     u32Tmp2 = u32baudrate - (u32PCLKFreq / (u32Div + 1UL));
 
@@ -390,7 +395,7 @@ uint32_t UUART_Open(UUART_T *uuart, uint32_t u32baudrate)
         u32Div = u32Div / u32PDSCnt;
 
         /* Find best solution */
-        uint32_t u32Min = (uint32_t) - 1UL;
+        uint32_t u32Min = 0xFFFFFFFFUL;
 
         for (uint32_t u32DSCnt = 6UL; u32DSCnt <= 0x10UL; u32DSCnt++)  /* DSCNT could be 0x5~0xF */
         {
@@ -433,6 +438,12 @@ uint32_t UUART_Open(UUART_T *uuart, uint32_t u32baudrate)
         }
     }
 
+    /* Prevent divide-by-zero on return value */
+    if (u32MinClkDiv == 0UL)
+    {
+        u32MinClkDiv = 1UL;
+    }
+
     /* Enable USCI_UART protocol */
     uuart->CTL &= ~UUART_CTL_FUNMODE_Msk;
     uuart->CTL = 2UL << UUART_CTL_FUNMODE_Pos;
@@ -471,7 +482,7 @@ uint32_t UUART_Read(const UUART_T *uuart, uint8_t pu8RxBuf[], uint32_t u32ReadBy
     {
         uint32_t u32delayno = 0UL;
 
-        while (uuart->BUFSTS & UUART_BUFSTS_RXEMPTY_Msk)  /* Check RX empty => failed */
+        while ((uuart->BUFSTS & UUART_BUFSTS_RXEMPTY_Msk) != 0UL)  /* Check RX empty => failed */
         {
             u32delayno++;
 
@@ -520,9 +531,9 @@ uint32_t UUART_Read(const UUART_T *uuart, uint8_t pu8RxBuf[], uint32_t u32ReadBy
 uint32_t UUART_SetLine_Config(UUART_T *uuart, uint32_t u32baudrate, uint32_t u32data_width, uint32_t u32parity, uint32_t u32stop_bits)
 {
     uint32_t u32PCLKFreq;
-    uint32_t u32PDSCnt;
-    uint32_t u32MinClkDiv = 0UL;
-    uint32_t u32MinDSCnt = 0UL;
+    uint32_t u32PDSCnt = 1UL;
+    uint32_t u32MinClkDiv = 1UL;
+    uint32_t u32MinDSCnt = 1UL;
 
     /* Get PCLK frequency */
     if (uuart == UUART0)
@@ -539,6 +550,12 @@ uint32_t UUART_SetLine_Config(UUART_T *uuart, uint32_t u32baudrate, uint32_t u32
 
         /* Calculate baud rate divider */
         uint32_t u32Div = u32PCLKFreq / u32baudrate;
+
+        if (u32Div == 0UL)
+        {
+            u32Div = 1UL;
+        }
+
         uint32_t u32Tmp = (u32PCLKFreq / u32Div) - u32baudrate;
         uint32_t u32Tmp2 = u32baudrate - (u32PCLKFreq / (u32Div + 1UL));
 
@@ -575,7 +592,7 @@ uint32_t UUART_SetLine_Config(UUART_T *uuart, uint32_t u32baudrate, uint32_t u32
             u32Div = u32Div / u32PDSCnt;
 
             /* Find best solution */
-            uint32_t u32Min = (uint32_t) - 1;
+            uint32_t u32Min = 0xFFFFFFFFUL;
 
             for (uint32_t u32DSCnt = 6UL; u32DSCnt <= 0x10UL; u32DSCnt++)  /* DSCNT could be 0x5~0xF */
             {
@@ -627,6 +644,12 @@ uint32_t UUART_SetLine_Config(UUART_T *uuart, uint32_t u32baudrate, uint32_t u32
         u32PDSCnt = ((uuart->BRGEN & UUART_BRGEN_PDSCNT_Msk) >> UUART_BRGEN_PDSCNT_Pos) + 1UL;
         u32MinDSCnt = ((uuart->BRGEN & UUART_BRGEN_DSCNT_Msk) >> UUART_BRGEN_DSCNT_Pos) + 1UL;
         u32MinClkDiv = ((uuart->BRGEN & UUART_BRGEN_CLKDIV_Msk) >> UUART_BRGEN_CLKDIV_Pos) + 1UL;
+    }
+
+    /* Prevent divide-by-zero on return value */
+    if (u32MinClkDiv == 0UL)
+    {
+        u32MinClkDiv = 1UL;
     }
 
     /* Set USCI_UART line configuration */

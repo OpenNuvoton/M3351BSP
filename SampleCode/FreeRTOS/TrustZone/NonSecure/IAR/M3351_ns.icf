@@ -2,16 +2,16 @@
 /*-Editor annotation file-*/
 /* IcfEditorFile="$TOOLKIT_DIR$\config\ide\IcfEditor\cortex_v1_0.xml" */
 /*-Specials-*/
-define symbol __ICFEDIT_intvec_start__ = 0x10080000;
+define symbol __ICFEDIT_intvec_start__ = 0x10010000;
 /*-Memory Regions-*/
-define symbol __ICFEDIT_region_FLASH_start__  = 0x10080000;
-define symbol __ICFEDIT_region_FLASH_end__    = 0x100FFFFF;
-define symbol __ICFEDIT_region_SRAM_start__ = 0x30010000;
-define symbol __ICFEDIT_region_SRAM_end__   = 0x3001FFFF;
+define symbol __ICFEDIT_region_FLASH_start__  = 0x10010000;
+define symbol __ICFEDIT_region_FLASH_end__    = 0x1002FFFF;
+define symbol __ICFEDIT_region_SRAM_start__ = 0x30006000;
+define symbol __ICFEDIT_region_SRAM_end__   = 0x3000BFFF;
 
 /*-Sizes-*/
 define symbol __ICFEDIT_size_cstack__ = 0x00001000;
-define symbol __ICFEDIT_size_heap__   = 0x00008000;
+define symbol __ICFEDIT_size_heap__   = 0x00004000;
 /**** End of ICF editor section. ###ICF###*/
 
 

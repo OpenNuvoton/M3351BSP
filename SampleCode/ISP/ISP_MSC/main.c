@@ -127,7 +127,7 @@ int32_t main(void)
                     and keeps HIRC in right frequency while receiving unstable USB signal
                 */
                 SYS->HIRCTCTL = (0x1 << SYS_HIRCTCTL_FREQSEL_Pos) | SYS_HIRCTCTL_REFCKSEL_Msk |
-                                SYS_HIRCTCTL_BOUNDEN_Msk | (8 << SYS_HIRCTCTL_BOUNDARY_Pos);
+                                SYS_HIRCTCTL_BOUNDEN_Msk | (0x1F << SYS_HIRCTCTL_BOUNDARY_Pos);
             }
         }
 

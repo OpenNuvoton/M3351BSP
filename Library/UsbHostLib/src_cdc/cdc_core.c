@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    USB Host library CDC core driver.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (c) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
 #include <string.h>
@@ -98,20 +98,20 @@ int32_t  usbh_cdc_set_line_coding(CDC_DEV_T *cdev, LINE_CODING_T *line_code)
         return USBH_ERR_NOT_FOUND;
     }
 
-    if ((line_code->stop_bits != 0) && (line_code->stop_bits != 1) &&
-            (line_code->stop_bits != 2))
+    if ((line_code->stop_bits != 0U) && (line_code->stop_bits != 1U) &&
+            (line_code->stop_bits != 2U))
     {
         return USBH_ERR_INVALID_PARAM;
     }
 
-    if (line_code->parity > 4)
+    if (line_code->parity > 4U)
     {
         return USBH_ERR_INVALID_PARAM;
     }
 
-    if ((line_code->data_bits != 5) && (line_code->data_bits != 6) &&
-            (line_code->data_bits != 7) && (line_code->data_bits != 8) &&
-            (line_code->data_bits != 16))
+    if ((line_code->data_bits != 5U) && (line_code->data_bits != 6U) &&
+            (line_code->data_bits != 7U) && (line_code->data_bits != 8U) &&
+            (line_code->data_bits != 16U))
     {
         return USBH_ERR_INVALID_PARAM;
     }
@@ -162,12 +162,12 @@ int32_t  usbh_cdc_set_control_line_state(CDC_DEV_T *cdev, int active_carrier, in
 
     if (active_carrier)
     {
-        ctrl_bitmap |= 0x02;
+        ctrl_bitmap |= 0x02U;
     }
 
     if (DTE_present)
     {
-        ctrl_bitmap |= 0x01;
+        ctrl_bitmap |= 0x01U;
     }
 
     ret = usbh_ctrl_xfer(cdev->udev,
@@ -188,10 +188,17 @@ int32_t  usbh_cdc_set_control_line_state(CDC_DEV_T *cdev, int active_carrier, in
     return ret;
 }
 
-/// @cond HIDDEN_SYMBOLS
-
-/*
- * CDC INT-in complete function
+/**
+ * @brief  CDC INT-in complete function.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T.context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to CDC_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own init flow and
+ *                       remains valid for the callback's lifetime.
  */
 static void  cdc_int_in_irq(UTR_T *utr)
 {
@@ -200,6 +207,7 @@ static void  cdc_int_in_irq(UTR_T *utr)
 
     //CDC_DBGMSG("cdc_int_in_irq. %d\n", utr->xfer_len);
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     cdev = (CDC_DEV_T *)utr->context;
 
     if (utr->status)
@@ -208,7 +216,7 @@ static void  cdc_int_in_irq(UTR_T *utr)
         return;
     }
 
-    if (cdev->sts_func && utr->xfer_len)
+    if ((cdev->sts_func != USBNULL) && (utr->xfer_len != 0U))
     {
         cdev->sts_func(cdev, utr->buff, utr->xfer_len);
     }
@@ -223,8 +231,6 @@ static void  cdc_int_in_irq(UTR_T *utr)
         cdev->utr_sts = USBNULL;
     }
 }
-
-/// @endcond HIDDEN_SYMBOLS
 
 /**
  * @brief  Start purge the CDC device's interrupt-in transfer pipe.
@@ -245,7 +251,7 @@ int32_t usbh_cdc_start_polling_status(CDC_DEV_T *cdev, CDC_CB_FUNC *func)
         return USBH_ERR_NOT_FOUND;
     }
 
-    if (!func || cdev->utr_sts)
+    if ((func == USBNULL) || (cdev->utr_sts != USBNULL))
     {
         return USBH_ERR_INVALID_PARAM;
     }
@@ -303,10 +309,17 @@ int32_t usbh_cdc_start_polling_status(CDC_DEV_T *cdev, CDC_CB_FUNC *func)
     return 0;
 }
 
-/// @cond HIDDEN_SYMBOLS
-
-/*
- * CDC BULK-in complete function
+/**
+ * @brief  CDC BULK-in complete function.
+ *
+ * @static_deviation
+ * <b>Rule:</b>          MISRA C:2012 Rule 11.5<br>
+ * <b>Justification:</b> UTR_T.context is a generic void* handle used by the USB Host common
+ *                       framework so that different class drivers can attach their own device
+ *                       object; the framework's callback interface is fixed, so casting it back
+ *                       to CDC_DEV_T here is an architectural requirement. The object registered
+ *                       to context is created and owned by this driver's own init flow and
+ *                       remains valid for the callback's lifetime.
  */
 static void  cdc_bulk_in_irq(UTR_T *utr)
 {
@@ -314,6 +327,7 @@ static void  cdc_bulk_in_irq(UTR_T *utr)
 
     //CDC_DBGMSG("cdc_bulk_in_irq. %d\n", utr->xfer_len);
 
+    /* cppcheck-suppress misra-c2012-11.5 */
     cdev = (CDC_DEV_T *)utr->context;
 
     if (utr->status)
@@ -331,8 +345,6 @@ static void  cdc_bulk_in_irq(UTR_T *utr)
     cdev->utr_rx = USBNULL;
     cdev->rx_busy = 0;
 }
-
-/// @endcond HIDDEN_SYMBOLS
 
 /**
  * @brief  Make CDC device start to receive data from bulk-in transfer pipe.
@@ -353,7 +365,7 @@ int32_t usbh_cdc_start_to_receive_data(CDC_DEV_T *cdev, CDC_CB_FUNC *func)
         return USBH_ERR_NOT_FOUND;
     }
 
-    if (!func)
+    if (func == USBNULL)
     {
         return USBH_ERR_INVALID_PARAM;
     }
@@ -439,7 +451,7 @@ static void  cdc_bulk_out_irq(UTR_T *utr)
  * @retval   0           Success
  * @retval   Otherwise   Failed
  */
-int32_t usbh_cdc_send_data(CDC_DEV_T *cdev, uint8_t *buff, int buff_len)
+int32_t usbh_cdc_send_data(CDC_DEV_T *cdev, uint8_t *buff, uint32_t buff_len)
 {
     EP_INFO_T   *ep;
     UTR_T       *utr;

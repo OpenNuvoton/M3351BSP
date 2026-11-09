@@ -1,4 +1,4 @@
-/*************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
  * @brief   Configure USCI_SPI0 as slave mode and demonstrate how to communicate
@@ -7,7 +7,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
-*****************************************************************************/
+ ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
 

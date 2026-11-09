@@ -5,8 +5,8 @@
  *           to submit HID class request and how to read data from interrupt pipe.
  *           This sample supports dynamic device plug/un-plug and multiple HID devices.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include <stdio.h>
 #include <string.h>

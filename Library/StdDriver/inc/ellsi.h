@@ -3,8 +3,8 @@
  * @version  V3.00
  * @brief    Enhanced LED Light Strip Interface(ELLSI) driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2024 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #ifndef __ELLSI_H__
 #define __ELLSI_H__
@@ -481,97 +481,6 @@ typedef struct
 #define ELLSI_SET_ID_COUNT(ellsi, u32IDCnt)   ((ellsi)->CMDSTS = ((ellsi)->CMDSTS & ~ELLSI_CMDSTS_IDCNT_Msk) | (((uint32_t)(u32IDCnt)) << (uint32_t)ELLSI_CMDSTS_IDCNT_Pos))
 
 /**
-  * @brief      Get the feedback pixel count.
-  * @param[in]  ellsi The pointer of the specified ELLSI module.
-  * @param[in]  u32ID The 4-bit strip ID. It can be 1 ~ 15.
-  * @retval     >=0   The number of feedback pixel count (1 ~ 1023).
-  * @retval     -1    Unknown strip ID number or out of range.
-  * @details    Read FBPCNT bit of ELLSI_FBPCNTn register to get the feedback pixel count of IDn.
-  */
-__STATIC_INLINE int32_t ELLSI_GET_FB_COUNT(ELLSI_T *ellsi, uint32_t u32ID)
-{
-    uint32_t u32Idx;
-    uint32_t u32Reg;
-
-    if ((u32ID == 0U) || (u32ID > 15U))
-    {
-        return -1;
-    }
-
-    u32Idx = u32ID - 1U;
-    u32Reg = ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPCNT_Msk;
-
-    return (int32_t)u32Reg;
-}
-
-/**
-  * @brief      Set the feedback pixel count.
-  * @param[in]  ellsi    The pointer of the specified ELLSI module.
-  * @param[in]  u32ID    The 4-bit strip ID. It can be 1 ~ 15.
-  * @param[in]  u32IDCnt The number of feedback pixel count.
-  * @retval     >=0      The number of feedback pixel count (1 ~ 1023).
-  * @retval     -1       Set strip ID number failed or ID out of range.
-  * @details    Set FBPCNT (ELLSI_FBPCNTn[9:0]) to set the feedback pixel count of IDn.
-  */
-__STATIC_INLINE int32_t ELLSI_SET_FB_COUNT(ELLSI_T *ellsi, uint32_t u32ID, uint32_t u32IDCnt)
-{
-    uint32_t u32Idx;
-    uint32_t u32Reg;
-
-    if ((u32ID == 0U) || (u32ID > 15U))
-    {
-        return -1;
-    }
-
-    u32Idx = u32ID - 1U;
-
-    ellsi->FB[u32Idx].FBPCNT = (u32IDCnt & ELLSI_FBPCNT_FBPCNT_Msk);
-
-    u32Reg = ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPCNT_Msk;
-    return (int32_t)u32Reg;
-}
-
-/**
-  * @brief      Get the feedback pixel current.
-  * @param[in]  ellsi The pointer of the specified ELLSI module.
-  * @param[in]  u32ID The 4-bit strip ID. It can be 1 ~ 15.
-  * @retval     0     The current feedback from the LED is 5mA.
-  * @retval     1     The current feedback from the LED is 12mA.
-  * @retval     -1    Unknown strip ID number or out of range.
-  * @details    Read FBPCUR bit of ELLSI_FBPCNTn register to get the feedback pixel current of IDn.
-  */
-__STATIC_INLINE int32_t ELLSI_GET_FB_CURRENT(ELLSI_T *ellsi, uint32_t u32ID)
-{
-    uint32_t u32Idx;
-
-    if ((u32ID == 0U) || (u32ID > 15U))
-    {
-        return -1;
-    }
-
-    u32Idx = u32ID - 1U;
-
-    return (int32_t)((ellsi->FB[u32Idx].FBPCNT & ELLSI_FBPCNT_FBPCUR_Msk) >> ELLSI_FBPCNT_FBPCUR_Pos);
-}
-
-/**
-  * @brief      Get the feedback strip ID.
-  * @param[in]  ellsi The pointer of the specified ELLSI module.
-  * @param[in]  u32ID The 4-bit strip ID. It can be 1 ~ 15.
-  * @retval     >=0   The 32-bit feedback strip ID.
-  * @retval     -1    Unknown strip ID number or out of range.
-  * @details    Read FBSID bit of ELLSI_FBSIDn register to get the feedback strip ID of IDn.
-  */
-__STATIC_INLINE int32_t ELLSI_GET_FB_ID(ELLSI_T *ellsi, uint32_t u32ID)
-{
-    if ((u32ID == 0U) || (u32ID > 15U) || ((u32ID - 1U) >= (uint32_t)ELLSI_MAX_STRIP_CNT))
-    {
-        return -1;
-    }
-
-    return (int32_t)(ellsi->FB[u32ID - 1U].FBSID);
-}
-/**
   * @brief      Enable force TH20 command.
   * @param[in]  ellsi The pointer of the specified ELLSI module.
   * @return     None.
@@ -639,6 +548,10 @@ uint32_t ELLSI_GetCmdIntFlag(const ELLSI_T *ellsi, uint32_t u32Mask);
 void ELLSI_ClearCmdIntFlag(ELLSI_T *ellsi, uint32_t u32Mask);
 int32_t ELLSI_GetOverflowFlag(ELLSI_T *ellsi, uint32_t u32ID);
 void ELLSI_ClearOverflowFlag(ELLSI_T *ellsi, uint32_t u32ID);
+int32_t ELLSI_GET_FB_COUNT(ELLSI_T *ellsi, uint32_t u32ID);
+int32_t ELLSI_SET_FB_COUNT(ELLSI_T *ellsi, uint32_t u32ID, uint32_t u32IDCnt);
+int32_t ELLSI_GET_FB_CURRENT(ELLSI_T *ellsi, uint32_t u32ID);
+int32_t ELLSI_GET_FB_ID(ELLSI_T *ellsi, uint32_t u32ID);
 
 /** @} end of group ELLSI_EXPORTED_FUNCTIONS */
 /** @} end of group ELLSI_Driver */

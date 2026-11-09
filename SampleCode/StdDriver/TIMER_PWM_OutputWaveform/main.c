@@ -49,17 +49,16 @@ static void SYS_Init(void)
     CLK_EnableModuleClock(TMR3_MODULE);
 
     /* Enable GPIO clock */
-    CLK_EnableModuleClock(GPG_MODULE);
-    CLK_EnableModuleClock(GPF_MODULE);
+    CLK_EnableModuleClock(GPB_MODULE);
     /*---------------------------------------------------------------------------------------------------------*/
     /* Init I/O Multi-function                                                                                 */
     /*---------------------------------------------------------------------------------------------------------*/
     SetDebugUartMFP();
     /* Set Timer0~4 PWM output pins */
-    SET_TM0_PG2();
-    SET_TM1_PG3();
-    SET_TM2_PG4();
-    SET_TM3_PF11();
+    SET_TM0_PB5();
+    SET_TM1_PB4();
+    SET_TM2_PB3();
+    SET_TM3_PB2();
     /* Lock protected registers */
     SYS_LockReg();
 }
@@ -85,10 +84,10 @@ int main(void)
     printf("# Timer2 PWM_CH0 output frequency is  9000 Hz and duty is 75%%.\n");
     printf("# Timer3 PWM_CH0 output frequency is  4000 Hz and duty is 20%%.\n");
     printf("# I/O configuration:\n");
-    printf("    - Timer0 PWM_CH0 on PG.2\n");
-    printf("    - Timer1 PWM_CH0 on PG.3\n");
-    printf("    - Timer2 PWM_CH0 on PG.4\n");
-    printf("    - Timer3 PWM_CH0 on PF.11\n\n");
+    printf("    - Timer0 PWM_CH0 on PB.5\n");
+    printf("    - Timer1 PWM_CH0 on PB.4\n");
+    printf("    - Timer2 PWM_CH0 on PB.3\n");
+    printf("    - Timer3 PWM_CH0 on PB.2\n\n");
 
     /* Change Timer to PWM counter mode */
     TPWM_ENABLE_PWM_MODE(TIMER0);

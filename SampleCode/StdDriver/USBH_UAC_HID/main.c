@@ -5,8 +5,8 @@
  *           at the same time. It shows the mute, volume, auto-gain, channel,
  *           and sampling rate control.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 #include <stdio.h>
 #include <string.h>
@@ -771,7 +771,11 @@ int32_t main(void)
             }
             else
             {
-                printf("IN: %d, OUT: %d\n", s_i8AuInCnt, s_i8AuOutCnt);
+                int read_AuInCnt;
+                int read_AuOutCnt;
+                read_AuInCnt = s_i8AuInCnt;
+                read_AuOutCnt = s_i8AuOutCnt;
+                printf("IN: %d, OUT: %d\n", read_AuInCnt, read_AuOutCnt);
                 usbh_memory_used();
             }
 

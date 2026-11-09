@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    MCUBoot image header file.
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2020 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2020 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #ifndef __IMAGE_H__
 #define __IMAGE_H__

@@ -1,10 +1,12 @@
-/**************************************************************************//**
+/***************************************************************************//**
  * @file    main.c
  * @version V1.00
- * @brief   Access SPI flash using QSPI quad mode
+ * @brief   Access SPI flash using QSPI quad mode.
+ *          Demo-only sample for W25Q-compatible flashes. This code performs
+ *          a full-chip erase and updates flash status/QE bits.
  *
  * SPDX-License-Identifier: Apache-2.0
- * Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
  ******************************************************************************/
 #include <stdio.h>
 #include "NuMicro.h"
@@ -193,7 +195,7 @@ uint16_t SpiFlash_ReadMidDid(void)
     QSPI_SET_SS_HIGH(SPI_FLASH_PORT);
 
     while (!QSPI_GET_RX_FIFO_EMPTY_FLAG(SPI_FLASH_PORT))
-        u8RxData[u8IDCnt ++] = (uint8_t)QSPI_READ_RX(SPI_FLASH_PORT);
+        u8RxData[u8IDCnt++] = (uint8_t)QSPI_READ_RX(SPI_FLASH_PORT);
 
     return (uint16_t)((u8RxData[4] << 8) | u8RxData[5]);
 }
@@ -603,6 +605,8 @@ int main(void)
     printf("+-------------------------------------------------------------------------+\n");
     printf("|                  QSPI Quad Mode with Flash Sample Code                  |\n");
     printf("+-------------------------------------------------------------------------+\n");
+    printf("Demo warning: this sample erases the full flash and assumes a W25Q-compatible device.\n");
+    printf("Verify the target flash opcode set, status-register layout, and pin mapping before use.\n");
 
     u16ID = SpiFlash_ReadMidDid();
 
@@ -686,6 +690,5 @@ int main(void)
 
     while (1);
 }
-
 
 /*** (C) COPYRIGHT 2025 Nuvoton Technology Corp. ***/

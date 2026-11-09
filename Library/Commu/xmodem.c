@@ -3,11 +3,12 @@
  * @version  V1.00
  * @brief    Xmodem transfer
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2025 Nuvoton Technology Corp. All rights reserved.
 *****************************************************************************/
 
-#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
 #include <string.h>
 #include "NuMicro.h"
 #include "xmodem.h"
@@ -30,12 +31,14 @@ static int32_t XMD_Write8Bytes(uint32_t u32Addr, uint32_t u32Data0, uint32_t u32
         FMC->ISPTRG   = FMC_ISPTRG_ISPGO_Msk;
         u32TimeOutCnt = FMC_TIMEOUT_ERASE;
 
-        while (FMC->ISPTRG)
+        while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
         {
-            if (--u32TimeOutCnt == 0)
+            if (u32TimeOutCnt == 0UL)
             {
                 return -1;
             }
+
+            u32TimeOutCnt--;
         }
     }
 
@@ -45,12 +48,14 @@ static int32_t XMD_Write8Bytes(uint32_t u32Addr, uint32_t u32Data0, uint32_t u32
     FMC->ISPTRG = FMC_ISPTRG_ISPGO_Msk;
     u32TimeOutCnt = FMC_TIMEOUT_WRITE;
 
-    while (FMC->ISPTRG)
+    while ((FMC->ISPTRG & FMC_ISPTRG_ISPGO_Msk) != 0UL)
     {
-        if (--u32TimeOutCnt == 0)
+        if (u32TimeOutCnt == 0UL)
         {
             return -1;
         }
+
+        u32TimeOutCnt--;
     }
 
     return 0;
@@ -61,14 +66,16 @@ static void XMD_putc(uint8_t u8Data)
     UART_T *psUart = XMD_UART_PORT;
     uint32_t u32TimeOutCnt;
 
-    u32TimeOutCnt = FMC_TIMEOUT_ERASE;
+    u32TimeOutCnt = SystemCoreClock;
 
-    while (psUart->FIFOSTS & UART_FIFOSTS_TXFULL_Msk)
+    while ((psUart->FIFOSTS & UART_FIFOSTS_TXFULL_Msk) != 0UL)
     {
-        if (--u32TimeOutCnt == 0)
+        if (u32TimeOutCnt == 0UL)
         {
             return ;
         }
+
+        u32TimeOutCnt--;
     }
 
     psUart->DAT = u8Data;
@@ -78,13 +85,13 @@ static void XMD_putc(uint8_t u8Data)
 static int32_t XMD_getc(void)
 {
     const UART_T *psUart = XMD_UART_PORT;
-    uint32_t u32Ms = 0;
+    uint32_t u32Ms = 0UL;
 
     /* Wait for 100ms */
-    while (u32Ms < 100U)
+    while (u32Ms < 100UL)
     {
-        SysTick->CTRL = 0;
-        SysTick->LOAD = 1000U * CyclesPerUs; /* 1ms */
+        SysTick->CTRL = 0UL;
+        SysTick->LOAD = 1000UL * CyclesPerUs; /* 1ms */
         SysTick->VAL  = (0x0UL);
         SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_ENABLE_Msk;
 
@@ -101,24 +108,28 @@ static int32_t XMD_getc(void)
         u32Ms++;
     }
 
-    SysTick->CTRL = 0;
+    SysTick->CTRL = 0UL;
     return -1; /* time-out */
 }
 
-static uint16_t crc16_ccitt(const uint8_t *pu8Buf, int32_t i32Len)
+static uint16_t CalcCrc16Ccitt(const uint8_t *pu8Buf, int32_t i32Len)
 {
     uint16_t u16Crc = 0;
     int32_t  i32DataByteCnt = i32Len;
     const uint8_t *pu8Data = pu8Buf;
 
-    while (i32DataByteCnt--)
+    while (i32DataByteCnt > 0)
     {
-        int32_t i32Idx;
-        u16Crc ^= (uint16_t)(*pu8Data++ << 8);
+        int32_t  i32Idx;
+        uint16_t u16Data;
+
+        u16Data = (uint16_t)(*pu8Data);
+        pu8Data++;
+        u16Crc ^= (u16Data << 8U);
 
         for (i32Idx = 0; i32Idx < 8; i32Idx++)
         {
-            if (u16Crc & 0x8000U)
+            if ((u16Crc & 0x8000U) == 0x8000U)
             {
                 u16Crc = (uint16_t)(u16Crc << 1) ^ (uint16_t)0x1021;
             }
@@ -127,21 +138,26 @@ static uint16_t crc16_ccitt(const uint8_t *pu8Buf, int32_t i32Len)
                 u16Crc = (uint16_t)(u16Crc << 1);
             }
         }
+
+        i32DataByteCnt--;
     }
 
     return u16Crc;
 }
 
-static int32_t check(int32_t i32IsCrc, const uint8_t *pu8Buf, int32_t i32Size)
+static bool CheckPacketIntegrity(bool bIsCrc, const uint8_t *pu8Buf, int32_t i32Size)
 {
-    if (i32IsCrc)
+    if (bIsCrc)
     {
-        uint16_t u16Crc = crc16_ccitt(pu8Buf, i32Size);
-        uint16_t u16TargetCrc = (uint16_t)(pu8Buf[i32Size] << 8) + (uint16_t)pu8Buf[i32Size + 1];
+        uint16_t u16Crc = CalcCrc16Ccitt(pu8Buf, i32Size);
+        uint16_t u16TargetCrc = (uint16_t)pu8Buf[i32Size];
+
+        u16TargetCrc = (u16TargetCrc << 8);
+        u16TargetCrc |= (uint16_t)(pu8Buf[i32Size + 1]);
 
         if (u16Crc == u16TargetCrc)
         {
-            return 1;
+            return true;
         }
     }
     else
@@ -156,11 +172,11 @@ static int32_t check(int32_t i32IsCrc, const uint8_t *pu8Buf, int32_t i32Size)
 
         if (u8TargetSum == pu8Buf[i32Size])
         {
-            return 1;
+            return true;
         }
     }
 
-    return 0;
+    return false;
 }
 
 /**
@@ -174,7 +190,7 @@ static int32_t check(int32_t i32IsCrc, const uint8_t *pu8Buf, int32_t i32Size)
 int32_t XmodemRecv(uint32_t u32DestAddr)
 {
     int32_t i32Err = 0;
-    int32_t i32UseCrc = 0;
+    bool    bUseCrc = false;
     char    cTryChar = 'C';
     uint8_t u8PacketNo = 1;
     int32_t i32Idx;
@@ -182,9 +198,9 @@ int32_t XmodemRecv(uint32_t u32DestAddr)
     int32_t i32Retrans = MAXRETRANS;
     int32_t i32TransBytes = 0;
     int32_t i32Char;
-    uint32_t au32WriteData[2];
+    uint32_t au32WriteData[2] = { 0UL, 0UL };
 
-    while (1)
+    for (;;)
     {
         int32_t i32BufSize;
         int32_t i32StartChar;
@@ -196,37 +212,38 @@ int32_t XmodemRecv(uint32_t u32DestAddr)
 
         for (i32Idx = 0; i32Idx < XMD_MAX_TIMEOUT; i32Idx++) /* set timeout period */
         {
-            if (cTryChar)
+            if (cTryChar != (char)0)
             {
-                XMD_putc(cTryChar);
+                XMD_putc((uint8_t)cTryChar);
             }
 
             i32Char = XMD_getc();
 
             if (i32Char >= 0)
             {
-                switch (i32Char)
+                if (i32Char == XMD_SOH)
                 {
-                    case XMD_SOH:
-                        i32BufSize = 128;
-                        i32StartChar = i32Char;
-                        break;
-
-                    case XMD_STX:
-                        i32BufSize = 1024;
-                        i32StartChar = i32Char;
-                        break;
-
-                    case XMD_EOT:
-                        XMD_putc(XMD_ACK);
-                        return (i32Err == 0) ? i32TransBytes : i32Err; /* normal end */
-
-                    case XMD_CAN:
-                        XMD_putc(XMD_ACK);
-                        return XMD_STS_USER_CANCEL; /* canceled by remote */
-
-                    default:
-                        break;
+                    i32BufSize = 128;
+                    i32StartChar = i32Char;
+                }
+                else if (i32Char == XMD_STX)
+                {
+                    i32BufSize = 1024;
+                    i32StartChar = i32Char;
+                }
+                else if (i32Char == XMD_EOT)
+                {
+                    XMD_putc(XMD_ACK);
+                    return (i32Err == 0) ? i32TransBytes : i32Err; /* normal end */
+                }
+                else if (i32Char == XMD_CAN)
+                {
+                    XMD_putc(XMD_ACK);
+                    return XMD_STS_USER_CANCEL; /* canceled by remote */
+                }
+                else
+                {
+                    // Ignore other char
                 }
 
                 if (i32StartChar >= 0)
@@ -254,13 +271,13 @@ int32_t XmodemRecv(uint32_t u32DestAddr)
 
         if (cTryChar == 'C')
         {
-            i32UseCrc = 1;
+            bUseCrc = true;
         }
 
-        cTryChar = 0;
+        cTryChar = (char)0;
         s_au8XmdBuf[0] = (uint8_t)i32StartChar;
 
-        i32PayloadReadSize = i32BufSize + (i32UseCrc ? 1 : 0) + 3;
+        i32PayloadReadSize = i32BufSize + (bUseCrc ? 1 : 0) + 3;
         i32RejectPacket = 0;
 
         for (i32Idx = 1; i32Idx <= i32PayloadReadSize; i32Idx++)
@@ -291,7 +308,7 @@ int32_t XmodemRecv(uint32_t u32DestAddr)
         }
         else
         {
-            if (((s_au8XmdBuf[1] + s_au8XmdBuf[2]) == 0xFFU) && check(i32UseCrc, &s_au8XmdBuf[3], i32BufSize))
+            if (((s_au8XmdBuf[1] + s_au8XmdBuf[2]) == 0xFFU) && CheckPacketIntegrity(bUseCrc, &s_au8XmdBuf[3], i32BufSize))
             {
                 if (s_au8XmdBuf[1] == u8PacketNo)
                 {
@@ -306,11 +323,7 @@ int32_t XmodemRecv(uint32_t u32DestAddr)
                     {
                         for (i32BlkIdx = 0; i32BlkIdx < (i32BufSize + 3) / 8; i32BlkIdx++)
                         {
-                            if (memcpy((uint8_t *)au32WriteData, &s_au8XmdBuf[3 + (i32BlkIdx * 0x8)], 8) != (void *)au32WriteData)
-                            {
-                                break;
-                            }
-
+                            (void)memcpy((uint8_t *)au32WriteData, &s_au8XmdBuf[3 + (i32BlkIdx * 0x8)], 8);
                             i32Err = XMD_Write8Bytes((u32DestAddr + (uint32_t)i32TransBytes) + ((uint32_t)i32BlkIdx * 0x8U), au32WriteData[0], au32WriteData[1]);
 
                             if (i32Err < 0)
@@ -358,14 +371,14 @@ int32_t XmodemRecv(uint32_t u32DestAddr)
   */
 int32_t XmodemSend(const uint8_t *pu8SrcBuf, int32_t i32SrcSize)
 {
-    int32_t i32UseCrc = -1;
+    bool    bUseCrc = false;
     uint8_t u8PacketNo = 1;
     int32_t i32Idx;
     int32_t i32Char;
     int32_t i32Len = 0;
     int32_t i32Retry;
 
-    while (1)
+    for (;;)
     {
         int32_t  i32SyncOk;
 
@@ -380,12 +393,12 @@ int32_t XmodemSend(const uint8_t *pu8SrcBuf, int32_t i32SrcSize)
                 switch (i32Char)
                 {
                     case 'C':
-                        i32UseCrc = 1;
+                        bUseCrc = true;
                         i32SyncOk = 1;
                         break;
 
                     case XMD_NAK:
-                        i32UseCrc = 0;
+                        bUseCrc = false;
                         i32SyncOk = 1;
                         break;
 
@@ -421,7 +434,7 @@ int32_t XmodemSend(const uint8_t *pu8SrcBuf, int32_t i32SrcSize)
             return XMD_STS_SEND_NO_SYNC;
         }
 
-        while (1)
+        for (;;)
         {
             int32_t  i32BufSize;
 
@@ -440,21 +453,17 @@ int32_t XmodemSend(const uint8_t *pu8SrcBuf, int32_t i32SrcSize)
             {
                 int32_t i32PacketSentOk = 0;
 
-                if ((memset(&s_au8XmdBuf[3], 0, (uint32_t)i32BufSize) != (void *)&s_au8XmdBuf[3]) ||
-                        (memcpy(&s_au8XmdBuf[3], &pu8SrcBuf[i32Len], (uint32_t)i32Char) != (void *)&s_au8XmdBuf[3])
-                   )
-                {
-                    return XMD_STS_BUF_OP_FAIL;
-                }
+                (void)memset(&s_au8XmdBuf[3], 0, (uint32_t)i32BufSize);
+                (void)memcpy(&s_au8XmdBuf[3], &pu8SrcBuf[i32Len], (uint32_t)i32Char);
 
                 if (i32Char < i32BufSize)
                 {
                     s_au8XmdBuf[3 + i32Char] = XMD_CTRLZ;  /* Pad XMD_CTRLZ if left data is not align with bufsz */
                 }
 
-                if (i32UseCrc)
+                if (bUseCrc)
                 {
-                    uint16_t u16Crc = crc16_ccitt(&s_au8XmdBuf[3], i32BufSize);
+                    uint16_t u16Crc = CalcCrc16Ccitt(&s_au8XmdBuf[3], i32BufSize);
                     s_au8XmdBuf[i32BufSize + 3] = (uint8_t)((u16Crc >> 8) & 0xFFU);
                     s_au8XmdBuf[i32BufSize + 4] = (uint8_t)(u16Crc & 0xFFU);
                 }
@@ -472,7 +481,7 @@ int32_t XmodemSend(const uint8_t *pu8SrcBuf, int32_t i32SrcSize)
 
                 for (i32Retry = 0; i32Retry < MAXRETRANS; i32Retry++)
                 {
-                    for (i32Idx = 0; i32Idx < (i32BufSize + 4 + (i32UseCrc ? 1 : 0)); i32Idx++)
+                    for (i32Idx = 0; i32Idx < (i32BufSize + 4 + (bUseCrc ? 1 : 0)); i32Idx++)
                     {
                         XMD_putc(s_au8XmdBuf[i32Idx]);
                     }

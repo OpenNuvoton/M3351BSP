@@ -1190,7 +1190,16 @@ set_speed:
             {
 
                 SPI_DisableAutoSS(phspi);
-                (arg == ARM_SPI_SS_INACTIVE) ? SPI_SET_SS_HIGH(phspi) : SPI_SET_SS_LOW(phspi);
+
+                if (arg == ARM_SPI_SS_INACTIVE)
+                {
+                    SPI_SET_SS_HIGH(phspi);
+                }
+                else
+                {
+                    SPI_SET_SS_LOW(phspi);
+                }
+
                 return ARM_DRIVER_OK;
             }
 

@@ -3,8 +3,8 @@
  * @version  V1.00
  * @brief    Random Number Generator Interface Controller (rng) driver header file
  *
- * @copyright SPDX-License-Identifier: Apache-2.0
- * @copyright Copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ * @copyright (C) 2023 Nuvoton Technology Corp. All rights reserved.
  *****************************************************************************/
 #ifndef __RNG_H__
 #define __RNG_H__
@@ -36,7 +36,7 @@ extern "C"
 
 int32_t RNG_Open(void);
 int32_t RNG_Random(uint32_t *pu32Buf, int32_t nWords);
-int32_t RNG_EntropyPoll(uint32_t *pu32Out, int32_t i32Len);
+int32_t RNG_EntropyPoll(uint8_t *pu8Out, int32_t i32Len);
 
 /**@}*/ /* end of group RNG_EXPORTED_FUNCTIONS */
 

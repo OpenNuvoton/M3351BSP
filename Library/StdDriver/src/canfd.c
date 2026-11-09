@@ -9,7 +9,6 @@
 
 #include "NuMicro.h"
 #include "string.h"
-#include <stdio.h>
 
 /*******************************************************************************
  * Definitions
@@ -238,6 +237,22 @@ static uint32_t CANFD_GetSourceClock(const CANFD_T *psCanfd)
 
     return u32ClkFreq;
 }
+
+/**
+    * @brief      Returns CAN FD message RAM base address.
+    *
+    * @param[in]  psCanfd      The pointer of CAN FD module.
+    *
+    * @return     Message RAM base address.
+    */
+static uint32_t CANFD_GetSramBaseAddress(const CANFD_T *psCanfd)
+{
+    uintptr_t uRamBaseAddr;
+
+    uRamBaseAddr = (uintptr_t)psCanfd;
+    uRamBaseAddr += (uintptr_t)CANFD_SRAM_OFFSET;
+    return (uint32_t)uRamBaseAddr;
+}
 /** @endcond HIDDEN_SYMBOLS */
 
 /**
@@ -433,18 +448,18 @@ void CANFD_GetDefaultConfig(CANFD_FD_T *psConfig, uint8_t u8OpMode)
     if (u8OpMode == (uint8_t)CANFD_OP_CAN_MODE)
     {
         psConfig->sBtConfig.sDataBitRate.u32BitRate = 0;
-        psConfig->sBtConfig.bFDEn = FALSE;
-        psConfig->sBtConfig.bBitRateSwitch = FALSE;
+        psConfig->sBtConfig.bFDEn = (uint8_t)FALSE;
+        psConfig->sBtConfig.bBitRateSwitch = (uint8_t)FALSE;
     }
     else
     {
         psConfig->sBtConfig.sDataBitRate.u32BitRate = 1000000;
-        psConfig->sBtConfig.bFDEn = TRUE;
-        psConfig->sBtConfig.bBitRateSwitch = TRUE;
+        psConfig->sBtConfig.bFDEn = (uint8_t)TRUE;
+        psConfig->sBtConfig.bBitRateSwitch = (uint8_t)TRUE;
     }
 
     /* Disable the Internal Loopback mode */
-    psConfig->sBtConfig.bEnableLoopBack = FALSE;
+    psConfig->sBtConfig.bEnableLoopBack = (uint8_t)FALSE;
     /* Get the CAN FD memory size(number of byte) */
     psConfig->u32MRamSize  = CANFD_SRAM_SIZE;
 
@@ -569,6 +584,9 @@ static uint8_t CANFD_DecodeDLC(uint8_t u8Dlc)
  */
 static void CANFD_SetTimingConfig(CANFD_T *psCanfd, const CANFD_TIMEING_CONFIG_T *psConfig)
 {
+    uint32_t u32NominalTseg1;
+    uint32_t u32DataTseg1;
+
     /* Configuration change enable */
     psCanfd->CCCR |= CANFD_CCCR_CCE_Msk;
 
@@ -582,19 +600,22 @@ static void CANFD_SetTimingConfig(CANFD_T *psCanfd, const CANFD_TIMEING_CONFIG_T
         CLK->CLKDIV1 = (CLK->CLKDIV1 & ~CLK_CLKDIV1_CANFD1DIV_Msk) | CLK_CLKDIV1_CANFD1(psConfig->u8PreDivider);
     }
 
+    u32NominalTseg1 = (((uint32_t)psConfig->u8NominalPhaseSeg1 + (uint32_t)psConfig->u8NominalPropSeg) & 0x000000FFUL);
+    u32DataTseg1 = (((uint32_t)psConfig->u8DataPhaseSeg1 + (uint32_t)psConfig->u8DataPropSeg) & 0x0000001FUL);
+
     /* Nominal bit rate */
-    psCanfd->NBTP = (((psConfig->u8NominalRJumpwidth & 0x7FUL) - 1UL) << 25) +
-                    (((psConfig->u16NominalPrescaler & 0x1FFUL) - 1UL) << 16) +
-                    ((((psConfig->u8NominalPhaseSeg1 + psConfig->u8NominalPropSeg) & 0xFFUL) - 1UL) << 8) +
-                    (((psConfig->u8NominalPhaseSeg2 & 0x7FUL) - 1UL) << 0);
+    psCanfd->NBTP = ((((uint32_t)psConfig->u8NominalRJumpwidth & 0x0000007FUL) - 1UL) << 25) |
+                    ((((uint32_t)psConfig->u16NominalPrescaler & 0x000001FFUL) - 1UL) << 16) |
+                    (((u32NominalTseg1 - 1UL) & 0x000000FFUL) << 8) |
+                    ((((uint32_t)psConfig->u8NominalPhaseSeg2 & 0x0000007FUL) - 1UL) << 0);
 
     /* Data bit rate */
-    if (psCanfd->CCCR & CANFD_CCCR_FDOE_Msk)
+    if ((psCanfd->CCCR & CANFD_CCCR_FDOE_Msk) != 0UL)
     {
-        psCanfd->DBTP = (((psConfig->u8DataPrescaler & 0x1FUL) - 1UL) << 16) +
-                        ((((psConfig->u8DataPhaseSeg1 + psConfig->u8DataPropSeg) & 0x1FUL) - 1UL) << 8) +
-                        (((psConfig->u8DataPhaseSeg2 & 0xFUL) - 1UL) << 4) +
-                        (((psConfig->u8DataRJumpwidth & 0xFUL) - 1UL) << 0);
+        psCanfd->DBTP = ((((uint32_t)psConfig->u8DataPrescaler & 0x0000001FUL) - 1UL) << 16) |
+                        (((u32DataTseg1 - 1UL) & 0x0000001FUL) << 8) |
+                        ((((uint32_t)psConfig->u8DataPhaseSeg2 & 0x0000000FUL) - 1UL) << 4) |
+                        ((((uint32_t)psConfig->u8DataRJumpwidth & 0x0000000FUL) - 1UL) << 0);
     }
 }
 
@@ -613,32 +634,32 @@ static void CANFD_SetTimingConfig(CANFD_T *psCanfd, const CANFD_TIMEING_CONFIG_T
  */
 static void CANFD_GetSegments(uint32_t u32NominalBaudRate, uint32_t u32DataBaudRate, uint32_t u32Ntq, uint32_t u32Dtq, CANFD_TIMEING_CONFIG_T *psConfig)
 {
-    float ideal_sp;
+    uint32_t u32IdealSpPermille;
     uint32_t u32P1;
 
     /* Get ideal sample point */
     if (u32NominalBaudRate >= 1000000UL)
     {
-        ideal_sp = 0.750;
+        u32IdealSpPermille = 750UL;
     }
     else if (u32NominalBaudRate >= 800000UL)
     {
-        ideal_sp = 0.800;
+        u32IdealSpPermille = 800UL;
     }
     else
     {
-        ideal_sp = 0.875;
+        u32IdealSpPermille = 875UL;
     }
 
     /* Distribute time quanta */
-    u32P1 = (uint32_t)((float)u32Ntq * ideal_sp);
+    u32P1 = (u32Ntq * u32IdealSpPermille) / 1000UL;
     /* CAN controller doesn't separate prop seg and phase seg 1 */
-    psConfig->u8NominalPropSeg = 0;
+    psConfig->u8NominalPropSeg = 0U;
     /* Subtract one TQ for sync seg */
     psConfig->u8NominalPhaseSeg1 = (uint8_t)(u32P1 - 1UL);
     psConfig->u8NominalPhaseSeg2 = (uint8_t)(u32Ntq - u32P1);
     /* sjw is 20% of total TQ, rounded to nearest int */
-    psConfig->u8NominalRJumpwidth = (u32Ntq + (4UL)) / 5UL;
+    psConfig->u8NominalRJumpwidth = (uint8_t)((u32Ntq + (4UL)) / 5UL);
 
     /* If using baud rate switching then distribute time quanta for data rate */
     if (u32Dtq > 0UL)
@@ -646,33 +667,33 @@ static void CANFD_GetSegments(uint32_t u32NominalBaudRate, uint32_t u32DataBaudR
         /* Get ideal sample point */
         if (u32DataBaudRate >= 1000000UL)
         {
-            ideal_sp = 0.750;
+            u32IdealSpPermille = 750UL;
         }
         else if (u32DataBaudRate >= 800000UL)
         {
-            ideal_sp = 0.800;
+            u32IdealSpPermille = 800UL;
         }
         else
         {
-            ideal_sp = 0.875;
+            u32IdealSpPermille = 875UL;
         }
 
         /* Distribute time quanta */
-        u32P1 = (uint32_t)((float)u32Dtq * ideal_sp);
+        u32P1 = (u32Dtq * u32IdealSpPermille) / 1000UL;
         /* CAN controller doesn't separate prop seg and phase seg 1 */
-        psConfig->u8DataPropSeg = 0;
+        psConfig->u8DataPropSeg = 0U;
         /* Subtract one TQ for sync seg */
         psConfig->u8DataPhaseSeg1 = (uint8_t)(u32P1 - 1UL);
         psConfig->u8DataPhaseSeg2 = (uint8_t)(u32Dtq - u32P1);
         /* sjw is 20% of total TQ, rounded to nearest int */
-        psConfig->u8DataRJumpwidth = (u32Dtq + (4UL)) / 5UL;
+        psConfig->u8DataRJumpwidth = (uint8_t)((u32Dtq + (4UL)) / 5UL);
     }
     else
     {
-        psConfig->u8DataPropSeg = 0;
-        psConfig->u8DataPhaseSeg1 = 0;
-        psConfig->u8DataPhaseSeg2 = 0;
-        psConfig->u8DataRJumpwidth = 0;
+        psConfig->u8DataPropSeg = 0U;
+        psConfig->u8DataPhaseSeg1 = 0U;
+        psConfig->u8DataPhaseSeg2 = 0U;
+        psConfig->u8DataRJumpwidth = 0U;
     }
 }
 
@@ -694,6 +715,8 @@ static uint32_t CANFD_CalculateTimingValues(const CANFD_T *psCanfd, uint32_t u32
 
     uint32_t u32Ntq;
     uint32_t u32Dtq;
+    uint16_t u16NominalPrescaler;
+    uint8_t u8DataPrescaler;
     uint32_t u32NominalBaudRateTemp = u32NominalBaudRate;
 
     /* Observe baud rate maximums */
@@ -706,21 +729,28 @@ static uint32_t CANFD_CalculateTimingValues(const CANFD_T *psCanfd, uint32_t u32
     {
         uint32_t u32Nclk = u32NominalBaudRateTemp * u32Ntq;
 
-        for (psConfig->u16NominalPrescaler = 0x001UL; psConfig->u16NominalPrescaler <= 0x400UL; (psConfig->u16NominalPrescaler)++)
+        for (u16NominalPrescaler = (uint16_t)1U; u16NominalPrescaler <= (uint16_t)0x400U; u16NominalPrescaler++)
         {
             uint32_t u32Nclk2;
 
+            psConfig->u16NominalPrescaler = u16NominalPrescaler;
+
             u32Nclk2 = u32Nclk * (uint32_t)psConfig->u16NominalPrescaler;
+
+            if (u32Nclk2 == 0UL)
+            {
+                continue;
+            }
 
             if (((u32SourceClock_Hz / u32Nclk2) <= 5UL) && ((u32SourceClock_Hz % u32Nclk2) == 0UL))
             {
-                psConfig->u8PreDivider = u32SourceClock_Hz / u32Nclk2;
+                psConfig->u8PreDivider = (uint8_t)(u32SourceClock_Hz / u32Nclk2);
 
                 /* FD Operation enabled */
-                if (psCanfd->CCCR & CANFD_CCCR_FDOE_Msk)
+                if ((psCanfd->CCCR & CANFD_CCCR_FDOE_Msk) != 0UL)
                 {
                     /* If not using baudrate switch then we are done */
-                    if (!u32DataBaudRate)
+                    if (u32DataBaudRate == 0UL)
                     {
                         u32Dtq = 0;
                         psConfig->u8DataPrescaler = 0;
@@ -744,9 +774,11 @@ static uint32_t CANFD_CalculateTimingValues(const CANFD_T *psCanfd, uint32_t u32
 
                         u32Dclk = u32DataBaudRate * u32Dtq;
 
-                        for (psConfig->u8DataPrescaler = 0x01UL; psConfig->u8DataPrescaler <= 0x20UL; (psConfig->u8DataPrescaler)++)
+                        for (u8DataPrescaler = (uint8_t)1U; u8DataPrescaler <= (uint8_t)0x20U; u8DataPrescaler++)
                         {
                             uint32_t u32Dclk2;
+
+                            psConfig->u8DataPrescaler = u8DataPrescaler;
 
                             u32Dclk2 = u32Dclk * psConfig->u8DataPrescaler;
 
@@ -833,13 +865,13 @@ void CANFD_Open(CANFD_T *psCanfd, CANFD_FD_T *psCanfdStr)
     /* Configuration change enable */
     psCanfd->CCCR |= CANFD_CCCR_CCE_Msk;
 
-    if (psCanfdStr->sBtConfig.bBitRateSwitch)
+    if (psCanfdStr->sBtConfig.bBitRateSwitch != 0U)
     {
         /* Enable FD and baud-rate switching */
         psCanfd->CCCR |= CANFD_CCCR_BRSE_Msk;
     }
 
-    if (psCanfdStr->sBtConfig.bFDEn)
+    if (psCanfdStr->sBtConfig.bFDEn != 0U)
     {
         /* FD Operation enabled */
         psCanfd->CCCR |= CANFD_CCCR_FDOE_Msk;
@@ -852,7 +884,7 @@ void CANFD_Open(CANFD_T *psCanfd, CANFD_FD_T *psCanfdStr)
 
     /* calculate and apply timing */
     if (CANFD_CalculateTimingValues(psCanfd, psCanfdStr->sBtConfig.sNormBitRate.u32BitRate, psCanfdStr->sBtConfig.sDataBitRate.u32BitRate,
-                                    u32CanFdClock, &psCanfdStr->sBtConfig.sConfigBitTing))
+                                    u32CanFdClock, &psCanfdStr->sBtConfig.sConfigBitTing) != 0UL)
     {
         CANFD_SetTimingConfig(psCanfd, &psCanfdStr->sBtConfig.sConfigBitTing);
 
@@ -903,7 +935,7 @@ void CANFD_Open(CANFD_T *psCanfd, CANFD_FD_T *psCanfdStr)
     /* Reject all Non-matching Frames Extended ID and Frames Standard ID,Reject all remote frames with 11-bit standard IDs and 29-bit extended IDs */
     CANFD_SetGFC(psCanfd, eCANFD_REJ_NON_MATCH_FRM, eCANFD_REJ_NON_MATCH_FRM, 1, 1);
 
-    if (psCanfdStr->sBtConfig.bEnableLoopBack)
+    if (psCanfdStr->sBtConfig.bEnableLoopBack != 0U)
     {
         psCanfd->CCCR |= CANFD_CCCR_TEST_Msk;
         psCanfd->TEST |= CANFD_TEST_LBCK_Msk;
@@ -1109,7 +1141,7 @@ uint32_t CANFD_TransmitTxMsg(CANFD_T *psCanfd, uint32_t u32TxBufIdx, CANFD_FD_MS
     if (u32Success == 1UL)
     {
         /* Wait for completion */
-        while ((psCanfd->TXBRP & (1UL << u32TxBufIdx)))
+        while ((psCanfd->TXBRP & (1UL << u32TxBufIdx)) != 0UL)
         {
             if (u32TimeOutCount == 0UL)
             {
@@ -1149,12 +1181,12 @@ uint32_t CANFD_TransmitDMsg(CANFD_T *psCanfd, uint32_t u32TxBufIdx, CANFD_FD_MSG
     }
 
     /* Transmission is pending in this message buffer */
-    if ((psCanfd->TXBRP & (1UL << u32TxBufIdx)))
+    if ((psCanfd->TXBRP & (1UL << u32TxBufIdx)) != 0UL)
     {
         return 0;
     }
 
-    psTxBuffer = (CANFD_BUF_T *)(CANFD_SRAM_BASE_ADDR(psCanfd) + (psCanfd->TXBC & 0xFFFFUL) + (u32TxBufIdx * sizeof(CANFD_BUF_T)));
+    psTxBuffer = (CANFD_BUF_T *)(CANFD_GetSramBaseAddress(psCanfd) + (psCanfd->TXBC & 0xFFFFUL) + (u32TxBufIdx * sizeof(CANFD_BUF_T)));
 
     if (psTxMsg->eIdType == eCANFD_XID)
     {
@@ -1177,22 +1209,22 @@ uint32_t CANFD_TransmitDMsg(CANFD_T *psCanfd, uint32_t u32TxBufIdx, CANFD_FD_MSG
         psTxBuffer->u32Id |= TX_BUFFER_T0_ELEM_RTR_Msk;
     }
 
-    psTxBuffer->u32Config = (CANFD_EncodeDLC(psTxMsg->u32DLC) << 16);
+    psTxBuffer->u32Config = ((uint32_t)CANFD_EncodeDLC((uint8_t)psTxMsg->u32DLC) << TX_BUFFER_T1_ELEM_DLC_Pos);
 
-    if (psTxMsg->bFDFormat)
+    if (psTxMsg->bFDFormat != 0U)
     {
         psTxBuffer->u32Config |= TX_BUFFER_T1_ELEM_FDF_Msk;
     }
 
-    if (psTxMsg->bBitRateSwitch)
+    if (psTxMsg->bBitRateSwitch != 0U)
     {
         psTxBuffer->u32Config |= TX_BUFFER_T1_ELEM_BSR_Msk;
     }
 
-    if (psTxMsg->bEvntFifoCon)
+    if (psTxMsg->bEvntFifoCon != 0U)
     {
         psTxBuffer->u32Config = (psTxBuffer->u32Config & (~TX_BUFFER_T1_ELEM_MM1_Msk));
-        psTxBuffer->u32Config |= (psTxMsg->u8MsgMarker << TX_BUFFER_T1_ELEM_MM1_Pos);
+        psTxBuffer->u32Config |= ((uint32_t)psTxMsg->u8MsgMarker << TX_BUFFER_T1_ELEM_MM1_Pos);
         psTxBuffer->u32Config |= TX_BUFFER_T1_ELEM_EFC_Msk;
     }
 
@@ -1240,7 +1272,7 @@ void CANFD_SetGFC(CANFD_T *psCanfd, E_CANFD_ACC_NON_MATCH_FRM eNMStdFrm, E_CANFD
  *
  * @details     Rx FIFO Configuration for RX_FIFO_0 and RX_FIFO_1.
  */
-void CANFD_InitRxFifo(CANFD_T *psCanfd, uint32_t u32RxFifoNum, CANFD_RAM_PART_T *psRamConfig, const CANFD_ELEM_SIZE_T *psElemSize, uint32_t u32FifoWM, E_CANFD_DATA_FIELD_SIZE eFifoSize)
+void CANFD_InitRxFifo(CANFD_T *psCanfd, uint32_t u32RxFifoNum, const CANFD_RAM_PART_T *psRamConfig, const CANFD_ELEM_SIZE_T *psElemSize, uint32_t u32FifoWM, E_CANFD_DATA_FIELD_SIZE eFifoSize)
 {
     uint32_t u32Address;
     uint32_t u32Size;
@@ -1266,7 +1298,7 @@ void CANFD_InitRxFifo(CANFD_T *psCanfd, uint32_t u32RxFifoNum, CANFD_RAM_PART_T 
     switch (u32RxFifoNum)
     {
         case 0:
-            if (psElemSize-> u32RxFifo0)
+            if (psElemSize-> u32RxFifo0 != 0UL)
             {
                 /* Set size of Rx FIFO 0, set offset, blocking mode */
                 psCanfd->RXF0C = (psRamConfig->u32RXF0C_F0SA) | (psElemSize->u32RxFifo0 << CANFD_RXF0C_F0S_Pos)
@@ -1274,8 +1306,8 @@ void CANFD_InitRxFifo(CANFD_T *psCanfd, uint32_t u32RxFifoNum, CANFD_RAM_PART_T 
                 psCanfd->RXESC = (psCanfd->RXESC & (~CANFD_RXESC_F0DS_Msk)) | ((uint32_t)eFifoSize << CANFD_RXESC_F0DS_Pos);
 
                 /* Get the RX FIFO 0 Start Address in the RAM */
-                u32Address = CANFD_SRAM_BASE_ADDR(psCanfd) + (psRamConfig->u32RXF0C_F0SA & CANFD_RXF0C_F0SA_Msk);
-                u32Size = eFifoSize;
+                u32Address = CANFD_GetSramBaseAddress(psCanfd) + (psRamConfig->u32RXF0C_F0SA & CANFD_RXF0C_F0SA_Msk);
+                u32Size = (uint32_t)eFifoSize;
 
                 if (u32Size < 5UL)
                 {
@@ -1297,7 +1329,7 @@ void CANFD_InitRxFifo(CANFD_T *psCanfd, uint32_t u32RxFifoNum, CANFD_RAM_PART_T 
             break;
 
         case 1:
-            if (psElemSize-> u32RxFifo1)
+            if (psElemSize-> u32RxFifo1 != 0UL)
             {
 
                 /* Set size of Rx FIFO 1, set offset, blocking mode */
@@ -1305,9 +1337,9 @@ void CANFD_InitRxFifo(CANFD_T *psCanfd, uint32_t u32RxFifoNum, CANFD_RAM_PART_T 
                                  | (u32FifoWM << CANFD_RXF1C_F1WM_Pos);
                 psCanfd->RXESC = (psCanfd->RXESC & (~CANFD_RXESC_F1DS_Msk)) | ((uint32_t)eFifoSize << CANFD_RXESC_F1DS_Pos);
                 /* Get the RX FIFO 1 Start Address in the RAM */
-                u32Address = CANFD_SRAM_BASE_ADDR(psCanfd) + (psRamConfig->u32RXF1C_F1SA & CANFD_RXF1C_F1SA_Msk);
+                u32Address = CANFD_GetSramBaseAddress(psCanfd) + (psRamConfig->u32RXF1C_F1SA & CANFD_RXF1C_F1SA_Msk);
 
-                u32Size = eFifoSize;
+                u32Size = (uint32_t)eFifoSize;
 
                 if (u32Size < 5UL)
                 {
@@ -1363,11 +1395,11 @@ void CANFD_InitTxDBuf(CANFD_T *psCanfd, const CANFD_RAM_PART_T *psRamConfig, CAN
     /* Setting the Tx Buffer Start Address */
     psCanfd->TXBC = (((psElemSize->u32TxFifoQueue & 0x3FUL) << CANFD_TXBC_TFQS_Pos) | ((psElemSize->u32TxBuf & 0x3FUL) << CANFD_TXBC_NDTB_Pos) | (psRamConfig->u32TXBC_TBSA & CANFD_TXBC_TBSA_Msk));
     /* Get the TX Buffer Start Address in the RAM */
-    u32Address = CANFD_SRAM_BASE_ADDR(psCanfd) + (psRamConfig->u32TXBC_TBSA & CANFD_TXBC_TBSA_Msk);
+    u32Address = CANFD_GetSramBaseAddress(psCanfd) + (psRamConfig->u32TXBC_TBSA & CANFD_TXBC_TBSA_Msk);
     /* Setting the Tx Buffer Data Field Size */
     psCanfd->TXESC = (psCanfd->TXESC & (~CANFD_TXESC_TBDS_Msk)) | ((uint32_t)eTxBufSize <<  CANFD_TXESC_TBDS_Pos);
     /* Get the Buffer Data Field Size */
-    u32Size = eTxBufSize;
+    u32Size = (uint32_t)eTxBufSize;
 
     if (u32Size < 5UL)
     {
@@ -1403,11 +1435,11 @@ void CANFD_InitRxDBuf(CANFD_T *psCanfd, const CANFD_RAM_PART_T *psRamConfig, con
     /* Setting the Rx Buffer Start Address */
     psCanfd->RXBC = (psRamConfig->u32RXBC_RBSA & CANFD_RXBC_RBSA_Msk);
     /* Get the RX Buffer Start Address in the RAM */
-    u32Address = CANFD_SRAM_BASE_ADDR(psCanfd) + (psRamConfig->u32RXBC_RBSA & CANFD_RXBC_RBSA_Msk);
+    u32Address = CANFD_GetSramBaseAddress(psCanfd) + (psRamConfig->u32RXBC_RBSA & CANFD_RXBC_RBSA_Msk);
     /* Setting the Rx Buffer Data Field Size */
     psCanfd->RXESC = (psCanfd->RXESC & (~CANFD_RXESC_RBDS_Msk)) | ((uint32_t)eRxBufSize <<  CANFD_RXESC_RBDS_Pos);
     /* Get the Buffer Data Field Size */
-    u32Size = eRxBufSize;
+    u32Size = (uint32_t)eRxBufSize;
 
     if (u32Size < 5UL)
     {
@@ -1433,13 +1465,13 @@ void CANFD_InitRxDBuf(CANFD_T *psCanfd, const CANFD_RAM_PART_T *psRamConfig, con
  *
  * @details     Function configures the data structures used by a dedicated Rx Buffer.
  */
-void CANFD_ConfigSIDFC(CANFD_T *psCanfd, CANFD_RAM_PART_T *psRamConfig, const CANFD_ELEM_SIZE_T *psElemSize)
+void CANFD_ConfigSIDFC(CANFD_T *psCanfd, const CANFD_RAM_PART_T *psRamConfig, const CANFD_ELEM_SIZE_T *psElemSize)
 {
     uint32_t u32Address;
     /* Setting the Filter List Standard Start Address and List Size */
     psCanfd->SIDFC = ((psElemSize->u32SIDFC & 0xFFUL) << CANFD_SIDFC_LSS_Pos) | (psRamConfig->u32SIDFC_FLSSA & CANFD_SIDFC_FLSSA_Msk);
     /* Get the Filter List Standard Start Address in the RAM */
-    u32Address = CANFD_SRAM_BASE_ADDR(psCanfd) + (psRamConfig->u32SIDFC_FLSSA & CANFD_SIDFC_FLSSA_Msk);
+    u32Address = CANFD_GetSramBaseAddress(psCanfd) + (psRamConfig->u32SIDFC_FLSSA & CANFD_SIDFC_FLSSA_Msk);
     /* Clear the Filter List Memory */
     (void)memset((uint32_t *)(u32Address), 0x00, (psElemSize->u32SIDFC * 4UL));
 }
@@ -1455,13 +1487,13 @@ void CANFD_ConfigSIDFC(CANFD_T *psCanfd, CANFD_RAM_PART_T *psRamConfig, const CA
  *
  * @details     Configures the register XIDFC for the 29-bit Extended Message ID Filter elements.
  */
-void CANFD_ConfigXIDFC(CANFD_T *psCanfd, CANFD_RAM_PART_T *psRamConfig, const CANFD_ELEM_SIZE_T *psElemSize)
+void CANFD_ConfigXIDFC(CANFD_T *psCanfd, const CANFD_RAM_PART_T *psRamConfig, const CANFD_ELEM_SIZE_T *psElemSize)
 {
     uint32_t u32Address;
     /* Setting the Filter List Extended Start Address and List Size */
     psCanfd->XIDFC = ((psElemSize->u32XIDFC & 0xFFUL) << CANFD_XIDFC_LSE_Pos) | (psRamConfig->u32XIDFC_FLESA & CANFD_XIDFC_FLESA_Msk);
     /* Get the Filter List Standard Start Address in the RAM */
-    u32Address = CANFD_SRAM_BASE_ADDR(psCanfd) + (psRamConfig->u32XIDFC_FLESA & CANFD_XIDFC_FLESA_Msk);
+    u32Address = CANFD_GetSramBaseAddress(psCanfd) + (psRamConfig->u32XIDFC_FLESA & CANFD_XIDFC_FLESA_Msk);
     /* Clear the Filter List Memory */
     (void)memset((uint32_t *)(u32Address), 0x00, (psElemSize->u32XIDFC * 8UL));
 }
@@ -1488,7 +1520,7 @@ void CANFD_SetSIDFltr(const CANFD_T *psCanfd, uint32_t u32FltrIdx, uint32_t u32F
     }
 
     /* Get the Filter List Configuration Address in the RAM */
-    psFilter = (CANFD_STD_FILTER_T *)(CANFD_SRAM_BASE_ADDR(psCanfd) + (psCanfd->SIDFC & CANFD_SIDFC_FLSSA_Msk) + (u32FltrIdx * sizeof(CANFD_STD_FILTER_T)));
+    psFilter = (CANFD_STD_FILTER_T *)(CANFD_GetSramBaseAddress(psCanfd) + (psCanfd->SIDFC & CANFD_SIDFC_FLSSA_Msk) + (u32FltrIdx * sizeof(CANFD_STD_FILTER_T)));
 
     /* Wirted the Standard ID filter element to RAM */
     psFilter->VALUE = u32Filter;
@@ -1518,7 +1550,7 @@ void CANFD_SetXIDFltr(const CANFD_T *psCanfd, uint32_t u32FltrIdx, uint32_t u32F
     }
 
     /* Get the Filter List Configuration Address on RAM */
-    psFilter = (CANFD_EXT_FILTER_T *)(CANFD_SRAM_BASE_ADDR(psCanfd) + (psCanfd->XIDFC & CANFD_XIDFC_FLESA_Msk) + (u32FltrIdx * sizeof(CANFD_EXT_FILTER_T)));
+    psFilter = (CANFD_EXT_FILTER_T *)(CANFD_GetSramBaseAddress(psCanfd) + (psCanfd->XIDFC & CANFD_XIDFC_FLESA_Msk) + (u32FltrIdx * sizeof(CANFD_EXT_FILTER_T)));
 
     /* Wirted the Extended ID filter element to RAM */
     psFilter->LOWVALUE = u32FilterLow;
@@ -1558,11 +1590,11 @@ uint32_t CANFD_ReadRxBufMsg(CANFD_T *psCanfd, uint8_t u8MbIdx, CANFD_FD_MSG_T *p
         }
 
         /* New message is waiting to be read */
-        if (newData)
+        if (newData != 0UL)
         {
             /* Get memory location of rx buffer */
 
-            psRxBuffer = (CANFD_BUF_T *)(CANFD_SRAM_BASE_ADDR(psCanfd) + (psCanfd->RXBC & 0xFFFFUL) + (u8MbIdx * sizeof(CANFD_BUF_T)));
+            psRxBuffer = (CANFD_BUF_T *)(CANFD_GetSramBaseAddress(psCanfd) + (psCanfd->RXBC & 0xFFFFUL) + (u8MbIdx * sizeof(CANFD_BUF_T)));
 
             /* Read the message */
             CANFD_CopyDBufToMsgBuf(psCanfd, psRxBuffer, psMsgBuf);
@@ -1626,19 +1658,19 @@ uint32_t CANFD_ReadRxFifoMsg(CANFD_T *psCanfd, uint8_t u8FifoIdx, CANFD_FD_MSG_T
         }
 
         /* If FIFO is not empty */
-        if ((*pRXFS & 0x7F) > 0)
+        if ((*pRXFS & 0x7FUL) > 0UL)
         {
             uint8_t GetIndex;
 
             GetIndex = (uint8_t)((*pRXFS >> 8) & 0x3FUL);
-            pRxBuffer = (CANFD_BUF_T *)(CANFD_SRAM_BASE_ADDR(psCanfd) + (*pRXFC & 0xFFFF) + (GetIndex * sizeof(CANFD_BUF_T)));
+            pRxBuffer = (CANFD_BUF_T *)(CANFD_GetSramBaseAddress(psCanfd) + (*pRXFC & 0xFFFFUL) + (GetIndex * sizeof(CANFD_BUF_T)));
             CANFD_CopyRxFifoToMsgBuf(psCanfd, pRxBuffer, psMsgBuf);
 
             /* We got the message */
             *pRXFA = GetIndex;
 
             /* Check for overflow */
-            if (*pRXFS & CANFD_RXFS_RFL)
+            if ((*pRXFS & CANFD_RXFS_RFL) != 0UL)
             {
                 /* Clear overflow flag */
                 psCanfd->IR = (1UL << msgLostBit);
@@ -1670,17 +1702,17 @@ void CANFD_CopyDBufToMsgBuf(const CANFD_T *psCanfd, CANFD_BUF_T *psRxBuf, CANFD_
     (void)psCanfd;
     uint32_t u32Idx;
 
-    if (psRxBuf->u32Id & RX_BUFFER_AND_FIFO_R0_ELEM_ESI_Msk)
+    if ((psRxBuf->u32Id & RX_BUFFER_AND_FIFO_R0_ELEM_ESI_Msk) != 0UL)
     {
-        psMsgBuf->bErrStaInd = TRUE;
+        psMsgBuf->bErrStaInd = (uint8_t)TRUE;
     }
     else
     {
-        psMsgBuf->bErrStaInd = FALSE;
+        psMsgBuf->bErrStaInd = (uint8_t)FALSE;
     }
 
     /* 29-bit ID */
-    if (psRxBuf->u32Id & RX_BUFFER_AND_FIFO_R0_ELEM_XTD_Msk)
+    if ((psRxBuf->u32Id & RX_BUFFER_AND_FIFO_R0_ELEM_XTD_Msk) != 0UL)
     {
         psMsgBuf->u32Id = (psRxBuf->u32Id & RX_BUFFER_AND_FIFO_R0_ELEM_ID_Msk);
         psMsgBuf->eIdType = eCANFD_XID;
@@ -1691,7 +1723,7 @@ void CANFD_CopyDBufToMsgBuf(const CANFD_T *psCanfd, CANFD_BUF_T *psRxBuf, CANFD_
         psMsgBuf->eIdType = eCANFD_SID;
     }
 
-    if (psRxBuf->u32Id  & RX_BUFFER_AND_FIFO_R0_ELEM_RTR_Msk)
+    if ((psRxBuf->u32Id  & RX_BUFFER_AND_FIFO_R0_ELEM_RTR_Msk) != 0UL)
     {
         psMsgBuf->eFrmType = eCANFD_REMOTE_FRM;
     }
@@ -1700,35 +1732,35 @@ void CANFD_CopyDBufToMsgBuf(const CANFD_T *psCanfd, CANFD_BUF_T *psRxBuf, CANFD_
         psMsgBuf->eFrmType = eCANFD_DATA_FRM;
     }
 
-    if (psRxBuf->u32Config &  RX_BUFFER_AND_FIFO_R1_ELEM_ANMF_Msk)
+    if ((psRxBuf->u32Config &  RX_BUFFER_AND_FIFO_R1_ELEM_ANMF_Msk) != 0UL)
     {
-        psMsgBuf->bNonMatchingFrame = TRUE;
+        psMsgBuf->bNonMatchingFrame = (uint8_t)TRUE;
     }
     else
     {
-        psMsgBuf->bNonMatchingFrame = TRUE;
-        psMsgBuf->u8FilterIndex = ((psRxBuf->u32Config & RX_BUFFER_AND_FIFO_R1_ELEM_FIDX_Msk) >> RX_BUFFER_AND_FIFO_R1_ELEM_FIDX_Pos);
+        psMsgBuf->bNonMatchingFrame = (uint8_t)FALSE;
+        psMsgBuf->u8FilterIndex = (uint8_t)((psRxBuf->u32Config & RX_BUFFER_AND_FIFO_R1_ELEM_FIDX_Msk) >> RX_BUFFER_AND_FIFO_R1_ELEM_FIDX_Pos);
     }
 
-    if (psRxBuf->u32Config &  RX_BUFFER_AND_FIFO_R1_ELEM_FDF_Msk)
+    if ((psRxBuf->u32Config &  RX_BUFFER_AND_FIFO_R1_ELEM_FDF_Msk) != 0UL)
     {
-        psMsgBuf->bFDFormat = TRUE;
+        psMsgBuf->bFDFormat = (uint8_t)TRUE;
     }
     else
     {
-        psMsgBuf->bFDFormat = FALSE;
+        psMsgBuf->bFDFormat = (uint8_t)FALSE;
     }
 
-    if (psRxBuf->u32Config &  RX_BUFFER_AND_FIFO_R1_ELEM_BSR_Msk)
+    if ((psRxBuf->u32Config &  RX_BUFFER_AND_FIFO_R1_ELEM_BSR_Msk) != 0UL)
     {
-        psMsgBuf->bBitRateSwitch = TRUE;
+        psMsgBuf->bBitRateSwitch = (uint8_t)TRUE;
     }
     else
     {
-        psMsgBuf->bBitRateSwitch = FALSE;
+        psMsgBuf->bBitRateSwitch = (uint8_t)FALSE;
     }
 
-    psMsgBuf->u32DLC = CANFD_DecodeDLC((psRxBuf->u32Config & RX_BUFFER_AND_FIFO_R1_ELEM_DLC_Msk) >> RX_BUFFER_AND_FIFO_R1_ELEM_DLC_Pos);
+    psMsgBuf->u32DLC = CANFD_DecodeDLC((uint8_t)((psRxBuf->u32Config & RX_BUFFER_AND_FIFO_R1_ELEM_DLC_Msk) >> RX_BUFFER_AND_FIFO_R1_ELEM_DLC_Pos));
 
     for (u32Idx = 0 ; u32Idx < psMsgBuf->u32DLC ; u32Idx++)
     {
@@ -1892,7 +1924,7 @@ uint32_t CANFD_ReadTxFifoEventMsg(CANFD_T *psCanfd, uint8_t u8MbIdx, CANFD_TX_EV
             psCanfd->TXEFA = GetIndex;
 
             /* Check for overflow */
-            if ((psCanfd->TXEFS & CANFD_TXEFS_TEFL_Msk))
+            if ((psCanfd->TXEFS & CANFD_TXEFS_TEFL_Msk) != 0UL)
             {
                 /* Clear overflow flag */
                 psCanfd->IR |= CANFD_IR_TEFF_Msk;
@@ -1924,16 +1956,16 @@ void CANFD_CopyTxEvntFifoToUsrBuf(const CANFD_T *psCanfd, uint32_t u32TxEvntNum,
     const uint32_t *pu32TxEvnt;
 
     /* Get the Tx Event FIFO Address */
-    pu32TxEvnt = (uint32_t *)(CANFD_SRAM_BASE_ADDR(psCanfd) + CANFD_GetTxEventFifoElementAddress(psCanfd, u32TxEvntNum));
+    pu32TxEvnt = (uint32_t *)(CANFD_GetSramBaseAddress(psCanfd) + CANFD_GetTxEventFifoElementAddress(psCanfd, u32TxEvntNum));
 
     /* Get the Error State Indicator */
     if ((pu32TxEvnt[0] & TX_FIFO_E0_EVENT_ESI_Msk) > 0UL)
     {
-        psTxEvntElem->bErrStaInd = TRUE; //Transmitting node is error passive
+        psTxEvntElem->bErrStaInd = (uint8_t)TRUE; //Transmitting node is error passive
     }
     else
     {
-        psTxEvntElem->bErrStaInd = FALSE; //Transmitting node is error active
+        psTxEvntElem->bErrStaInd = (uint8_t)FALSE; //Transmitting node is error active
     }
 
     /* Get the Tx FIFO Identifier type and Identifier */
@@ -1951,31 +1983,31 @@ void CANFD_CopyTxEvntFifoToUsrBuf(const CANFD_T *psCanfd, uint32_t u32TxEvntNum,
     /* Get the Frame type */
     if ((pu32TxEvnt[0] & TX_FIFO_E0_EVENT_RTR_Msk) > 0UL)
     {
-        psTxEvntElem->bRemote = TRUE; //Remote frame
+        psTxEvntElem->bRemote = (uint8_t)TRUE; //Remote frame
     }
     else
     {
-        psTxEvntElem->bRemote = FALSE; //Data frame
+        psTxEvntElem->bRemote = (uint8_t)FALSE; //Data frame
     }
 
     /* Get the FD Format type */
     if ((pu32TxEvnt[1] & TX_FIFO_E1_EVENT_FDF_Msk) > 0UL)
     {
-        psTxEvntElem->bFDFormat = TRUE; //CAN FD frame format
+        psTxEvntElem->bFDFormat = (uint8_t)TRUE; //CAN FD frame format
     }
     else
     {
-        psTxEvntElem->bFDFormat = FALSE; //Classical CAN frame format
+        psTxEvntElem->bFDFormat = (uint8_t)FALSE; //Classical CAN frame format
     }
 
     /* Get the Bit Rate Switch type */
     if ((pu32TxEvnt[1] & TX_FIFO_E1_EVENT_BRS_Msk) > 0UL)
     {
-        psTxEvntElem->bBitRateSwitch = TRUE; //Frame transmitted with bit rate switching
+        psTxEvntElem->bBitRateSwitch = (uint8_t)TRUE; //Frame transmitted with bit rate switching
     }
     else
     {
-        psTxEvntElem->bBitRateSwitch = FALSE; //Frame transmitted without bit rate switching
+        psTxEvntElem->bBitRateSwitch = (uint8_t)FALSE; //Frame transmitted without bit rate switching
     }
 
     /* Get the Tx FIFO Data Length */
@@ -2088,39 +2120,39 @@ void CANFD_ClearStatusFlag(CANFD_T *psCanfd, uint32_t u32InterruptFlag)
  */
 void CANFD_GetBusErrCount(const CANFD_T *psCanfd, uint8_t *pu8TxErrBuf, uint8_t *pu8RxErrBuf)
 {
-    if (pu8TxErrBuf)
+    if (pu8TxErrBuf != (uint8_t *)NULL)
     {
         *pu8TxErrBuf = (uint8_t)((psCanfd->ECR >> CANFD_ECR_TEC_Pos) & CANFD_ECR_TEC_Msk);
     }
 
-    if (pu8RxErrBuf)
+    if (pu8RxErrBuf != (uint8_t *)NULL)
     {
         *pu8RxErrBuf = (uint8_t)((psCanfd->ECR >> CANFD_ECR_REC_Pos) & CANFD_ECR_REC_Msk);
     }
 }
 
+
 /**
  * @brief       CAN FD Run to the Normal Operation.
  *
  * @param[in]   psCanfd        The pointer of the specified CAN FD module.
- * @param[in]   u8Enable       TxErrBuf Buffer to store Tx Error Counter value.
+ * @param[in]   u8Enable       TRUE or FALSE.
  *
  * @return      None.
  *
- * @details     This function gets the CAN FD Bus Error Counter value for both Tx and Rx direction.
- *              These values may be needed in the upper layer error handling.
+ * @details     This function is used to switch between initial mode and normal mode.
  */
 void CANFD_RunToNormal(CANFD_T *psCanfd, uint8_t u8Enable)
 {
     uint32_t u32TimeOutCount = SystemCoreClock; // 1 second timeout
 
-    if (u8Enable)
+    if (u8Enable != 0U)
     {
         /* Start operation */
         psCanfd->CCCR &= ~(CANFD_CCCR_CCE_Msk | CANFD_CCCR_INIT_Msk);
 
         /* Check INIT bit is released */
-        while (psCanfd->CCCR & CANFD_CCCR_INIT_Msk)
+        while ((psCanfd->CCCR & CANFD_CCCR_INIT_Msk) != 0UL)
         {
             if (u32TimeOutCount == 0UL)
             {
@@ -2136,7 +2168,7 @@ void CANFD_RunToNormal(CANFD_T *psCanfd, uint8_t u8Enable)
         psCanfd->CCCR |= CANFD_CCCR_INIT_Msk;
 
         /* Wait run to INIT mode */
-        while (!(psCanfd->CCCR & CANFD_CCCR_INIT_Msk))
+        while ((psCanfd->CCCR & CANFD_CCCR_INIT_Msk) == 0UL)
         {
             if (u32TimeOutCount == 0UL)
             {

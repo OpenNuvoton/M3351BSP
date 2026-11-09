@@ -88,14 +88,14 @@ static void SYS_Init(void)
     /* Enable BPWM module clock */
     CLK_EnableModuleClock(BPWM0_MODULE);
     /* Enable GPIO clock */
-    CLK_EnableModuleClock(GPE_MODULE);
+    CLK_EnableModuleClock(GPA_MODULE);
 
     /*---------------------------------------------------------------------------------------------------------*/
     /* Init I/O Multi-function                                                                                 */
     /*---------------------------------------------------------------------------------------------------------*/
     SetDebugUartMFP();
     /* Set multi-function pin for BPWM */
-    SET_BPWM0_CH0_PE2();
+    SET_BPWM0_CH0_PA11();
 
     /* Lock protected registers */
     SYS_LockReg();
@@ -118,7 +118,7 @@ int main(void)
     printf("+------------------------------------------------------------------------+\n");
     printf("  This sample code will use BPWM0 channel 0 to output waveform\n");
     printf("  I/O configuration:\n");
-    printf("    waveform output pin: BPWM0 channel 0(PE.2)\n");
+    printf("    waveform output pin: BPWM0 channel 0(PA.11)\n");
     printf("\nUse double buffer feature.\n");
 
     /*
